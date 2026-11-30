@@ -659,6 +659,18 @@
     padding: 20px;
   }
   .ed-banner.active { display: flex; }
+  .ed-banner-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    max-width: 280px;
+  }
+  .ed-banner-actions button {
+    padding: 11px 16px;
+    font-size: 14px;
+    width: 100%;
+  }
 
   .gallery-grid {
     display: grid;
@@ -885,7 +897,11 @@
     <div class="ed-banner" id="ed-banner">
       <div style="color:var(--purple); font-size:14px; letter-spacing:2px; margin-bottom:8px;">ENDING REACHED</div>
       <div id="ed-banner-title" style="font-size:28px; font-weight:bold; color:#fff; margin-bottom:24px;"></div>
-      <button type="button" class="primary" onclick="showTitleScreen()">タイトル画面へ戻る</button>
+      <div class="ed-banner-actions">
+        <button type="button" class="primary" id="btn-ed-retry-branch" onclick="retryFromLastBranch()">最後の分岐からやり直す</button>
+        <button type="button" onclick="beginStory()">最初からプレイ</button>
+        <button type="button" style="font-size:12px; opacity:0.85;" onclick="showTitleScreen()">タイトル画面へ戻る</button>
+      </div>
     </div>
 
     <!-- Title Screen -->
@@ -2469,6 +2485,71 @@ let gameVariables = {};
 let gameCharNames = {};
 let activeInputVarName = 'name';
 let activeInputDefault = 'ユウタ';
+let lastBranchSnapshot = null;
+
+function captureBranchSnapshot(choiceBlockIndex) {
+  const sprites = {};
+  ['left', 'center', 'right'].forEach(pos => {
+    const img = document.getElementById('sprite-' + pos);
+    sprites[pos] = (img && img.style.display !== 'none' && img.src) ? img.src : '';
+  });
+  lastBranchSnapshot = {
+    playIndex: choiceBlockIndex,
+    bgImage: document.getElementById('game-bg').style.backgroundImage || 'none',
+    sprites,
+    speaker: document.getElementById('game-speaker').textContent || '',
+    text: document.getElementById('game-text').textContent || '',
+    bgmSrc: (!bgmAudio.paused && bgmAudio.src) ? bgmAudio.src : '',
+    variables: Object.assign({}, gameVariables),
+    charNames: Object.assign({}, gameCharNames)
+  };
+}
+
+function retryFromLastBranch() {
+  if (!lastBranchSnapshot) {
+    beginStory();
+    return;
+  }
+  const snap = lastBranchSnapshot;
+  clearInterval(typingTimer);
+  isTyping = false;
+
+  document.getElementById('ed-banner').classList.remove('active');
+  document.getElementById('game-title-modal').classList.remove('active');
+  document.getElementById('game-choices').classList.remove('active');
+  document.getElementById('game-input-dialog').classList.remove('active');
+  document.getElementById('game-gallery-modal').classList.remove('active');
+
+  document.getElementById('game-bg').style.backgroundImage = snap.bgImage;
+  applySpriteOutlineToDOM();
+  ['left', 'center', 'right'].forEach(pos => {
+    const img = document.getElementById('sprite-' + pos);
+    if (snap.sprites[pos]) {
+      img.src = snap.sprites[pos];
+      img.style.display = 'block';
+    } else {
+      img.style.display = 'none';
+      img.src = '';
+    }
+  });
+
+  document.getElementById('game-speaker').textContent = snap.speaker;
+  document.getElementById('game-text').textContent = snap.text;
+
+  if (snap.bgmSrc) {
+    if (bgmAudio.src !== snap.bgmSrc) bgmAudio.src = snap.bgmSrc;
+    bgmAudio.volume = project.mixer.bgmVolume;
+    if (bgmAudio.paused) bgmAudio.play().catch(() => {});
+  } else {
+    bgmAudio.pause();
+    bgmAudio.currentTime = 0;
+  }
+
+  gameVariables = Object.assign({}, snap.variables);
+  gameCharNames = Object.assign({}, snap.charNames);
+  playIndex = snap.playIndex;
+  processCurrentBlock();
+}
 
 function startGame() {
   stopPreviewAudio();
@@ -2505,7 +2586,6 @@ function startGameFromSelected() {
   applySpriteOutlineToDOM();
   syncMixerUI();
 
-  // モーダル類をすべて閉じてゲーム画面を露出
   document.getElementById('game-title-modal').classList.remove('active');
   document.getElementById('ed-banner').classList.remove('active');
   document.getElementById('game-choices').classList.remove('active');
@@ -2514,12 +2594,12 @@ function startGameFromSelected() {
   document.getElementById('game-speaker').textContent = '';
   document.getElementById('game-text').textContent = '';
 
-  // targetIdx の直前までの状態をシミュレートして復元
   let bgUrl = '';
   let sprites = { left: '', center: '', right: '' };
   let activeBgmUrl = '';
   gameVariables = Object.assign({}, getDefaultVarsMap(), previewTestVars);
   gameCharNames = {};
+  lastBranchSnapshot = null;
 
   for (let i = 0; i < targetIdx; i++) {
     const b = project.blocks[i];
@@ -2602,6 +2682,7 @@ function showTitleScreen() {
   bgmAudio.pause();
   bgmAudio.currentTime = 0;
   clearInterval(typingTimer);
+  lastBranchSnapshot = null;
   document.getElementById('game-speaker').textContent = '';
   document.getElementById('game-text').textContent = '';
   document.getElementById('play-game-title').textContent = project.title;
@@ -2619,9 +2700,14 @@ function toggleGameMixer() {
 
 function beginStory() {
   document.getElementById('game-title-modal').classList.remove('active');
+  document.getElementById('ed-banner').classList.remove('active');
+  document.getElementById('game-choices').classList.remove('active');
+  document.getElementById('game-input-dialog').classList.remove('active');
   document.getElementById('game-bg').style.backgroundImage = '';
   document.getElementById('game-speaker').textContent = '';
   document.getElementById('game-text').textContent = '';
+  bgmAudio.pause();
+  bgmAudio.currentTime = 0;
   applySpriteOutlineToDOM();
   ['left', 'center', 'right'].forEach(pos => {
     const img = document.getElementById('sprite-' + pos);
@@ -2630,6 +2716,7 @@ function beginStory() {
   });
   gameVariables = getDefaultVarsMap();
   gameCharNames = {};
+  lastBranchSnapshot = null;
   playIndex = 0;
   processCurrentBlock();
 }
@@ -2739,6 +2826,7 @@ function processCurrentBlock() {
     document.getElementById('game-speaker').textContent = speakerText;
     startTypewriter(applyVariables(blk.text, gameVariables));
   } else if (blk.type === 'choice') {
+    captureBranchSnapshot(playIndex);
     const choiceBox = document.getElementById('game-choices');
     choiceBox.innerHTML = '';
     blk.options.forEach(opt => {
@@ -2824,6 +2912,10 @@ function getOwnerEdBlock(index) {
 
 function showEdBanner(title) {
   document.getElementById('ed-banner-title').textContent = title;
+  const retryBtn = document.getElementById('btn-ed-retry-branch');
+  if (retryBtn) {
+    retryBtn.style.display = lastBranchSnapshot ? 'inline-flex' : 'none';
+  }
   document.getElementById('ed-banner').classList.add('active');
 }
 
