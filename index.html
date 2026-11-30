@@ -78,6 +78,16 @@
     height: 28px;
     width: 100%;
   }
+  input[type="color"] {
+    width: 38px;
+    height: 26px;
+    padding: 1px 2px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
   input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
 
   /* 3-Pane Workspace Layout */
@@ -106,8 +116,8 @@
 
   /* Left Sidebar: Assets & Settings */
   .sidebar {
-    width: 300px;
-    min-width: 200px;
+    width: 310px;
+    min-width: 210px;
     background: var(--bg-panel);
     display: flex;
     flex-direction: column;
@@ -146,6 +156,29 @@
   .diff-name-input { width: 76px !important; flex-shrink: 0; font-size: 12px !important; }
   .file-btn-wrap { position: relative; overflow: hidden; display: inline-block; flex-shrink: 0; }
   .file-btn-wrap input[type=file] { position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+  .outline-setting-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 12px;
+  }
+  .outline-setting-row label.sub-lbl {
+    width: 58px;
+    flex-shrink: 0;
+    color: #9da5b4;
+  }
+  .outline-setting-row input[type="range"] {
+    flex: 1;
+  }
+  .outline-val {
+    width: 38px;
+    text-align: right;
+    font-family: monospace;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
 
   /* Center Area: Block Editor */
   .editor-main {
@@ -748,8 +781,8 @@
     <div class="asset-card" style="font-size:12px; color:#9da5b4; line-height:1.5;">
       <div style="font-weight:bold; color:var(--text-bright); margin-bottom:4px;">操作・変数ガイド</div>
       ・各ブロックをクリックすると上の画面にその時点の状態が反映されます。<br>
-      ・「名前入力」ブロックを置くと、ゲーム内でプレイヤーが名前を入力でき、セリフ内の <code>{name}</code> がその名前に置き換わります。<br>
-      ・左右の境界線をドラッグして各画面の幅を変更できます。
+      ・「立ち絵」または「基本設定」タブから、ゲーム全体の立ち絵縁取り（白縁・二重黒縁など）を設定できます。<br>
+      ・「名前入力」ブロックを置くと、セリフ内の <code>{name}</code> がプレイヤーの入力した名前に置き換わります。
     </div>
   </div>
 </div>
@@ -841,8 +874,8 @@ window.IS_STANDALONE = false;
 </script>
 
 <script>
-const STORAGE_KEY = 'novel_maker_project_v4';
-const LAYOUT_KEY = 'novel_maker_layout_v4';
+const STORAGE_KEY = 'novel_maker_project_v5';
+const LAYOUT_KEY = 'novel_maker_layout_v5';
 
 const DEFAULT_DIFF_LABELS = ['通常', '笑顔', '驚き', '怒り', '悲しみ'];
 
@@ -862,6 +895,14 @@ let project = {
   projectId: 'proj_' + Math.random().toString(36).substr(2, 9),
   title: '新規ノベルゲーム',
   enableEdGallery: true,
+  spriteOutline: {
+    enabled: true,
+    color: '#ffffff',
+    width: 3,
+    doubleEnabled: false,
+    doubleColor: '#000000',
+    doubleWidth: 1
+  },
   mixer: {
     bgmVolume: 0.5,
     seVolume: 0.7,
@@ -912,6 +953,16 @@ function getEdSaveKey() {
 
 function normalizeProject(data) {
   if (!data.projectId) data.projectId = 'proj_' + Math.random().toString(36).substr(2, 9);
+  if (!data.spriteOutline) {
+    data.spriteOutline = {
+      enabled: true,
+      color: '#ffffff',
+      width: 3,
+      doubleEnabled: false,
+      doubleColor: '#000000',
+      doubleWidth: 1
+    };
+  }
   if (!data.mixer) data.mixer = { bgmVolume: 0.5, seVolume: 0.7, textSpeed: 35 };
   if (!Array.isArray(data.sprites)) data.sprites = [];
   data.sprites.forEach(sp => {
@@ -937,6 +988,91 @@ function applyVariables(text, vars) {
   });
 }
 
+// ==========================================
+// 立ち絵の縁取り（単層・重ね掛け）CSSフィルター生成
+// ==========================================
+function buildSingleOutline(w, color) {
+  const width = parseFloat(w);
+  if (!width || width <= 0) return '';
+  const d = +(width * 0.7071).toFixed(2);
+  const dirs = [
+    [width, 0], [-width, 0], [0, width], [0, -width],
+    [d, d], [-d, d], [d, -d], [-d, -d]
+  ];
+  return dirs.map(([x, y]) => `drop-shadow(${x}px ${y}px 0px ${color})`).join(' ');
+}
+
+function getSpriteOutlineFilter() {
+  const o = project.spriteOutline;
+  if (!o || !o.enabled) return 'none';
+  const filters = [];
+  if (o.width > 0) {
+    filters.push(buildSingleOutline(o.width, o.color || '#ffffff'));
+  }
+  if (o.doubleEnabled && o.doubleWidth > 0) {
+    filters.push(buildSingleOutline(o.doubleWidth, o.doubleColor || '#000000'));
+  }
+  return filters.length > 0 ? filters.join(' ') : 'none';
+}
+
+function applySpriteOutlineToDOM() {
+  const filterCss = getSpriteOutlineFilter();
+  ['pv-sprite-left', 'pv-sprite-center', 'pv-sprite-right', 'sprite-left', 'sprite-center', 'sprite-right'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.filter = filterCss;
+  });
+}
+
+function updateSpriteOutline(key, value, rerenderSidebar = false) {
+  project.spriteOutline[key] = value;
+  saveProject();
+  applySpriteOutlineToDOM();
+
+  document.querySelectorAll('.js-outline-w1-val').forEach(el => {
+    el.textContent = project.spriteOutline.width + 'px';
+  });
+  document.querySelectorAll('.js-outline-w2-val').forEach(el => {
+    el.textContent = project.spriteOutline.doubleWidth + 'px';
+  });
+
+  if (rerenderSidebar) {
+    renderSidebar();
+  }
+}
+
+function renderOutlineSettingsHTML() {
+  const o = project.spriteOutline;
+  return `
+    <div class="asset-card">
+      <div style="font-weight:bold; margin-bottom:6px; color:var(--text-bright); font-size:13px;">立ち絵の縁取り (ゲーム全体)</div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" id="chk-outline-en-${currentTab}" ${o.enabled ? 'checked' : ''} onchange="updateSpriteOutline('enabled', this.checked, true)" style="width:auto;">
+        <label for="chk-outline-en-${currentTab}" style="cursor:pointer; font-size:12px;">立ち絵に縁取りを付ける</label>
+      </div>
+      ${o.enabled ? `
+        <div class="outline-setting-row">
+          <label class="sub-lbl">1層目の色</label>
+          <input type="color" value="${escapeHtml(o.color)}" oninput="updateSpriteOutline('color', this.value, false)">
+          <input type="range" min="0.5" max="12" step="0.5" value="${o.width}" oninput="updateSpriteOutline('width', parseFloat(this.value), false)">
+          <span class="outline-val js-outline-w1-val">${o.width}px</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
+          <input type="checkbox" id="chk-outline-dbl-${currentTab}" ${o.doubleEnabled ? 'checked' : ''} onchange="updateSpriteOutline('doubleEnabled', this.checked, true)" style="width:auto;">
+          <label for="chk-outline-dbl-${currentTab}" style="cursor:pointer; font-size:12px;">縁を重ね掛けする (外側の2層目)</label>
+        </div>
+        ${o.doubleEnabled ? `
+          <div class="outline-setting-row">
+            <label class="sub-lbl">2層目の色</label>
+            <input type="color" value="${escapeHtml(o.doubleColor)}" oninput="updateSpriteOutline('doubleColor', this.value, false)">
+            <input type="range" min="0.5" max="8" step="0.5" value="${o.doubleWidth}" oninput="updateSpriteOutline('doubleWidth', parseFloat(this.value), false)">
+            <span class="outline-val js-outline-w2-val">${o.doubleWidth}px</span>
+          </div>
+        ` : ''}
+      ` : ''}
+    </div>
+  `;
+}
+
 // 初期化
 function init() {
   if (window.IS_STANDALONE && window.EMBEDDED_PROJECT) {
@@ -945,6 +1081,7 @@ function init() {
     document.getElementById('editor-workspace').style.display = 'none';
     document.getElementById('btn-close-game').style.display = 'none';
     document.getElementById('btn-title-exit').style.display = 'none';
+    applySpriteOutlineToDOM();
     startGame();
     return;
   }
@@ -960,6 +1097,7 @@ function init() {
 
   initResizers();
   syncMixerUI();
+  applySpriteOutlineToDOM();
   renderSidebar();
   renderBlocks();
   if (!project.blocks.some(b => b.id === selectedBlockId) && project.blocks.length > 0) {
@@ -1024,7 +1162,7 @@ function initResizers() {
     const totalWidth = document.getElementById('editor-workspace').getBoundingClientRect().width;
 
     if (activeResizer === 'left') {
-      const newWidth = Math.max(200, Math.min(totalWidth - 560, startWidth + dx));
+      const newWidth = Math.max(210, Math.min(totalWidth - 560, startWidth + dx));
       leftPane.style.width = newWidth + 'px';
     } else if (activeResizer === 'right') {
       const newWidth = Math.max(280, Math.min(totalWidth - 480, startWidth - dx));
@@ -1124,6 +1262,7 @@ function updateLivePreview(playEffect = false) {
   currentPreviewState = { bgUrl, sprites, speaker, text, bgmUrl, seUrl };
 
   document.getElementById('pv-bg').style.backgroundImage = bgUrl ? `url('${bgUrl}')` : 'none';
+  applySpriteOutlineToDOM();
   ['left', 'center', 'right'].forEach(pos => {
     const img = document.getElementById('pv-sprite-' + pos);
     if (sprites[pos]) {
@@ -1248,6 +1387,10 @@ function renderSidebar() {
   container.innerHTML = '';
 
   if (currentTab === 'sprites') {
+    const outlineWrap = document.createElement('div');
+    outlineWrap.innerHTML = renderOutlineSettingsHTML();
+    container.appendChild(outlineWrap.firstElementChild);
+
     const addBtn = document.createElement('button');
     addBtn.type = 'button';
     addBtn.className = 'primary';
@@ -1378,6 +1521,8 @@ function renderSidebar() {
           <label for="chk-ed-gallery" style="cursor:pointer; font-size:12px;">ゲーム内でED図鑑機能を使用する</label>
         </div>
       </div>
+
+      ${renderOutlineSettingsHTML()}
 
       <div class="asset-card">
         <div style="font-weight:bold; margin-bottom:8px; color:var(--text-bright);">データ管理</div>
@@ -1754,6 +1899,7 @@ function startGame() {
   }
 
   document.getElementById('game-overlay').classList.add('active');
+  applySpriteOutlineToDOM();
   syncMixerUI();
   showTitleScreen();
 }
@@ -1789,6 +1935,7 @@ function beginStory() {
   document.getElementById('game-bg').style.backgroundImage = '';
   document.getElementById('game-speaker').textContent = '';
   document.getElementById('game-text').textContent = '';
+  applySpriteOutlineToDOM();
   ['left', 'center', 'right'].forEach(pos => {
     const img = document.getElementById('sprite-' + pos);
     img.style.display = 'none';
@@ -2041,6 +2188,7 @@ function importProjectJSON(event) {
       project = normalizeProject(JSON.parse(e.target.result));
       saveProject();
       syncMixerUI();
+      applySpriteOutlineToDOM();
       renderSidebar();
       renderBlocks();
       selectedBlockId = project.blocks[0]?.id || '';
@@ -2063,7 +2211,6 @@ function exportStandaloneHTML() {
 
   const clone = document.documentElement.cloneNode(true);
 
-  // エディタ領域と動的な残骸をクリーンアップ
   const sidebarEl = clone.querySelector('#sidebar-content');
   if (sidebarEl) sidebarEl.innerHTML = '';
   const blockListEl = clone.querySelector('#block-list');
@@ -2094,7 +2241,6 @@ function exportStandaloneHTML() {
   const galleryGrid = clone.querySelector('#gallery-grid');
   if (galleryGrid) galleryGrid.innerHTML = '';
 
-  // プロジェクトデータを確実に埋め込み
   const safeJson = JSON.stringify(project).replace(/<\/script>/gi, '<\\/script>');
   const dataScript = clone.querySelector('#project-data-script');
   if (dataScript) {
