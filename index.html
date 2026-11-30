@@ -68,6 +68,7 @@
   button:hover, .file-label-btn:hover { background: #323842; border-color: #5c6370; }
   button.primary { background: var(--accent); color: #121417; border-color: var(--accent); font-weight: bold; }
   button.primary:hover { background: var(--accent-hover); }
+  button.sync-active { background: rgba(152, 195, 121, 0.2); border-color: var(--success); color: var(--success); }
   button.danger { color: var(--danger); border-color: rgba(224, 108, 117, 0.4); }
   button.danger:hover { background: rgba(224, 108, 117, 0.15); }
   button.small, .file-label-btn.small { padding: 3px 8px; font-size: 11px; height: 26px; }
@@ -683,9 +684,10 @@
 <header id="editor-header">
   <div class="header-left">
     <span class="app-title">Novel Game Maker</span>
-    <span class="save-status" id="save-status">自動保存済み</span>
+    <span class="save-status" id="save-status">読み込み中...</span>
   </div>
   <div class="header-right">
+    <button type="button" id="btn-sync-json" onclick="toggleAutoSyncJSON()" title="ローカルのJSONファイルと紐づけて自動上書き保存します">JSON自動同期: OFF</button>
     <button type="button" onclick="exportProjectJSON()">JSON保存</button>
     <label class="file-label-btn">
       JSON読込
@@ -798,9 +800,9 @@
     </div>
 
     <div class="asset-card" style="font-size:12px; color:#9da5b4; line-height:1.5;">
-      <div style="font-weight:bold; color:var(--text-bright); margin-bottom:4px;">正体隠し＆変数ガイド</div>
-      ・キャラの初期名を <code>？？？</code> にし、途中で <strong>「+ 名前変更」</strong> ブロックを置くと表示名を切り替えられます。<br>
-      ・「変数」タブで定義した変数は、セリフやキャラ名に <code>{変数名}</code> と書くだけで自動展開されます。
+      <div style="font-weight:bold; color:var(--text-bright); margin-bottom:4px;">自動保存・正体隠しガイド</div>
+      ・編集内容はブラウザの大容量ストレージ（IndexedDB）へ自動保存されるため、<strong>5MBを超えてもF5リロード時に自動で復元</strong>されます。<br>
+      ・キャラの初期名を <code>？？？</code> にし、途中で <strong>「+ 名前変更」</strong> ブロックを置くと表示名を切り替えられます。
     </div>
   </div>
 </div>
@@ -892,7 +894,10 @@ window.IS_STANDALONE = false;
 </script>
 
 <script>
-const STORAGE_KEY = 'novel_maker_project_v6';
+const IDB_NAME = 'NovelGameMakerDB';
+const IDB_STORE = 'projects';
+const IDB_KEY = 'current_project';
+const LEGACY_STORAGE_KEYS = ['novel_maker_project_v6', 'novel_maker_project_v5'];
 const LAYOUT_KEY = 'novel_maker_layout_v6';
 
 const DEFAULT_DIFF_LABELS = ['通常', '笑顔', '驚き', '怒り', '悲しみ'];
@@ -905,6 +910,161 @@ let previewBgmAudio = new Audio();
 previewBgmAudio.loop = true;
 let currentPreviewState = { bgUrl: '', sprites: { left: '', center: '', right: '' }, speaker: '', text: '', bgmUrl: '', seUrl: '' };
 
+// IndexedDB & File System Access API 状態
+let dbInstance = null;
+let saveDebounceTimer = null;
+let autoSyncFileHandle = null;
+
+// ==========================================
+// IndexedDB 大容量自動保存・自動復元エンジン
+// ==========================================
+function openProjectDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error('IndexedDB not supported'));
+      return;
+    }
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+async function loadProjectFromIDB() {
+  try {
+    if (!dbInstance) dbInstance = await openProjectDB();
+    return await new Promise((resolve, reject) => {
+      const tx = dbInstance.transaction(IDB_STORE, 'readonly');
+      const store = tx.objectStore(IDB_STORE);
+      const req = store.get(IDB_KEY);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) {
+    console.warn('IndexedDB読み込みエラー:', e);
+    return null;
+  }
+}
+
+async function saveProjectToIDB(data) {
+  if (!dbInstance) dbInstance = await openProjectDB();
+  return await new Promise((resolve, reject) => {
+    const tx = dbInstance.transaction(IDB_STORE, 'readwrite');
+    const store = tx.objectStore(IDB_STORE);
+    const req = store.put(data, IDB_KEY);
+    req.onsuccess = () => resolve(true);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function clearProjectIDB() {
+  try {
+    if (!dbInstance) dbInstance = await openProjectDB();
+    await new Promise((resolve, reject) => {
+      const tx = dbInstance.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+      const req = store.delete(IDB_KEY);
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) {}
+}
+
+function formatByteSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function saveProject(immediate = false) {
+  if (window.IS_STANDALONE) return;
+  const statusEl = document.getElementById('save-status');
+  if (statusEl) {
+    statusEl.classList.remove('warn');
+    statusEl.textContent = '保存中...';
+  }
+
+  clearTimeout(saveDebounceTimer);
+  const execSave = async () => {
+    try {
+      const jsonStr = JSON.stringify(project);
+      const byteLen = new Blob([jsonStr]).size;
+      await saveProjectToIDB(project);
+
+      let syncLabel = '';
+      if (autoSyncFileHandle) {
+        try {
+          const writable = await autoSyncFileHandle.createWritable();
+          await writable.write(jsonStr);
+          await writable.close();
+          syncLabel = ' + JSON同期済';
+        } catch (fileErr) {
+          console.warn('JSONファイル自動書き込み失敗:', fileErr);
+          syncLabel = ' (JSON同期エラー)';
+        }
+      }
+
+      if (statusEl) {
+        statusEl.classList.remove('warn');
+        statusEl.textContent = `自動保存済み (${formatByteSize(byteLen)}${syncLabel})`;
+      }
+    } catch (e) {
+      console.error('IndexedDB保存エラー:', e);
+      if (statusEl) {
+        statusEl.classList.add('warn');
+        statusEl.textContent = '※自動保存に失敗しました (JSON保存を使用してください)';
+      }
+    }
+  };
+
+  if (immediate) {
+    execSave();
+  } else {
+    saveDebounceTimer = setTimeout(execSave, 200);
+  }
+}
+
+async function toggleAutoSyncJSON() {
+  const btn = document.getElementById('btn-sync-json');
+  if (autoSyncFileHandle) {
+    autoSyncFileHandle = null;
+    btn.classList.remove('sync-active');
+    btn.textContent = 'JSON自動同期: OFF';
+    saveProject(true);
+    return;
+  }
+
+  if (!window.showSaveFilePicker) {
+    alert('お使いのブラウザはローカルファイルへの直接自動書き込み（File System Access API）に対応していません。通常の「JSON保存」をご利用ください。');
+    return;
+  }
+
+  try {
+    const handle = await window.showSaveFilePicker({
+      suggestedName: `${project.title || 'novel_project'}.json`,
+      types: [{
+        description: 'JSON Project File',
+        accept: { 'application/json': ['.json'] }
+      }]
+    });
+    autoSyncFileHandle = handle;
+    btn.classList.add('sync-active');
+    btn.textContent = `JSON自動同期: ON (${handle.name})`;
+    saveProject(true);
+  } catch (e) {
+    // キャンセル時は何もしない
+  }
+}
+
+// ==========================================
+// 初期データ構造
+// ==========================================
 function createDefaultDiffs() {
   return DEFAULT_DIFF_LABELS.map(label => ({ label, url: '' }));
 }
@@ -1112,8 +1272,10 @@ function renderOutlineSettingsHTML() {
   `;
 }
 
-// 初期化
-function init() {
+// ==========================================
+// 初期化（IndexedDBから自動復元）
+// ==========================================
+async function init() {
   if (window.IS_STANDALONE && window.EMBEDDED_PROJECT) {
     project = normalizeProject(window.EMBEDDED_PROJECT);
     document.getElementById('editor-header').style.display = 'none';
@@ -1125,13 +1287,31 @@ function init() {
     return;
   }
 
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
-    try {
-      project = normalizeProject(JSON.parse(saved));
-    } catch (e) {
-      console.error('保存データの読み込みに失敗しました', e);
+  let loadedData = await loadProjectFromIDB();
+
+  // IndexedDBにまだ無ければ旧localStorageデータから移行
+  if (!loadedData) {
+    for (const key of LEGACY_STORAGE_KEYS) {
+      const legacyStr = localStorage.getItem(key);
+      if (legacyStr) {
+        try {
+          loadedData = JSON.parse(legacyStr);
+          break;
+        } catch (e) {}
+      }
     }
+  }
+
+  if (loadedData) {
+    project = normalizeProject(loadedData);
+    saveProject(true);
+  } else {
+    saveProject(true);
+  }
+
+  if (!window.showSaveFilePicker) {
+    const syncBtn = document.getElementById('btn-sync-json');
+    if (syncBtn) syncBtn.style.display = 'none';
   }
 
   previewTestVars = getDefaultVarsMap();
@@ -1145,24 +1325,6 @@ function init() {
     selectedBlockId = project.blocks[0].id;
   }
   updateLivePreview(false);
-}
-
-function saveProject() {
-  if (window.IS_STANDALONE) return;
-  const statusEl = document.getElementById('save-status');
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
-    if (statusEl) {
-      statusEl.classList.remove('warn');
-      statusEl.textContent = '保存しました (' + new Date().toLocaleTimeString() + ')';
-    }
-  } catch (e) {
-    console.warn('localStorage容量超過:', e);
-    if (statusEl) {
-      statusEl.classList.add('warn');
-      statusEl.textContent = '※画像容量上限超過のため自動保存不可 (JSON保存を使用してください)';
-    }
-  }
 }
 
 function uid(prefix) {
@@ -1297,9 +1459,7 @@ function updateLivePreview(playEffect = false) {
   let bgmUrl = '';
   let seUrl = '';
 
-  // 初期変数値にプレビュー用テスト値をマージ
   let pvVars = Object.assign({}, getDefaultVarsMap(), previewTestVars);
-  // キャラクター名オーバーライドマップ（途中変更対応）
   let charNameOverrides = {};
 
   for (let i = 0; i <= targetIdx; i++) {
@@ -1478,7 +1638,7 @@ function handleFileUpload(event, callback) {
       callback(e.target.result);
     } finally {
       input.value = '';
-      saveProject();
+      saveProject(true);
       renderSidebar();
       updateLivePreview(false);
     }
@@ -1495,27 +1655,6 @@ function switchTab(tab, el) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   el.classList.add('active');
   renderSidebar();
-}
-
-function renderMediaInputRow(urlValue, placeholder, onUrlChangeCode, onFileUploadCode, onClearCode) {
-  const isDataUrl = typeof urlValue === 'string' && urlValue.startsWith('data:');
-  if (isDataUrl) {
-    return `
-      <div class="data-registered-badge" title="ローカル画像・音声ファイルが登録されています">画像/音声登録済み</div>
-      <label class="file-label-btn small">
-        変更
-        <input type="file" accept="image/*,audio/*" style="display:none;" onchange="${onFileUploadCode}">
-      </label>
-      <button type="button" class="danger small" onclick="${onClearCode}" title="登録データをクリア">解除</button>
-    `;
-  }
-  return `
-    <input type="text" value="${escapeHtml(urlValue)}" placeholder="${placeholder}" onchange="${onUrlChangeCode}">
-    <label class="file-label-btn small">
-      選択
-      <input type="file" accept="image/*,audio/*" style="display:none;" onchange="${onFileUploadCode}">
-    </label>
-  `;
 }
 
 function renderSidebar() {
@@ -1738,7 +1877,7 @@ function renderSidebar() {
       ${renderOutlineSettingsHTML()}
 
       <div class="asset-card">
-        <div style="font-weight:bold; margin-bottom:8px; color:var(--text-bright);">データ管理</div>
+        <div style="font-weight:bold; margin-bottom:8px; color:var(--text-bright);">データ管理 (IndexedDB)</div>
         <button type="button" class="danger" style="width:100%; margin-bottom:8px;" onclick="resetEdSaveData()">ED図鑑のテスト達成記録をリセット</button>
         <button type="button" class="danger" style="width:100%;" onclick="resetAllProject()">プロジェクトを初期状態に戻す</button>
       </div>
@@ -2472,9 +2611,10 @@ function resetEdSaveData() {
   }
 }
 
-function resetAllProject() {
+async function resetAllProject() {
   if (confirm('現在のプロジェクトデータをすべて削除し、初期状態に戻しますか？')) {
-    localStorage.removeItem(STORAGE_KEY);
+    await clearProjectIDB();
+    LEGACY_STORAGE_KEYS.forEach(k => localStorage.removeItem(k));
     location.reload();
   }
 }
@@ -2488,14 +2628,15 @@ function exportProjectJSON() {
 }
 
 function importProjectJSON(event) {
-  const file = event.target.files[0];
+  const input = event.target;
+  const file = input.files && input.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = function(e) {
     try {
       project = normalizeProject(JSON.parse(e.target.result));
       previewTestVars = getDefaultVarsMap();
-      saveProject();
+      saveProject(true);
       syncMixerUI();
       applySpriteOutlineToDOM();
       renderSidebar();
@@ -2506,6 +2647,8 @@ function importProjectJSON(event) {
       alert('プロジェクトを読み込みました。');
     } catch {
       alert('JSONファイルの形式が正しくありません。');
+    } finally {
+      input.value = '';
     }
   };
   reader.readAsText(file);
