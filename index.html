@@ -1136,7 +1136,7 @@ let project = {
     { id: 'blk_2', type: 'bg', bgId: 'bg_1' },
     { id: 'blk_3', type: 'sprite', action: 'show', spriteId: 'sp_1', diffIndex: 0, align: 'center' },
     { id: 'blk_4', type: 'dialogue', speakerId: 'sp_1', text: 'はじめまして。まずはあなたの名前を教えてもらえますか？' },
-    { id: 'blk_5', type: 'input', varName: 'name', promptText: 'あなたの名前を入力してください', defaultValue: 'ユウタ' },
+    { id: 'blk_5', type: 'input', varName: 'name', promptText: 'あなたの名前を入力してください', defaultValue: '主人公' },
     { id: 'blk_6', type: 'char_name', spriteId: 'sp_1', newName: 'アリス' },
     { id: 'blk_7', type: 'sprite', action: 'show', spriteId: 'sp_1', diffIndex: 1, align: 'center' },
     { id: 'blk_8', type: 'dialogue', speakerId: 'sp_1', text: '{name}さんっていうんですね！私の名前はアリスです。よろしくね！' },
@@ -1631,7 +1631,7 @@ function updateLivePreview(playEffect = false) {
       if (previewTestVars[vKey] !== undefined && previewTestVars[vKey] !== '') {
         pvVars[vKey] = previewTestVars[vKey];
       } else {
-        pvVars[vKey] = b.defaultValue || 'ユウタ';
+        pvVars[vKey] = b.defaultValue || '主人公';
       }
     } else if (b.type === 'dialogue') {
       const sp = project.sprites.find(item => item.id === b.speakerId);
@@ -2145,7 +2145,7 @@ function addBlock(type) {
   } else if (type === 'input') {
     newBlock.varName = 'name';
     newBlock.promptText = 'あなたの名前を入力してください';
-    newBlock.defaultValue = 'ユウタ';
+    newBlock.defaultValue = '主人公';
   } else if (type === 'set_var') {
     newBlock.varName = project.variables.length > 0 ? project.variables[0].name : 'name';
     newBlock.op = 'set';
@@ -2444,7 +2444,7 @@ bgmAudio.loop = true;
 let gameVariables = {};
 let gameCharNames = {};
 let activeInputVarName = 'name';
-let activeInputDefault = 'ユウタ';
+let activeInputDefault = '主人公';
 
 function startGame() {
   stopPreviewAudio();
@@ -2587,7 +2587,7 @@ function processCurrentBlock() {
     processCurrentBlock();
   } else if (blk.type === 'input') {
     activeInputVarName = blk.varName || 'name';
-    activeInputDefault = blk.defaultValue || 'ユウタ';
+    activeInputDefault = blk.defaultValue || '主人公';
     document.getElementById('game-input-prompt').textContent = blk.promptText || '名前を入力してください';
     const field = document.getElementById('game-input-field');
     field.value = '';
