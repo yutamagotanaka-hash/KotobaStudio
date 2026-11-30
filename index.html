@@ -156,7 +156,7 @@
           <span class="font-bold tracking-wider text-sm sm:text-base bg-clip-text text-transparent bg-gradient-to-r from-indigo-300 via-white to-pink-300">KOTOBA STUDIO</span>
           <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">v2.6 ENGINE</span>
         </div>
-        <input id="projectTitleInput" type="text" value="星屑の放課後メモリィ" class="bg-transparent text-xs text-slate-400 hover:text-slate-200 focus:text-white focus:outline-none border-b border-transparent focus:border-indigo-500 transition w-44 sm:w-56" title="プロジェクトタイトルを編集">
+        <input id="projectTitleInput" type="text" value="" placeholder="無題のプロジェクト（タイトルを入力）" oninput="onProjectTitleChanged()" class="bg-transparent text-xs text-slate-300 placeholder-slate-500 hover:text-slate-100 focus:text-white focus:outline-none border-b border-transparent focus:border-indigo-500 transition w-48 sm:w-64" title="プロジェクトタイトルを編集">
       </div>
     </div>
 
@@ -175,6 +175,12 @@
 
     <!-- 右側クイックアクション -->
     <div class="flex items-center gap-1.5 sm:gap-2">
+      <!-- 自動保存ステータス＆手動保存ボタン -->
+      <button onclick="manualSaveWorkspace()" id="saveStatusBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 flex items-center gap-1.5 transition" title="ブラウザに現在の制作データを保存">
+        <i class="fa-solid fa-cloud-arrow-up"></i>
+        <span id="saveStatusText">保存済み</span>
+      </button>
+
       <!-- エラー検出インジケータ -->
       <button onclick="showErrorInspector()" id="errorBadgeBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5 hover:bg-emerald-500/20 transition" title="構文・リンク切れチェック">
         <i class="fa-solid fa-circle-check"></i>
@@ -187,16 +193,20 @@
         <span id="currentLangLabel">JP</span>
       </button>
 
-      <!-- CSVインポート / プロジェクト保存 -->
+      <!-- ファイルメニュー -->
       <div class="relative group">
         <button onclick="toggleProjectMenu()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studio-card hover:bg-slate-700 text-slate-200 border border-studio-border flex items-center gap-1.5 transition">
           <i class="fa-solid fa-folder-open text-amber-400"></i>
           <span class="hidden sm:inline">ファイル</span>
         </button>
-        <div id="projectDropdown" class="hidden absolute right-0 mt-1.5 w-56 bg-studio-panel border border-studio-border rounded-xl shadow-2xl py-1.5 z-50 text-xs">
+        <div id="projectDropdown" class="hidden absolute right-0 mt-1.5 w-60 bg-studio-panel border border-studio-border rounded-xl shadow-2xl py-1.5 z-50 text-xs">
           <button onclick="runFromBeginning(); toggleProjectMenu()" class="w-full px-3.5 py-2 text-left hover:bg-studio-card flex items-center gap-2 text-emerald-400">
             <i class="fa-solid fa-rotate-right w-4"></i>最初からテスト再生
           </button>
+          <button onclick="manualSaveWorkspace(); toggleProjectMenu()" class="w-full px-3.5 py-2 text-left hover:bg-studio-card flex items-center gap-2 text-indigo-300">
+            <i class="fa-solid fa-floppy-disk w-4"></i>ブラウザに即時保存
+          </button>
+          <div class="border-t border-studio-border my-1"></div>
           <button onclick="exportProjectJSON(); toggleProjectMenu()" class="w-full px-3.5 py-2 text-left hover:bg-studio-card flex items-center gap-2">
             <i class="fa-solid fa-download w-4 text-indigo-400"></i>プロジェクトJSON書き出し
           </button>
@@ -212,6 +222,10 @@
             <i class="fa-solid fa-file-import w-4 text-pink-400"></i>CSVシナリオ一括インポート
             <input type="file" accept=".csv" onchange="importScenarioCSV(event); toggleProjectMenu()" class="hidden">
           </label>
+          <div class="border-t border-studio-border my-1"></div>
+          <button onclick="resetEntireWorkspace(); toggleProjectMenu()" class="w-full px-3.5 py-2 text-left hover:bg-rose-950/50 flex items-center gap-2 text-rose-400">
+            <i class="fa-solid fa-trash-can w-4"></i>新規プロジェクト（すべて初期化）
+          </button>
         </div>
       </div>
     </div>
@@ -249,7 +263,7 @@
         <div>
           <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 flex items-center justify-between">
             <span><i class="fa-solid fa-image mr-1 text-sky-400"></i>背景 (BG)</span>
-            <span class="text-[10px] text-slate-500">クリックで挿入</span>
+            <span class="text-[10px] text-slate-500">クリックで追加</span>
           </h3>
           <div id="assetListBg" class="grid grid-cols-2 gap-2"></div>
         </div>
@@ -258,7 +272,7 @@
         <div>
           <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 flex items-center justify-between">
             <span><i class="fa-solid fa-user-astronaut mr-1 text-pink-400"></i>立ち絵 (Chara)</span>
-            <span class="text-[10px] text-slate-500">クリックで挿入</span>
+            <span class="text-[10px] text-slate-500">クリックで追加</span>
           </h3>
           <div id="assetListChara" class="grid grid-cols-2 gap-2"></div>
         </div>
@@ -347,11 +361,11 @@
       <!-- 上部デバッグ・クイック操作バー -->
       <div id="stageTopControls" class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 mb-2.5 text-xs shrink-0">
         <div class="flex items-center gap-2">
-          <span id="stageChapterBadge" class="px-2.5 py-1 rounded-lg bg-studio-panel border border-studio-border text-indigo-300 font-medium">
-            <i class="fa-solid fa-book-open mr-1.5"></i>第1章 放課後のチャイム
+          <span id="stageChapterBadge" class="px-2.5 py-1 rounded-lg bg-studio-panel border border-studio-border text-slate-300 font-medium">
+            <i class="fa-solid fa-book-open mr-1.5 text-indigo-400"></i>未設定
           </span>
           <span id="stageLineBadge" class="px-2 py-1 rounded-lg bg-studio-panel border border-studio-border font-mono text-slate-400">
-            Line: 1
+            Line: 0
           </span>
         </div>
 
@@ -373,7 +387,7 @@
       </div>
 
       <!-- ★ ノベルゲーム本体キャンバス (16:9 レスポンシブステージ) ★ -->
-      <div id="novelViewport" onclick="handleStageClick(event)" class="relative w-full max-w-5xl aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-slate-700/80 cursor-pointer group shrink-0">
+      <div id="novelViewport" onclick="handleStageClick(event)" class="relative w-full max-w-5xl aspect-video bg-slate-950 rounded-2xl overflow-hidden shadow-2xl border border-slate-700/80 cursor-pointer group shrink-0">
 
         <!-- レイヤー1: 背景 (BG) & トランジション -->
         <div id="bgLayerOld" class="absolute inset-0 bg-cover bg-center transition-all duration-700"></div>
@@ -394,21 +408,12 @@
         <div id="toneFilterOverlay" class="absolute inset-0 pointer-events-none transition-all duration-500"></div>
         <div id="flashOverlay" class="absolute inset-0 bg-white opacity-0 pointer-events-none"></div>
 
-        <!-- レイヤー6: ステータスバー HUD (ゲーム内変数表示) -->
+        <!-- レイヤー6: ステータスバー HUD (変数が設定されている時のみ動的表示) -->
         <div id="inGameHud" class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-20">
-          <div class="flex items-center gap-2">
-            <div class="px-3 py-1 rounded-full bg-slate-950/75 backdrop-blur-md border border-white/15 text-xs flex items-center gap-2 text-slate-200 shadow">
-              <i class="fa-solid fa-heart text-pink-500"></i>
-              <span>凛の好感度: <strong id="hudAffection" class="text-pink-300 font-mono">10</strong></span>
-            </div>
-            <div class="hidden sm:flex px-3 py-1 rounded-full bg-slate-950/75 backdrop-blur-md border border-white/15 text-xs items-center gap-1.5 text-slate-200 shadow">
-              <i class="fa-solid fa-user text-indigo-400"></i>
-              <span id="hudPlayerName">ユウト</span>
-            </div>
-          </div>
+          <div id="hudVariablesContainer" class="flex flex-wrap items-center gap-2"></div>
 
           <!-- タイトル画面ボタン＆インジケータ -->
-          <div class="flex items-center gap-2 pointer-events-auto">
+          <div class="flex items-center gap-2 pointer-events-auto ml-auto">
             <span id="autoStatusPill" class="hidden px-2.5 py-1 rounded-full bg-emerald-500/80 text-white text-[11px] font-bold animate-pulse">
               <i class="fa-solid fa-forward mr-1"></i>AUTO
             </span>
@@ -424,9 +429,9 @@
         <!-- レイヤー7: メッセージウィンドウ (ADV / NVL 切り替え対応) -->
         <div id="messageWindowContainer" class="absolute inset-x-3 bottom-3 sm:inset-x-6 sm:bottom-5 z-20 transition-all duration-300">
           <!-- ネームプレート -->
-          <div id="namePlate" class="inline-flex items-center gap-2 px-4 py-1.5 mb-1.5 rounded-xl bg-indigo-600/90 border border-indigo-300/40 text-white font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md transition-colors">
+          <div id="namePlate" class="hidden inline-flex items-center gap-2 px-4 py-1.5 mb-1.5 rounded-xl bg-indigo-600/90 border border-indigo-300/40 text-white font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md transition-colors">
             <span id="speakerDot" class="w-2 h-2 rounded-full bg-white"></span>
-            <span id="speakerName">星野 凛</span>
+            <span id="speakerName"></span>
             <button id="replayVoiceBtn" onclick="event.stopPropagation(); replayCurrentVoice()" class="hidden ml-1 text-white/80 hover:text-white text-xs" title="ボイスをもう一度聞く">
               <i class="fa-solid fa-volume-high"></i>
             </button>
@@ -434,8 +439,8 @@
 
           <!-- テキストボックス本体 -->
           <div id="messageBox" class="skin-glass rounded-2xl p-4 sm:p-5 min-h-[105px] sm:min-h-[125px] flex flex-col justify-between relative transition-all">
-            <div id="messageText" class="msg-body-text text-sm sm:text-base md:text-lg leading-relaxed tracking-wide text-slate-100 font-normal break-words">
-              放課後の教室に、オレンジ色の夕日が差し込んでいる。
+            <div id="messageText" class="msg-body-text text-sm sm:text-base md:text-lg leading-relaxed tracking-wide text-slate-400 font-normal break-words">
+              シナリオは空です。右側のパネルからセリフや背景を追加してください。
             </div>
 
             <!-- 改行・改ページ待ちアイコン -->
@@ -467,15 +472,15 @@
         </div>
 
         <!-- レイヤー10: ゲーム内タイトル画面オーバーレイ -->
-        <div id="titleScreenOverlay" onclick="event.stopPropagation()" class="hidden absolute inset-0 z-40 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-slate-950/60 via-indigo-950/70 to-slate-950/90 backdrop-blur-sm">
+        <div id="titleScreenOverlay" onclick="event.stopPropagation()" class="hidden absolute inset-0 z-40 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-slate-950/70 via-indigo-950/80 to-slate-950/95 backdrop-blur-sm">
           <div class="mb-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs tracking-widest uppercase">
             Visual Novel Experience
           </div>
           <h1 id="titleScreenHeading" class="text-2xl sm:text-4xl md:text-5xl font-serif font-bold text-white drop-shadow-lg mb-3 tracking-wider">
-            星屑の放課後メモリィ
+            無題のプロジェクト
           </h1>
           <p class="text-xs sm:text-sm text-slate-300 max-w-md mb-8">
-            KOTOBA STUDIO エンジンで構築されたインタラクティブ・ノベルデモ
+            KOTOBA STUDIO エンジン
           </p>
           <div class="flex flex-wrap items-center justify-center gap-3">
             <button onclick="startNewGameFromTitle()" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 text-white font-bold text-sm shadow-lg shadow-indigo-500/30 transition transform hover:-translate-y-0.5">
@@ -519,7 +524,7 @@
             <i class="fa-solid fa-forward-fast text-amber-400"></i><span>スキップ</span>
           </button>
           <button onclick="openSystemModal('status')" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-slate-700 text-slate-200 transition flex items-center gap-1">
-            <i class="fa-solid fa-address-card text-pink-400"></i><span>ステータス</span>
+            <i class="fa-solid fa-address-card text-pink-400"></i><span>変数一覧</span>
           </button>
           <button onclick="openSystemModal('config')" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-slate-700 text-slate-200 transition flex items-center gap-1">
             <i class="fa-solid fa-sliders text-purple-400"></i><span>コンフィグ</span>
@@ -589,9 +594,9 @@
       <div id="panelRightScript" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden">
         <!-- タグ挿入ツールバー -->
         <div class="p-2 bg-studio-bg border-b border-studio-border flex flex-wrap gap-1 text-[11px] shrink-0">
-          <button onclick="insertSnippet('#星野 凛 [voice=rin_happy]\n「新しいセリフをここに入力！」[p]\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-pink-300" title="セリフ挿入">+セリフ</button>
-          <button onclick="insertSnippet('@bg id=&quot;rooftop&quot; time=&quot;evening&quot; trans=&quot;crossfade&quot;\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-sky-300" title="背景変更">+背景</button>
-          <button onclick="insertSnippet('@chara id=&quot;rin&quot; name=&quot;星野 凛&quot; expr=&quot;smile&quot; pos=&quot;center&quot;\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-indigo-300" title="立ち絵変更">+立ち絵</button>
+          <button onclick="insertSnippet('#\n新しいセリフをここに入力。[p]\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-pink-300" title="セリフ挿入">+セリフ</button>
+          <button onclick="insertSnippet('@bg id=&quot;classroom&quot; time=&quot;day&quot; trans=&quot;crossfade&quot;\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-sky-300" title="背景変更">+背景</button>
+          <button onclick="insertSnippet('@chara id=&quot;rin&quot; name=&quot;星野 凛&quot; expr=&quot;normal&quot; pos=&quot;center&quot;\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-indigo-300" title="立ち絵変更">+立ち絵</button>
           <button onclick="insertSnippet('@choice text=&quot;選択肢A&quot; jump=&quot;*label_a&quot;\n@choice text=&quot;選択肢B&quot; jump=&quot;*label_b&quot;\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-amber-300" title="選択肢挿入">+選択肢</button>
           <button onclick="insertSnippet('[ruby text=&quot;ふりがな&quot;]漢字[/ruby]')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-emerald-300" title="ルビ挿入">+ルビ</button>
           <button onclick="runFromCursorLine()" class="ml-auto px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1" title="カーソル行から途中再生">
@@ -602,7 +607,7 @@
         <!-- テキストエリア -->
         <div class="flex-1 min-h-0 relative flex overflow-hidden font-mono text-xs">
           <div id="lineNumbers" class="w-9 py-3 bg-slate-950 text-slate-600 text-right pr-2 select-none overflow-hidden leading-5">1</div>
-          <textarea id="scenarioEditor" spellcheck="false" oninput="onScriptEdited()" onscroll="syncLineNumbersScroll()" class="flex-1 bg-slate-950/80 text-slate-100 p-3 leading-5 resize-none focus:outline-none overflow-auto whitespace-pre"></textarea>
+          <textarea id="scenarioEditor" spellcheck="false" placeholder="ここにシナリオを記述するか、ビジュアル編集からブロックを追加してください。" oninput="onScriptEdited()" onscroll="syncLineNumbersScroll()" class="flex-1 bg-slate-950/80 text-slate-100 placeholder-slate-600 p-3 leading-5 resize-none focus:outline-none overflow-auto whitespace-pre"></textarea>
         </div>
       </div>
 
@@ -617,8 +622,9 @@
         </div>
 
         <div class="p-3 rounded-xl bg-studio-bg border border-studio-border">
-          <h4 class="font-bold text-pink-300 mb-2">
-            <i class="fa-solid fa-flag mr-1.5"></i>真偽値フラグ (Flags)
+          <h4 class="font-bold text-pink-300 mb-2 flex items-center justify-between">
+            <span><i class="fa-solid fa-flag mr-1.5"></i>真偽値フラグ (Flags)</span>
+            <button onclick="addCustomFlagPrompt()" class="text-[11px] px-2 py-0.5 rounded bg-pink-600/30 text-pink-300 hover:bg-pink-600/50">+新規フラグ</button>
           </h4>
           <div id="debugFlagsList" class="space-y-1.5"></div>
         </div>
@@ -687,7 +693,7 @@
   <script>
     /**
      * =========================================================================
-     * 1. 内蔵ビジュアル＆オーディオアセット生成モジュール
+     * 1. 内蔵ビジュアル＆オーディオアセット定義（素材パレット用）
      * =========================================================================
      */
     function svgToDataUri(svgString) {
@@ -724,7 +730,6 @@
             <circle cx="205" cy="165" r="42" fill="#fff" opacity="0.85"/>
             <circle cx="240" cy="175" r="30" fill="#fff" opacity="0.85"/>
             <rect x="640" y="110" width="540" height="270" rx="6" fill="#064e3b" stroke="#78350f" stroke-width="14"/>
-            <text x="910" y="180" fill="#a7f3d0" font-family="sans-serif" font-size="24" text-anchor="middle" opacity="0.8">日直: 星野 凛</text>
             <path d="M 700 240 Q 850 210 1080 250" stroke="#ffffff" stroke-width="2" fill="none" opacity="0.35"/>
             <rect x="180" y="480" width="240" height="18" rx="4" fill="#d97706"/>
             <rect x="200" y="498" width="14" height="140" fill="#475569"/>
@@ -1132,167 +1137,19 @@
 
     /**
      * =========================================================================
-     * 3. デフォルトシナリオ
+     * 3. 初期シナリオ（空の状態からスタート）
      * =========================================================================
      */
-    const DEFAULT_SCENARIO_JP = `; KOTOBA STUDIO サンプルシナリオ
-; テキスト装飾・背景時間変化・立ち絵・演出・分岐・ミニゲームを網羅
-
-@chapter title="第1章 放課後のチャイム"
-@window mode="adv" skin="glass" opacity="0.88"
-@bg id="classroom" time="evening" trans="crossfade"
-@bgm id="bgm_daily"
-@particle type="sakura"
-@se id="se_chime"
-
-#
-放課後の[ruby text="きょうしつ"]教室[/ruby]に、茜色の夕日が差し込んでいる。[w]
-窓の外では、季節外れの桜の花びらが舞っていた。[p]
-
-@chara id="rin" name="星野 凛" expr="smile" pos="center" z="2"
-#星野 凛 [voice=rin_happy]
-「お待たせ！ 今日も[b]天文部[/b]の観測準備、手伝ってくれるんだよね？」[p]
-
-@input var="player_name" prompt="主人公の名前を入力してください" default="ユウト"
-
-@chara id="rin" name="星野 凛" expr="blush" pos="center" z="2"
-#星野 凛 [voice=rin_shy]
-「ありがとう、[color val="#f472b6"]{player_name}[/color]くん！ 実は今日、どうしても見せたいものがあるの」[p]
-
-@chara id="ren" name="蒼井 蓮" expr="normal" pos="left" z="1"
-@chara id="rin" name="星野 凛" expr="normal" pos="right" z="2"
-#蒼井 蓮 [voice=ren_cool]
-「おや、二人とももう集まっていたのか。今夜は[outline]百年に一度の流星群[/outline]が観測できるらしいな」[p]
-
-#星野 凛 [voice=rin_happy]
-「そうなんです！ ねえ{player_name}くん、観測の前にどこへ準備しに行く？」[p]
-
-; 制限時間付き選択肢分岐
-@choice text="屋上の天体望遠鏡をセットしに行く（凛の好感度UP）" jump="*route_rooftop" timeout="12" default="true"
-@choice text="校内マップで他の場所も探索する（ミニゲーム）" jump="*route_map"
-
-*route_rooftop
-@set var="affection" op="+=" val="15"
-@flag name="went_rooftop" val="true"
-@bg id="rooftop" time="evening" trans="wipe"
-@bgm id="bgm_sunset"
-@chara_hide id="ren"
-@chara id="rin" name="星野 凛" expr="smile" pos="center" z="2"
-#星野 凛 [voice=rin_happy]
-「わぁ……！ 屋上の風、とっても気持ちいいね！」[p]
-@jump target="*climax_scene"
-
-*route_map
-@map title="放課後の校内探索マップ"
-@jump target="*climax_scene"
-
-*climax_scene
-@chapter title="第2章 星屑の約束"
-@bg id="observatory" time="night" trans="blind"
-@bgm id="bgm_starry"
-@particle type="light"
-@effect type="flash"
-@se id="se_impact"
-
-@chara id="rin" name="星野 凛" expr="surprise" pos="center" z="2"
-#星野 凛 [voice=rin_surprise]
-「あっ……見て、{player_name}くん！ 夜空に大きな流れ星が――！」[p]
-
-@unlock type="cg" id="cg_starry"
-@cg id="cg_starry" zoom="1.12"
-@window mode="nvl" skin="glass" opacity="0.80"
-
-#
-無数の光の粒が夜空を駆け抜けていく。[w]
-凛の瞳には、満天の星空と淡い期待が映り込んでいた。[p]
-
-@cg off
-@window mode="adv" skin="glass" opacity="0.88"
-@if expr="affection >= 20" jump="*ending_true"
-@jump target="*ending_normal"
-
-*ending_true
-@unlock type="end" id="true_end" title="TRUE END: 星屑の約束"
-@chara id="rin" name="星野 凛" expr="blush" pos="center" z="2"
-#星野 凛 [voice=rin_happy]
-「来年も、その先もずっと……[color val="#f472b6"][b]{player_name}くんと一緒に[/b][/color]この星を見上げたいな！」[p]
-#
-【TRUE END：星屑の約束】を達成しました！[p]
-@jump target="*end_credits"
-
-*ending_normal
-@unlock type="end" id="normal_end" title="NORMAL END: 放課後の観測者"
-@chara id="rin" name="星野 凛" expr="smile" pos="center" z="2"
-#星野 凛 [voice=rin_happy]
-「とっても綺麗な流星群だったね！ 明日の部活もよろしくね、{player_name}くん！」[p]
-#
-【NORMAL END：放課後の観測者】を達成しました！[p]
-
-*end_credits
-@effect type="sepia"
-#
-ごプレイありがとうございました。右側のエディタやノード画面から物語を自由に書き換えることができます！[p]
-`;
-
-    const DEFAULT_SCENARIO_EN = `; KOTOBA STUDIO English Localized Script
-@chapter title="Chapter 1: After-School Chime"
-@window mode="adv" skin="glass" opacity="0.88"
-@bg id="classroom" time="evening" trans="crossfade"
-@bgm id="bgm_daily"
-@particle type="sakura"
-@se id="se_chime"
-
-#
-Amber sunset light pours into the quiet classroom after school.[w]
-Outside the window, cherry blossom petals dance in the breeze.[p]
-
-@chara id="rin" name="Rin Hoshino" expr="smile" pos="center" z="2"
-#Rin Hoshino [voice=rin_happy]
-"Sorry to keep you waiting! You're still helping me prepare for the [b]Astronomy Club[/b] tonight, right?"[p]
-
-@input var="player_name" prompt="Enter protagonist's name" default="Yuto"
-
-@chara id="rin" name="Rin Hoshino" expr="blush" pos="center" z="2"
-#Rin Hoshino [voice=rin_shy]
-"Thank you, [color val="#f472b6"]{player_name}[/color]! There's something I really want to show you tonight."[p]
-
-@choice text="Head to the rooftop to set up the telescope" jump="*route_rooftop" timeout="12" default="true"
-@choice text="Explore the school map first" jump="*route_map"
-
-*route_rooftop
-@set var="affection" op="+=" val="15"
-@bg id="rooftop" time="evening" trans="wipe"
-@bgm id="bgm_sunset"
-@chara id="rin" name="Rin Hoshino" expr="smile" pos="center" z="2"
-#Rin Hoshino [voice=rin_happy]
-"Whoa... the evening breeze up on the rooftop feels amazing!"[p]
-@jump target="*climax_scene"
-
-*route_map
-@map title="After-School Campus Map"
-@jump target="*climax_scene"
-
-*climax_scene
-@chapter title="Chapter 2: Starlight Promise"
-@bg id="observatory" time="night" trans="blind"
-@bgm id="bgm_starry"
-@particle type="light"
-@effect type="flash"
-@unlock type="cg" id="cg_starry"
-@cg id="cg_starry" zoom="1.12"
-#
-Countless shooting stars streak across the velvet night sky.[p]
-@cg off
-@unlock type="end" id="true_end" title="TRUE END: Starlight Promise"
-#Rin Hoshino [voice=rin_happy]
-"Let's watch this meteor shower together again next year, {player_name}!"[p]
-`;
+    const DEFAULT_SCENARIO_JP = '';
+    const DEFAULT_SCENARIO_EN = '';
 
     /**
      * =========================================================================
-     * 4. エンジン状態管理 & パーサー
+     * 4. エンジン状態管理 & パーサー & localStorage永続化
      * =========================================================================
      */
+    const STORAGE_KEY = 'kotoba_studio_workspace_v1';
+
     const engineState = {
       lang: 'JP',
       scripts: {
@@ -1303,10 +1160,10 @@ Countless shooting stars streak across the velvet night sky.[p]
       labels: {},
       errors: [],
       pc: 0,
-      currentLineNumber: 1,
-      chapter: '第1章 放課後のチャイム',
+      currentLineNumber: 0,
+      chapter: '未設定',
 
-      bgId: 'classroom',
+      bgId: '',
       bgTime: 'day',
       cgId: null,
       characters: {},
@@ -1332,21 +1189,15 @@ Countless shooting stars streak across the velvet night sky.[p]
       skipUnread: true,
       readLines: new Set(),
 
-      variables: {
-        player_name: 'ユウト',
-        affection: 10,
-        gold: 500
-      },
-      flags: {
-        went_rooftop: false
-      },
+      variables: {},
+      flags: {},
 
       backlog: [],
       saveSlots: Array(6).fill(null),
       quickSaveSlot: null,
       autoSaveSlot: null,
       startTime: Date.now(),
-      unlockedCgs: new Set(['cg_sunset']),
+      unlockedCgs: new Set(),
       unlockedEndings: {},
 
       config: {
@@ -1361,6 +1212,174 @@ Countless shooting stars streak across the velvet night sky.[p]
         audio: {}
       }
     };
+
+    let autoSaveDebounceTimer = null;
+
+    function saveWorkspaceToStorage(immediate = false) {
+      const doSave = () => {
+        try {
+          const payload = {
+            version: 1,
+            savedAt: Date.now(),
+            projectTitle: document.getElementById('projectTitleInput')?.value || '',
+            lang: engineState.lang,
+            scripts: engineState.scripts,
+            variables: engineState.variables,
+            flags: engineState.flags,
+            saveSlots: engineState.saveSlots,
+            quickSaveSlot: engineState.quickSaveSlot,
+            unlockedCgs: Array.from(engineState.unlockedCgs),
+            unlockedEndings: engineState.unlockedEndings,
+            config: engineState.config,
+            volumes: soundEngine.volumes,
+            windowMode: engineState.windowMode,
+            windowSkin: engineState.windowSkin,
+            windowOpacity: engineState.windowOpacity,
+            customAssets: engineState.customAssets,
+            customAudioBuffers: soundEngine.customAudioBuffers
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          updateSaveStatusIndicator('saved');
+        } catch (err) {
+          console.warn('localStorage save failed:', err);
+          updateSaveStatusIndicator('error');
+        }
+      };
+
+      if (immediate) {
+        if (autoSaveDebounceTimer) clearTimeout(autoSaveDebounceTimer);
+        doSave();
+      } else {
+        updateSaveStatusIndicator('saving');
+        if (autoSaveDebounceTimer) clearTimeout(autoSaveDebounceTimer);
+        autoSaveDebounceTimer = setTimeout(doSave, 350);
+      }
+    }
+
+    function loadWorkspaceFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+
+        if (typeof data.projectTitle === 'string') {
+          document.getElementById('projectTitleInput').value = data.projectTitle;
+        }
+        if (data.lang) engineState.lang = data.lang;
+        if (data.scripts) engineState.scripts = data.scripts;
+        if (data.variables) engineState.variables = data.variables;
+        if (data.flags) engineState.flags = data.flags;
+        if (Array.isArray(data.saveSlots)) engineState.saveSlots = data.saveSlots;
+        if (data.quickSaveSlot) engineState.quickSaveSlot = data.quickSaveSlot;
+        if (Array.isArray(data.unlockedCgs)) engineState.unlockedCgs = new Set(data.unlockedCgs);
+        if (data.unlockedEndings) engineState.unlockedEndings = data.unlockedEndings;
+        if (data.config) engineState.config = { ...engineState.config, ...data.config };
+        if (data.volumes) soundEngine.volumes = { ...soundEngine.volumes, ...data.volumes };
+        if (data.windowMode) setWindowMode(data.windowMode);
+        if (data.windowSkin) setWindowSkin(data.windowSkin);
+        if (typeof data.windowOpacity === 'number') setWindowOpacity(data.windowOpacity);
+        if (data.customAssets) engineState.customAssets = data.customAssets;
+        if (data.customAudioBuffers) soundEngine.customAudioBuffers = data.customAudioBuffers;
+
+        return true;
+      } catch (err) {
+        console.warn('localStorage load failed:', err);
+        return false;
+      }
+    }
+
+    function updateSaveStatusIndicator(status) {
+      const btn = document.getElementById('saveStatusBtn');
+      const txt = document.getElementById('saveStatusText');
+      if (!btn || !txt) return;
+
+      if (status === 'saving') {
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1.5 transition';
+        txt.textContent = '保存中...';
+      } else if (status === 'error') {
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30 flex items-center gap-1.5 transition';
+        txt.textContent = '容量超過';
+      } else {
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 flex items-center gap-1.5 transition';
+        txt.textContent = '保存済み';
+      }
+    }
+
+    function manualSaveWorkspace() {
+      saveWorkspaceToStorage(true);
+      soundEngine.playSe('se_click', true);
+      showToast('現在の制作データをブラウザに保存しました', 'success');
+    }
+
+    function onProjectTitleChanged() {
+      saveWorkspaceToStorage();
+    }
+
+    function resetEntireWorkspace() {
+      if (!confirm('保存されているプロジェクトデータ・シナリオ・変数・セーブスロットをすべて消去して、何もない初期状態に戻しますか？')) {
+        return;
+      }
+      localStorage.removeItem(STORAGE_KEY);
+      soundEngine.stopBgm();
+      document.getElementById('projectTitleInput').value = '';
+      engineState.lang = 'JP';
+      engineState.scripts = { JP: '', EN: '' };
+      engineState.commands = [];
+      engineState.labels = {};
+      engineState.errors = [];
+      engineState.variables = {};
+      engineState.flags = {};
+      engineState.saveSlots = Array(6).fill(null);
+      engineState.quickSaveSlot = null;
+      engineState.backlog = [];
+      engineState.unlockedCgs = new Set();
+      engineState.unlockedEndings = {};
+      engineState.customAssets = { bg: {}, chara: {}, cg: {}, audio: {} };
+      soundEngine.customAudioBuffers = {};
+
+      document.getElementById('currentLangLabel').textContent = 'JP';
+      document.getElementById('scenarioEditor').value = '';
+      updateLineNumbers();
+      renderAssetManager();
+      updateHudAndDebugger();
+      compileCurrentScript();
+      resetStageToBlank();
+      updateSaveStatusIndicator('saved');
+      showToast('プロジェクトを真っさらな初期状態にリセットしました', 'info');
+    }
+
+    function resetStageToBlank() {
+      stopAutoAndSkip();
+      engineState.pc = 0;
+      engineState.chapter = '未設定';
+      engineState.bgId = '';
+      engineState.bgTime = 'day';
+      engineState.cgId = null;
+      engineState.characters = {};
+      engineState.activeSpeaker = '';
+      engineState.activeVoice = null;
+      engineState.particleType = 'none';
+      engineState.toneEffect = 'none';
+
+      document.getElementById('stageChapterBadge').innerHTML = '<i class="fa-solid fa-book-open mr-1.5 text-indigo-400"></i>未設定';
+      document.getElementById('stageLineBadge').textContent = 'Line: 0';
+      document.getElementById('bgLayerOld').style.backgroundImage = 'none';
+      document.getElementById('bgLayerCurrent').style.backgroundImage = 'none';
+      document.getElementById('timeOverlay').style.background = 'transparent';
+      document.getElementById('namePlate').classList.add('hidden');
+      document.getElementById('waitIndicator').classList.add('hidden');
+      document.getElementById('choiceOverlay').classList.add('hidden');
+      document.getElementById('customUiOverlay').classList.add('hidden');
+      document.getElementById('titleScreenOverlay').classList.add('hidden');
+
+      const msgEl = document.getElementById('messageText');
+      msgEl.className = 'msg-body-text text-sm sm:text-base md:text-lg leading-relaxed tracking-wide text-slate-400 font-normal break-words';
+      msgEl.textContent = 'シナリオは空です。右側のパネルからセリフや背景を追加してください。';
+
+      renderCharacters();
+      renderCgLayer();
+      applyToneEffect();
+    }
 
     function parseScenarioScript(scriptText) {
       const lines = scriptText.split('\n');
@@ -1444,6 +1463,7 @@ Countless shooting stars streak across the velvet night sky.[p]
     }
 
     function serializeCommandsToScript(commands) {
+      if (!commands || commands.length === 0) return '';
       const out = [];
       let lastSpeaker = null;
       let lastVoice = null;
@@ -1472,7 +1492,8 @@ Countless shooting stars streak across the velvet night sky.[p]
         }
       });
 
-      return out.join('\n').replace(/^\n+/, '') + '\n';
+      const res = out.join('\n').replace(/^\n+/, '');
+      return res ? res + '\n' : '';
     }
 
     function formatRichText(raw) {
@@ -1521,6 +1542,10 @@ Countless shooting stars streak across the velvet night sky.[p]
 
     function runFromBeginning() {
       compileCurrentScript();
+      if (engineState.commands.length === 0) {
+        resetStageToBlank();
+        return;
+      }
       engineState.pc = 0;
       engineState.characters = {};
       engineState.cgId = null;
@@ -1528,7 +1553,9 @@ Countless shooting stars streak across the velvet night sky.[p]
       document.getElementById('titleScreenOverlay').classList.add('hidden');
       document.getElementById('choiceOverlay').classList.add('hidden');
       document.getElementById('customUiOverlay').classList.add('hidden');
-      document.getElementById('messageText').innerHTML = '';
+      const msgEl = document.getElementById('messageText');
+      msgEl.className = 'msg-body-text text-sm sm:text-base md:text-lg leading-relaxed tracking-wide text-slate-100 font-normal break-words';
+      msgEl.innerHTML = '';
       renderCharacters();
       renderCgLayer();
       applyToneEffect();
@@ -1544,13 +1571,19 @@ Countless shooting stars streak across the velvet night sky.[p]
 
     function jumpToScriptLine(targetLine) {
       compileCurrentScript();
+      if (engineState.commands.length === 0) {
+        resetStageToBlank();
+        return;
+      }
       let foundIdx = engineState.commands.findIndex(c => c.line >= targetLine);
       if (foundIdx === -1) foundIdx = 0;
       engineState.pc = foundIdx;
       document.getElementById('titleScreenOverlay').classList.add('hidden');
       document.getElementById('choiceOverlay').classList.add('hidden');
       document.getElementById('customUiOverlay').classList.add('hidden');
-      document.getElementById('messageText').innerHTML = '';
+      const msgEl = document.getElementById('messageText');
+      msgEl.className = 'msg-body-text text-sm sm:text-base md:text-lg leading-relaxed tracking-wide text-slate-100 font-normal break-words';
+      msgEl.innerHTML = '';
       showToast(`Line ${targetLine} から再生を開始しました`, 'info');
       stepEngine();
     }
@@ -1558,7 +1591,9 @@ Countless shooting stars streak across the velvet night sky.[p]
     function stepEngine() {
       if (engineState.pc >= engineState.commands.length) {
         stopAutoAndSkip();
-        showToast('シナリオの終端に到達しました', 'success');
+        if (engineState.commands.length > 0) {
+          showToast('シナリオの終端に到達しました', 'success');
+        }
         return;
       }
 
@@ -1593,7 +1628,7 @@ Countless shooting stars streak across the velvet night sky.[p]
       switch (name) {
         case 'chapter':
           engineState.chapter = args.title || '無題の章';
-          document.getElementById('stageChapterBadge').innerHTML = `<i class="fa-solid fa-book-open mr-1.5"></i>${engineState.chapter}`;
+          document.getElementById('stageChapterBadge').innerHTML = `<i class="fa-solid fa-book-open mr-1.5 text-indigo-400"></i>${engineState.chapter}`;
           return true;
 
         case 'bg':
@@ -1606,6 +1641,7 @@ Countless shooting stars streak across the velvet night sky.[p]
           } else {
             engineState.cgId = args.id;
             engineState.unlockedCgs.add(args.id);
+            saveWorkspaceToStorage();
           }
           renderCgLayer(args.zoom || '1.0');
           return true;
@@ -1672,12 +1708,14 @@ Countless shooting stars streak across the velvet night sky.[p]
             engineState.variables[vName] = rawVal;
           }
           updateHudAndDebugger();
+          saveWorkspaceToStorage();
           return true;
         }
 
         case 'flag':
           engineState.flags[args.name] = (args.val === 'true' || args.val === true);
           updateHudAndDebugger();
+          saveWorkspaceToStorage();
           return true;
 
         case 'jump':
@@ -1725,6 +1763,7 @@ Countless shooting stars streak across the velvet night sky.[p]
         case 'unlock':
           if (args.type === 'cg') engineState.unlockedCgs.add(args.id);
           if (args.type === 'end') engineState.unlockedEndings[args.id] = args.title || args.id;
+          saveWorkspaceToStorage();
           return true;
 
         default:
@@ -1790,6 +1829,7 @@ Countless shooting stars streak across the velvet night sky.[p]
 
       const formatted = formatRichText(cmd.rawText);
       const msgBoxEl = document.getElementById('messageText');
+      msgBoxEl.className = 'msg-body-text text-sm sm:text-base md:text-lg leading-relaxed tracking-wide text-slate-100 font-normal break-words';
       const waitInd = document.getElementById('waitIndicator');
       waitInd.classList.add('hidden');
 
@@ -1880,6 +1920,7 @@ Countless shooting stars streak across the velvet night sky.[p]
     }
 
     function handleStageClick(e) {
+      if (engineState.commands.length === 0) return;
       if (!document.getElementById('choiceOverlay').classList.contains('hidden')) return;
       if (!document.getElementById('customUiOverlay').classList.contains('hidden')) return;
       if (!document.getElementById('titleScreenOverlay').classList.contains('hidden')) return;
@@ -1948,7 +1989,7 @@ Countless shooting stars streak across the velvet night sky.[p]
 
       Object.values(engineState.characters).forEach(ch => {
         const builtin = BUILTIN_CHARACTERS[ch.id];
-        const customUrl = engineState.customAssets.chara[ch.id]?.url;
+        const customUrl = engineState.customAssets.chara[ch.id]?.url || engineState.customAssets.bg[ch.id]?.url;
         const imgUrl = builtin ? (builtin.expressions[ch.expr] || builtin.expressions.normal) : customUrl;
         if (!imgUrl) return;
 
@@ -1983,7 +2024,7 @@ Countless shooting stars streak across the velvet night sky.[p]
         cgLayer.style.transform = 'scale(1)';
         return;
       }
-      const cgObj = BUILTIN_CGS[engineState.cgId] || engineState.customAssets.cg[engineState.cgId];
+      const cgObj = BUILTIN_CGS[engineState.cgId] || engineState.customAssets.cg[engineState.cgId] || engineState.customAssets.bg[engineState.cgId];
       if (cgObj) {
         cgLayer.style.backgroundImage = `url("${cgObj.url}")`;
         cgLayer.style.opacity = '1';
@@ -2175,16 +2216,16 @@ Countless shooting stars streak across the velvet night sky.[p]
       const overlay = document.getElementById('customUiOverlay');
       const content = document.getElementById('customUiContent');
       const varName = args.var || 'player_name';
-      const defaultVal = args.default || 'ユウト';
+      const defaultVal = args.default || '';
 
       content.innerHTML = `
         <h3 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
           <i class="fa-solid fa-pen-to-square text-indigo-400"></i>${args.prompt || 'テキスト入力'}
         </h3>
-        <p class="text-xs text-slate-400 mb-4">入力した名前はシナリオ内の会話にリアルタイムで反映されます。</p>
-        <input id="customVarInputBox" type="text" value="${defaultVal}" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-indigo-500/50 text-white text-base focus:outline-none focus:border-indigo-400 mb-4">
+        <p class="text-xs text-slate-400 mb-4">入力した値は変数 {${varName}} としてシナリオ内に反映されます。</p>
+        <input id="customVarInputBox" type="text" value="${escapeHtmlAttr(defaultVal)}" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-indigo-500/50 text-white text-base focus:outline-none focus:border-indigo-400 mb-4">
         <div class="flex justify-end">
-          <button onclick="submitCustomInput('${varName}')" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg">
+          <button onclick="submitCustomInput('${escapeHtmlAttr(varName)}')" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg">
             決定する
           </button>
         </div>
@@ -2193,11 +2234,12 @@ Countless shooting stars streak across the velvet night sky.[p]
     }
 
     function submitCustomInput(varName) {
-      const val = document.getElementById('customVarInputBox').value.trim() || 'ユウト';
+      const val = document.getElementById('customVarInputBox').value.trim();
       engineState.variables[varName] = val;
       soundEngine.playSe('se_click');
       document.getElementById('customUiOverlay').classList.add('hidden');
       updateHudAndDebugger();
+      saveWorkspaceToStorage();
       stepEngine();
     }
 
@@ -2210,33 +2252,28 @@ Countless shooting stars streak across the velvet night sky.[p]
         <h3 class="text-lg font-bold text-white mb-1 flex items-center gap-2">
           <i class="fa-solid fa-map-location-dot text-emerald-400"></i>${args.title || 'マップ移動'}
         </h3>
-        <p class="text-xs text-slate-400 mb-4">探索するスポットを選択してください（イベント＆好感度ボーナス獲得）</p>
+        <p class="text-xs text-slate-400 mb-4">移動先のスポットを選択してください</p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-          <button onclick="selectMapSpot('rooftop', 15, '屋上で星野凛と天体望遠鏡を調整した！')" class="p-3.5 rounded-xl bg-slate-900 hover:bg-indigo-600/30 border border-slate-700 hover:border-indigo-400 text-left transition">
+          <button onclick="selectMapSpot('rooftop', '屋上へ移動しました')" class="p-3.5 rounded-xl bg-slate-900 hover:bg-indigo-600/30 border border-slate-700 hover:border-indigo-400 text-left transition">
             <div class="text-amber-400 text-lg mb-1"><i class="fa-solid fa-star"></i></div>
             <div class="font-bold text-white text-sm">校舎の屋上</div>
-            <div class="text-[11px] text-slate-400 mt-1">凛の好感度 +15</div>
           </button>
-          <button onclick="selectMapSpot('classroom', 5, '教室で蒼井蓮から星座早見盤を借りた！')" class="p-3.5 rounded-xl bg-slate-900 hover:bg-sky-600/30 border border-slate-700 hover:border-sky-400 text-left transition">
+          <button onclick="selectMapSpot('classroom', '教室へ移動しました')" class="p-3.5 rounded-xl bg-slate-900 hover:bg-sky-600/30 border border-slate-700 hover:border-sky-400 text-left transition">
             <div class="text-sky-400 text-lg mb-1"><i class="fa-solid fa-book"></i></div>
-            <div class="font-bold text-white text-sm">2年A組教室</div>
-            <div class="text-[11px] text-slate-400 mt-1">凛の好感度 +5</div>
+            <div class="font-bold text-white text-sm">教室</div>
           </button>
-          <button onclick="selectMapSpot('observatory', 20, '展望台への近道を発見した！')" class="p-3.5 rounded-xl bg-slate-900 hover:bg-pink-600/30 border border-slate-700 hover:border-pink-400 text-left transition">
+          <button onclick="selectMapSpot('observatory', '展望台へ移動しました')" class="p-3.5 rounded-xl bg-slate-900 hover:bg-pink-600/30 border border-slate-700 hover:border-pink-400 text-left transition">
             <div class="text-pink-400 text-lg mb-1"><i class="fa-solid fa-compass"></i></div>
-            <div class="font-bold text-white text-sm">裏山の展望台</div>
-            <div class="text-[11px] text-slate-400 mt-1">凛の好感度 +20</div>
+            <div class="font-bold text-white text-sm">展望台</div>
           </button>
         </div>
       `;
       overlay.classList.remove('hidden');
     }
 
-    function selectMapSpot(bgId, bonus, msg) {
+    function selectMapSpot(bgId, msg) {
       soundEngine.playSe('se_click');
-      engineState.variables.affection = Number(engineState.variables.affection || 0) + bonus;
-      setBackground(bgId, 'evening', 'crossfade');
-      updateHudAndDebugger();
+      setBackground(bgId, engineState.bgTime, 'crossfade');
       document.getElementById('customUiOverlay').classList.add('hidden');
       showToast(msg, 'success');
       stepEngine();
@@ -2267,6 +2304,7 @@ Countless shooting stars streak across the velvet night sky.[p]
     function toggleWindowMode() {
       const next = engineState.windowMode === 'adv' ? 'nvl' : 'adv';
       setWindowMode(next);
+      saveWorkspaceToStorage();
       showToast(`メッセージ表示を「${next.toUpperCase()}形式」に切り替えました`, 'info');
     }
 
@@ -2275,11 +2313,13 @@ Countless shooting stars streak across the velvet night sky.[p]
       const box = document.getElementById('messageBox');
       box.classList.remove('skin-glass', 'skin-cyber', 'skin-parchment');
       box.classList.add(`skin-${skin}`);
+      saveWorkspaceToStorage();
     }
 
     function setWindowOpacity(val) {
       engineState.windowOpacity = val;
       document.getElementById('messageBox').style.setProperty('--win-opacity', val);
+      saveWorkspaceToStorage();
     }
 
     /**
@@ -2313,7 +2353,7 @@ Countless shooting stars streak across the velvet night sky.[p]
       engineState.cgId = snap.cgId;
       engineState.toneEffect = snap.toneEffect;
 
-      document.getElementById('stageChapterBadge').innerHTML = `<i class="fa-solid fa-book-open mr-1.5"></i>${snap.chapter}`;
+      document.getElementById('stageChapterBadge').innerHTML = `<i class="fa-solid fa-book-open mr-1.5 text-indigo-400"></i>${snap.chapter}`;
       setBackground(snap.bgId, snap.bgTime, 'crossfade');
       setParticleType(snap.particleType);
       renderCharacters();
@@ -2338,7 +2378,7 @@ Countless shooting stars streak across the velvet night sky.[p]
       } else if (engineState.bgTime === 'evening') {
         grad.addColorStop(0, '#9a3412'); grad.addColorStop(1, '#f59e0b');
       } else {
-        grad.addColorStop(0, '#0284c7'); grad.addColorStop(1, '#bae6fd');
+        grad.addColorStop(0, '#0f172a'); grad.addColorStop(1, '#1e293b');
       }
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 240, 135);
@@ -2372,6 +2412,7 @@ Countless shooting stars streak across the velvet night sky.[p]
 
     function saveToSlot(slotIdx) {
       engineState.saveSlots[slotIdx] = createSaveDataObject();
+      saveWorkspaceToStorage(true);
       soundEngine.playSe('se_click', true);
       showToast(`スロット ${slotIdx + 1} にセーブしました`, 'success');
       openSystemModal('save');
@@ -2388,6 +2429,7 @@ Countless shooting stars streak across the velvet night sky.[p]
 
     function quickSave() {
       engineState.quickSaveSlot = createSaveDataObject('クイックセーブ');
+      saveWorkspaceToStorage(true);
       soundEngine.playSe('se_click', true);
       showToast('クイックセーブ完了', 'success');
     }
@@ -2508,7 +2550,7 @@ Countless shooting stars streak across the velvet night sky.[p]
                 </div>
                 <div>
                   <label class="flex justify-between text-xs mb-1"><span>オート待機時間</span><span>${(engineState.config.autoDelay/1000).toFixed(1)}秒</span></label>
-                  <input type="range" min="600" max="4000" step="200" value="${engineState.config.autoDelay}" oninput="engineState.config.autoDelay = Number(this.value)" class="w-full accent-indigo-500">
+                  <input type="range" min="600" max="4000" step="200" value="${engineState.config.autoDelay}" oninput="engineState.config.autoDelay = Number(this.value); saveWorkspaceToStorage();" class="w-full accent-indigo-500">
                 </div>
               </div>
 
@@ -2543,7 +2585,7 @@ Countless shooting stars streak across the velvet night sky.[p]
                 </div>
                 <div>
                   <label class="flex justify-between mb-1"><span>システムUI音</span><span>${Math.round(soundEngine.volumes.system*100)}%</span></label>
-                  <input type="range" min="0" max="1" step="0.05" value="${soundEngine.volumes.system}" oninput="soundEngine.volumes.system=Number(this.value)" class="w-full accent-emerald-500">
+                  <input type="range" min="0" max="1" step="0.05" value="${soundEngine.volumes.system}" oninput="soundEngine.volumes.system=Number(this.value); saveWorkspaceToStorage();" class="w-full accent-emerald-500">
                 </div>
               </div>
             </div>
@@ -2552,28 +2594,34 @@ Countless shooting stars streak across the velvet night sky.[p]
       }
 
       else if (mode === 'status') {
-        titleEl.innerHTML = '<i class="fa-solid fa-address-card text-pink-400"></i>プレイヤー＆ヒロイン・ステータス画面';
+        titleEl.innerHTML = '<i class="fa-solid fa-address-card text-pink-400"></i>現在の変数・フラグ状態';
+        const varEntries = Object.entries(engineState.variables);
+        const flagEntries = Object.entries(engineState.flags);
+
+        if (varEntries.length === 0 && flagEntries.length === 0) {
+          bodyEl.innerHTML = '<p class="text-slate-400 text-center py-8">現在定義されている変数やフラグはありません。右ペインの「変数監視」タブやタグ（@set / @flag）から追加できます。</p>';
+          return;
+        }
+
         bodyEl.innerHTML = `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="p-4 rounded-xl bg-studio-bg border border-studio-border">
-              <div class="text-xs text-slate-400">主人公プロフィール</div>
-              <div class="text-xl font-bold text-white mt-1">${engineState.variables.player_name}</div>
-              <div class="mt-3 space-y-2 text-xs">
-                <div class="flex justify-between py-1 border-b border-slate-800"><span>所属部活</span><span class="text-indigo-300">星見台学園 天文部</span></div>
-                <div class="flex justify-between py-1 border-b border-slate-800"><span>所持金</span><span class="text-amber-300 font-mono">${engineState.variables.gold} G</span></div>
-                <div class="flex justify-between py-1"><span>現在章</span><span class="text-slate-200">${engineState.chapter}</span></div>
-              </div>
-            </div>
-            <div class="p-4 rounded-xl bg-studio-bg border border-studio-border flex items-center gap-4">
-              <img src="${BUILTIN_CHARACTERS.rin.expressions.smile}" class="w-20 h-28 object-contain bg-slate-900 rounded-xl border border-pink-500/30">
-              <div class="flex-1">
-                <div class="text-base font-bold text-pink-300">星野 凛</div>
-                <div class="text-xs text-slate-400 mb-2">天文部部長・幼馴染</div>
-                <div class="text-xs mb-1 flex justify-between"><span>好感度</span><span class="font-mono text-pink-400">${engineState.variables.affection} / 30</span></div>
-                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-pink-500 to-rose-400" style="width: ${Math.min(100, (engineState.variables.affection / 30) * 100)}%"></div>
+              <div class="text-xs font-bold text-indigo-300 mb-2">変数一覧</div>
+              ${varEntries.length ? varEntries.map(([k, v]) => `
+                <div class="flex justify-between py-1.5 border-b border-slate-800 text-xs">
+                  <span class="font-mono text-slate-300">${escapeHtmlAttr(k)}</span>
+                  <span class="font-mono text-white font-bold">${escapeHtmlAttr(v)}</span>
                 </div>
-              </div>
+              `).join('') : '<div class="text-xs text-slate-500">なし</div>'}
+            </div>
+            <div class="p-4 rounded-xl bg-studio-bg border border-studio-border">
+              <div class="text-xs font-bold text-pink-300 mb-2">フラグ一覧</div>
+              ${flagEntries.length ? flagEntries.map(([k, v]) => `
+                <div class="flex justify-between py-1.5 border-b border-slate-800 text-xs">
+                  <span class="font-mono text-slate-300">${escapeHtmlAttr(k)}</span>
+                  <span class="font-mono ${v ? 'text-emerald-400' : 'text-slate-500'}">${v ? 'TRUE' : 'FALSE'}</span>
+                </div>
+              `).join('') : '<div class="text-xs text-slate-500">なし</div>'}
             </div>
           </div>
         `;
@@ -2595,7 +2643,8 @@ Countless shooting stars streak across the velvet night sky.[p]
 
     function showTitleScreen() {
       stopAutoAndSkip();
-      document.getElementById('titleScreenHeading').textContent = document.getElementById('projectTitleInput').value;
+      const titleVal = document.getElementById('projectTitleInput').value.trim();
+      document.getElementById('titleScreenHeading').textContent = titleVal || '無題のプロジェクト';
       document.getElementById('titleScreenOverlay').classList.remove('hidden');
     }
 
@@ -2674,6 +2723,7 @@ Countless shooting stars streak across the velvet night sky.[p]
       engineState.scripts[engineState.lang] = val;
       updateLineNumbers();
       compileCurrentScript();
+      saveWorkspaceToStorage();
     }
 
     function updateLineNumbers() {
@@ -2731,6 +2781,7 @@ Countless shooting stars streak across the velvet night sky.[p]
         if (sld) sld.value = val;
         if (mLbl) mLbl.textContent = `${Math.round(val * 100)}%`;
       }
+      saveWorkspaceToStorage();
     }
 
     function updateTextSpeedSetting(rawVal) {
@@ -2742,6 +2793,7 @@ Countless shooting stars streak across the velvet night sky.[p]
       if (lbl) lbl.textContent = `${val}ms`;
       if (sld) sld.value = val;
       if (mLbl) mLbl.textContent = `${val}ms`;
+      saveWorkspaceToStorage();
     }
 
     function syncVisualToScript(reRenderNodes = true) {
@@ -2758,12 +2810,25 @@ Countless shooting stars streak across the velvet night sky.[p]
       updateErrorBadge();
       renderLabelOutline();
       if (reRenderNodes) renderVisualNodes();
+      saveWorkspaceToStorage();
     }
 
     function renderVisualNodes() {
       const canvas = document.getElementById('visualNodeCanvas');
       if (!canvas) return;
       canvas.innerHTML = '';
+
+      const visibleCommands = engineState.commands.filter(c => c.type !== 'comment');
+      if (visibleCommands.length === 0) {
+        canvas.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500 space-y-2">
+            <i class="fa-solid fa-layer-group text-2xl text-slate-600"></i>
+            <div class="text-xs font-medium text-slate-400">まだブロックがありません</div>
+            <div class="text-[11px] leading-relaxed">上の「セリフ」「背景」「立ち絵」ボタン、または左側の素材一覧をクリックして作成を開始してください。</div>
+          </div>
+        `;
+        return;
+      }
 
       const labelOptions = Object.keys(engineState.labels)
         .map(l => `<option value="${escapeHtmlAttr(l)}">${escapeHtmlAttr(l)}</option>`)
@@ -2785,13 +2850,12 @@ Countless shooting stars streak across the velvet night sky.[p]
           bodyHtml = `
             <div class="grid grid-cols-2 gap-1.5 text-xs">
               <div>
-                <label class="block text-[10px] text-slate-400 mb-0.5">話者 (キャラクター)</label>
-                <select onchange="updateTextNode(${idx}, 'speaker', this.value)" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-pink-400">
-                  <option value="" ${!cmd.speaker ? 'selected' : ''}>（ナレーション）</option>
-                  <option value="星野 凛" ${cmd.speaker === '星野 凛' ? 'selected' : ''}>星野 凛</option>
-                  <option value="蒼井 蓮" ${cmd.speaker === '蒼井 蓮' ? 'selected' : ''}>蒼井 蓮</option>
-                  ${cmd.speaker && cmd.speaker !== '星野 凛' && cmd.speaker !== '蒼井 蓮' ? `<option value="${escapeHtmlAttr(cmd.speaker)}" selected>${escapeHtmlAttr(cmd.speaker)}</option>` : ''}
-                </select>
+                <label class="block text-[10px] text-slate-400 mb-0.5">話者 (空欄でナレーション)</label>
+                <input type="text" list="speakerPresets_${idx}" value="${escapeHtmlAttr(cmd.speaker || '')}" placeholder="ナレーション" onchange="updateTextNode(${idx}, 'speaker', this.value)" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-pink-400">
+                <datalist id="speakerPresets_${idx}">
+                  <option value="星野 凛">
+                  <option value="蒼井 蓮">
+                </datalist>
               </div>
               <div>
                 <label class="block text-[10px] text-slate-400 mb-0.5">ボイス再生</label>
@@ -2996,13 +3060,13 @@ Countless shooting stars streak across the velvet night sky.[p]
     function addBlockByType(type) {
       let newCmd = null;
       if (type === 'text') {
-        newCmd = { type: 'text', speaker: '星野 凛', voice: 'rin_happy', rawText: '「新しいセリフをここに入力してね！」[p]' };
+        newCmd = { type: 'text', speaker: '', voice: null, rawText: 'ここにセリフや文章を入力してください。[p]' };
       } else if (type === 'chara') {
-        newCmd = { type: 'tag', cmd: 'chara', args: { id: 'rin', name: '星野 凛', expr: 'smile', pos: 'center', z: '2' } };
+        newCmd = { type: 'tag', cmd: 'chara', args: { id: 'rin', name: '星野 凛', expr: 'normal', pos: 'center', z: '2' } };
       } else if (type === 'bg') {
-        newCmd = { type: 'tag', cmd: 'bg', args: { id: 'rooftop', time: 'evening', trans: 'crossfade' } };
+        newCmd = { type: 'tag', cmd: 'bg', args: { id: 'classroom', time: 'day', trans: 'crossfade' } };
       } else if (type === 'choice') {
-        const firstLabel = Object.keys(engineState.labels)[0] || '*climax_scene';
+        const firstLabel = Object.keys(engineState.labels)[0] || '*label_1';
         newCmd = { type: 'tag', cmd: 'choice', args: { text: '新しい選択肢', jump: firstLabel } };
       } else if (type === 'bgm') {
         newCmd = { type: 'tag', cmd: 'bgm', args: { id: 'bgm_daily' } };
@@ -3011,7 +3075,7 @@ Countless shooting stars streak across the velvet night sky.[p]
       } else if (type === 'window') {
         newCmd = { type: 'tag', cmd: 'window', args: { mode: 'adv', skin: 'glass', opacity: '0.88' } };
       } else if (type === 'label') {
-        newCmd = { type: 'label', name: `*scene_${engineState.commands.length + 1}` };
+        newCmd = { type: 'label', name: `*label_${engineState.commands.length + 1}` };
       }
 
       if (newCmd) {
@@ -3100,7 +3164,12 @@ Countless shooting stars streak across the velvet night sky.[p]
     function renderLabelOutline() {
       const list = document.getElementById('labelOutlineList');
       list.innerHTML = '';
-      Object.entries(engineState.labels).forEach(([label, cmdIdx]) => {
+      const entries = Object.entries(engineState.labels);
+      if (entries.length === 0) {
+        list.innerHTML = '<div class="text-xs text-slate-500 py-4 text-center">ラベルはまだありません</div>';
+        return;
+      }
+      entries.forEach(([label, cmdIdx]) => {
         const line = engineState.commands[cmdIdx]?.line || 1;
         const btn = document.createElement('button');
         btn.className = 'w-full p-2.5 rounded-xl bg-studio-bg hover:bg-indigo-600/20 border border-studio-border hover:border-indigo-500/50 text-left flex items-center justify-between transition';
@@ -3114,55 +3183,111 @@ Countless shooting stars streak across the velvet night sky.[p]
     }
 
     function updateHudAndDebugger() {
-      document.getElementById('hudAffection').textContent = engineState.variables.affection ?? 0;
-      document.getElementById('hudPlayerName').textContent = engineState.variables.player_name ?? 'ユウト';
+      const hudContainer = document.getElementById('hudVariablesContainer');
+      if (hudContainer) {
+        hudContainer.innerHTML = '';
+        Object.entries(engineState.variables).forEach(([k, v]) => {
+          const pill = document.createElement('div');
+          pill.className = 'px-3 py-1 rounded-full bg-slate-950/75 backdrop-blur-md border border-white/15 text-xs flex items-center gap-1.5 text-slate-200 shadow';
+          pill.innerHTML = `<span class="text-slate-400">${escapeHtmlAttr(k)}:</span><strong class="text-indigo-300 font-mono">${escapeHtmlAttr(v)}</strong>`;
+          hudContainer.appendChild(pill);
+        });
+      }
 
       const varList = document.getElementById('debugVariablesList');
       if (varList) {
         varList.innerHTML = '';
-        Object.entries(engineState.variables).forEach(([k, v]) => {
-          const row = document.createElement('div');
-          row.className = 'flex items-center justify-between gap-2';
-          row.innerHTML = `
-            <span class="font-mono text-slate-300">${k}</span>
-            <input type="text" value="${v}" onchange="updateDebugVariable('${k}', this.value)" class="w-28 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-right font-mono text-indigo-300">
-          `;
-          varList.appendChild(row);
-        });
+        const varEntries = Object.entries(engineState.variables);
+        if (varEntries.length === 0) {
+          varList.innerHTML = '<div class="text-[11px] text-slate-500 py-2 text-center">変数はまだ登録されていません</div>';
+        } else {
+          varEntries.forEach(([k, v]) => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2';
+            row.innerHTML = `
+              <span class="font-mono text-slate-300 truncate">${escapeHtmlAttr(k)}</span>
+              <div class="flex items-center gap-1">
+                <input type="text" value="${escapeHtmlAttr(v)}" onchange="updateDebugVariable('${escapeHtmlAttr(k)}', this.value)" class="w-28 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-right font-mono text-indigo-300">
+                <button onclick="deleteDebugVariable('${escapeHtmlAttr(k)}')" class="w-6 h-6 rounded bg-slate-800 hover:bg-rose-600/40 text-rose-300 text-[10px]" title="変数を削除"><i class="fa-solid fa-xmark"></i></button>
+              </div>
+            `;
+            varList.appendChild(row);
+          });
+        }
       }
 
       const flagList = document.getElementById('debugFlagsList');
       if (flagList) {
         flagList.innerHTML = '';
-        Object.entries(engineState.flags).forEach(([k, v]) => {
-          const row = document.createElement('div');
-          row.className = 'flex items-center justify-between';
-          row.innerHTML = `
-            <span class="font-mono text-slate-300">${k}</span>
-            <button onclick="toggleDebugFlag('${k}')" class="px-2.5 py-0.5 rounded font-mono text-[11px] ${v ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400'}">
-              ${v ? 'TRUE' : 'FALSE'}
-            </button>
-          `;
-          flagList.appendChild(row);
-        });
+        const flagEntries = Object.entries(engineState.flags);
+        if (flagEntries.length === 0) {
+          flagList.innerHTML = '<div class="text-[11px] text-slate-500 py-2 text-center">フラグはまだ登録されていません</div>';
+        } else {
+          flagEntries.forEach(([k, v]) => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between';
+            row.innerHTML = `
+              <span class="font-mono text-slate-300 truncate">${escapeHtmlAttr(k)}</span>
+              <div class="flex items-center gap-1">
+                <button onclick="toggleDebugFlag('${escapeHtmlAttr(k)}')" class="px-2.5 py-0.5 rounded font-mono text-[11px] ${v ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400'}">
+                  ${v ? 'TRUE' : 'FALSE'}
+                </button>
+                <button onclick="deleteDebugFlag('${escapeHtmlAttr(k)}')" class="w-6 h-6 rounded bg-slate-800 hover:bg-rose-600/40 text-rose-300 text-[10px]" title="フラグを削除"><i class="fa-solid fa-xmark"></i></button>
+              </div>
+            `;
+            flagList.appendChild(row);
+          });
+        }
       }
     }
 
     function updateDebugVariable(key, val) {
-      engineState.variables[key] = isNaN(Number(val)) ? val : Number(val);
+      engineState.variables[key] = isNaN(Number(val)) || val === '' ? val : Number(val);
       updateHudAndDebugger();
+      saveWorkspaceToStorage();
       showToast(`変数 ${key} を "${val}" に書き換えました`, 'info');
+    }
+
+    function deleteDebugVariable(key) {
+      delete engineState.variables[key];
+      updateHudAndDebugger();
+      saveWorkspaceToStorage();
     }
 
     function toggleDebugFlag(key) {
       engineState.flags[key] = !engineState.flags[key];
       updateHudAndDebugger();
+      saveWorkspaceToStorage();
+    }
+
+    function deleteDebugFlag(key) {
+      delete engineState.flags[key];
+      updateHudAndDebugger();
+      saveWorkspaceToStorage();
     }
 
     function addCustomVariablePrompt() {
-      const name = `var_${Object.keys(engineState.variables).length + 1}`;
-      engineState.variables[name] = 0;
+      const inputName = prompt('追加する変数名を入力してください（英数字・アンダースコア推奨）:', `var_${Object.keys(engineState.variables).length + 1}`);
+      if (!inputName || !inputName.trim()) return;
+      const clean = inputName.trim().replace(/[^a-zA-Z0-9_]/g, '_');
+      engineState.variables[clean] = 0;
       updateHudAndDebugger();
+      saveWorkspaceToStorage();
+    }
+
+    function addCustomFlagPrompt() {
+      const inputName = prompt('追加するフラグ名を入力してください（英数字・アンダースコア推奨）:', `flag_${Object.keys(engineState.flags).length + 1}`);
+      if (!inputName || !inputName.trim()) return;
+      const clean = inputName.trim().replace(/[^a-zA-Z0-9_]/g, '_');
+      engineState.flags[clean] = false;
+      updateHudAndDebugger();
+      saveWorkspaceToStorage();
+    }
+
+    function appendTagFromAsset(tagObj) {
+      engineState.commands.push(tagObj);
+      syncVisualToScript(true);
+      showToast('シナリオ末尾にブロックを追加しました', 'success');
     }
 
     function renderAssetManager() {
@@ -3172,10 +3297,10 @@ Countless shooting stars streak across the velvet night sky.[p]
       Object.values(allBgs).forEach(bg => {
         const card = document.createElement('div');
         card.className = 'rounded-xl overflow-hidden bg-studio-bg border border-studio-border hover:border-sky-400 cursor-pointer group transition';
-        card.onclick = () => insertSnippet(`@bg id="${bg.id}" time="day" trans="crossfade"\n`);
+        card.onclick = () => appendTagFromAsset({ type: 'tag', cmd: 'bg', args: { id: bg.id, time: 'day', trans: 'crossfade' } });
         card.innerHTML = `
           <div class="h-14 bg-cover bg-center" style="background-image:url('${bg.url}')"></div>
-          <div class="p-1.5 text-[11px] truncate text-slate-300 group-hover:text-white">${bg.name}</div>
+          <div class="p-1.5 text-[11px] truncate text-slate-300 group-hover:text-white">${escapeHtmlAttr(bg.name)}</div>
         `;
         bgContainer.appendChild(card);
       });
@@ -3185,9 +3310,9 @@ Countless shooting stars streak across the velvet night sky.[p]
       Object.values(BUILTIN_CHARACTERS).forEach(ch => {
         const card = document.createElement('div');
         card.className = 'rounded-xl overflow-hidden bg-studio-bg border border-studio-border hover:border-pink-400 cursor-pointer flex items-center gap-2 p-1.5 transition';
-        card.onclick = () => insertSnippet(`@chara id="${ch.id}" name="${ch.name}" expr="smile" pos="center"\n`);
+        card.onclick = () => appendTagFromAsset({ type: 'tag', cmd: 'chara', args: { id: ch.id, name: ch.name, expr: 'normal', pos: 'center', z: '2' } });
         card.innerHTML = `
-          <img src="${ch.expressions.smile}" class="w-9 h-11 object-contain bg-slate-900 rounded">
+          <img src="${ch.expressions.normal}" class="w-9 h-11 object-contain bg-slate-900 rounded">
           <div class="min-w-0">
             <div class="text-xs font-bold text-slate-200 truncate">${ch.name}</div>
             <div class="text-[10px] text-slate-500">5表情差分</div>
@@ -3201,7 +3326,7 @@ Countless shooting stars streak across the velvet night sky.[p]
       Object.values(BUILTIN_CGS).forEach(cg => {
         const card = document.createElement('div');
         card.className = 'rounded-xl overflow-hidden bg-studio-bg border border-studio-border hover:border-amber-400 cursor-pointer transition';
-        card.onclick = () => insertSnippet(`@cg id="${cg.id}" zoom="1.1"\n`);
+        card.onclick = () => appendTagFromAsset({ type: 'tag', cmd: 'cg', args: { id: cg.id, zoom: '1.0' } });
         card.innerHTML = `
           <div class="h-12 bg-cover bg-center" style="background-image:url('${cg.url}')"></div>
           <div class="p-1 text-[10px] truncate text-slate-300">${cg.title}</div>
@@ -3217,14 +3342,18 @@ Countless shooting stars streak across the velvet night sky.[p]
         { id: 'bgm_starry', label: 'BGM: 星屑の記憶', type: 'bgm' },
         { id: 'se_chime', label: 'SE: 学校のチャイム', type: 'se' }
       ];
+      Object.keys(soundEngine.customAudioBuffers).forEach(customId => {
+        audioItems.push({ id: customId, label: `Custom: ${customId}`, type: 'bgm' });
+      });
+
       audioItems.forEach(item => {
         const row = document.createElement('div');
         row.className = 'px-2.5 py-1.5 rounded-lg bg-studio-bg border border-studio-border flex items-center justify-between text-xs';
         row.innerHTML = `
-          <span class="truncate text-slate-300">${item.label}</span>
+          <span class="truncate text-slate-300">${escapeHtmlAttr(item.label)}</span>
           <div class="flex items-center gap-1">
-            <button onclick="itemPreviewAudio('${item.type}', '${item.id}')" class="p-1 text-emerald-400 hover:text-emerald-300" title="試聴"><i class="fa-solid fa-play"></i></button>
-            <button onclick="insertSnippet('@${item.type} id=&quot;${item.id}&quot;\n')" class="p-1 text-indigo-400 hover:text-indigo-300" title="タグ挿入"><i class="fa-solid fa-plus"></i></button>
+            <button onclick="itemPreviewAudio('${item.type}', '${escapeHtmlAttr(item.id)}')" class="p-1 text-emerald-400 hover:text-emerald-300" title="試聴"><i class="fa-solid fa-play"></i></button>
+            <button onclick="appendTagFromAsset({ type: 'tag', cmd: '${item.type}', args: { id: '${escapeHtmlAttr(item.id)}' } })" class="p-1 text-indigo-400 hover:text-indigo-300" title="ブロック追加"><i class="fa-solid fa-plus"></i></button>
           </div>
         `;
         audioContainer.appendChild(row);
@@ -3238,24 +3367,35 @@ Countless shooting stars streak across the velvet night sky.[p]
 
     function handleAssetUpload(e) {
       const files = Array.from(e.target.files);
+      if (files.length === 0) return;
+
+      let loadedCount = 0;
       files.forEach(file => {
-        const url = URL.createObjectURL(file);
-        const cleanId = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_]/g, '_');
-        if (file.type.startsWith('image/')) {
-          engineState.customAssets.bg[cleanId] = { id: cleanId, name: file.name, url };
-        } else if (file.type.startsWith('audio/')) {
-          soundEngine.customAudioBuffers[cleanId] = url;
-        }
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const dataUrl = ev.target.result;
+          const cleanId = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_]/g, '_');
+          if (file.type.startsWith('image/')) {
+            engineState.customAssets.bg[cleanId] = { id: cleanId, name: file.name, url: dataUrl };
+          } else if (file.type.startsWith('audio/')) {
+            soundEngine.customAudioBuffers[cleanId] = dataUrl;
+          }
+          loadedCount++;
+          if (loadedCount === files.length) {
+            renderAssetManager();
+            saveWorkspaceToStorage(true);
+            showToast(`${files.length}件の素材をインポート＆保存しました`, 'success');
+          }
+        };
+        reader.readAsDataURL(file);
       });
-      renderAssetManager();
-      showToast(`${files.length}件の素材をインポートしました`, 'success');
     }
 
     function detectUnusedAssets() {
       const script = engineState.scripts[engineState.lang];
       const allIds = [...Object.keys(BUILTIN_BACKGROUNDS), ...Object.keys(BUILTIN_CGS), ...Object.keys(engineState.customAssets.bg)];
       const unused = allIds.filter(id => !script.includes(`"${id}"`));
-      showToast(unused.length ? `未使用アセット検出: ${unused.join(', ')}` : 'すべての画像アセットが使用されています！', 'info');
+      showToast(unused.length ? `未使用アセット: ${unused.join(', ')}` : 'すべての画像アセットが使用されています', 'info');
     }
 
     function updateErrorBadge() {
@@ -3318,9 +3458,9 @@ Countless shooting stars streak across the velvet night sky.[p]
       const bgmList = document.getElementById('extraBgmList');
       bgmList.innerHTML = '';
       [
-        { id: 'bgm_daily', title: 'Track 01: 放課後の陽だまり', desc: '日常シーンメインテーマ' },
-        { id: 'bgm_sunset', title: 'Track 02: 茜色のチャイム', desc: '夕暮れの屋上テーマ' },
-        { id: 'bgm_starry', title: 'Track 03: 星屑のメモリィ', desc: 'クライマックス・流星群テーマ' }
+        { id: 'bgm_daily', title: 'Track 01: 放課後の陽だまり', desc: '日常シーンテーマ' },
+        { id: 'bgm_sunset', title: 'Track 02: 茜色のチャイム', desc: '夕暮れシーンテーマ' },
+        { id: 'bgm_starry', title: 'Track 03: 星屑のメモリィ', desc: '夜景・クライマックステーマ' }
       ].forEach(track => {
         const item = document.createElement('div');
         item.className = 'p-4 rounded-2xl bg-studio-panel border border-studio-border flex items-center justify-between';
@@ -3339,30 +3479,30 @@ Countless shooting stars streak across the velvet night sky.[p]
 
       const endList = document.getElementById('extraEndingList');
       endList.innerHTML = '';
-      [
-        { id: 'true_end', title: 'TRUE END: 星屑の約束', label: '*ending_true' },
-        { id: 'normal_end', title: 'NORMAL END: 放課後の観測者', label: '*ending_normal' }
-      ].forEach(end => {
-        const reached = Boolean(engineState.unlockedEndings[end.id]);
-        const card = document.createElement('div');
-        card.className = 'p-4 rounded-2xl bg-studio-panel border border-studio-border flex items-center justify-between';
-        card.innerHTML = `
-          <div>
-            <div class="font-bold text-sm ${reached ? 'text-amber-300' : 'text-slate-500'}">${reached ? end.title : '未到達エンディング'}</div>
-            <div class="text-xs text-slate-400">${reached ? 'シーン回想再生が可能です' : '本編をプレイして解放しよう'}</div>
-          </div>
-          ${reached ? `<button onclick="switchWorkspaceMode('editor'); jumpToScriptLine(engineState.commands[engineState.labels['${end.label}']]?.line || 1)" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">回想再生</button>` : '<i class="fa-solid fa-lock text-slate-600"></i>'}
-        `;
-        endList.appendChild(card);
-      });
+      const endEntries = Object.entries(engineState.unlockedEndings);
+      if (endEntries.length === 0) {
+        endList.innerHTML = '<div class="col-span-2 p-6 rounded-2xl bg-studio-panel border border-studio-border text-center text-xs text-slate-500">まだ解放されたエンディングはありません（@unlock type="end" id="end1" title="エンディング名" で登録されます）</div>';
+      } else {
+        endEntries.forEach(([id, title]) => {
+          const card = document.createElement('div');
+          card.className = 'p-4 rounded-2xl bg-studio-panel border border-studio-border flex items-center justify-between';
+          card.innerHTML = `
+            <div>
+              <div class="font-bold text-sm text-amber-300">${escapeHtmlAttr(title)}</div>
+              <div class="text-xs text-slate-400">ID: ${escapeHtmlAttr(id)}</div>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded bg-amber-500/20 text-amber-300">達成済み</span>
+          `;
+          endList.appendChild(card);
+        });
+      }
     }
 
     function unlockAllExtrasForPreview() {
       Object.keys(BUILTIN_CGS).forEach(id => engineState.unlockedCgs.add(id));
-      engineState.unlockedEndings['true_end'] = 'TRUE END: 星屑の約束';
-      engineState.unlockedEndings['normal_end'] = 'NORMAL END: 放課後の観測者';
+      saveWorkspaceToStorage();
       renderExtraGallery();
-      showToast('すべてのCG・エンディングを解放しました', 'success');
+      showToast('組み込みCGをすべて解放しました', 'success');
     }
 
     /**
@@ -3375,6 +3515,7 @@ Countless shooting stars streak across the velvet night sky.[p]
       document.getElementById('currentLangLabel').textContent = engineState.lang;
       document.getElementById('scenarioEditor').value = engineState.scripts[engineState.lang];
       updateLineNumbers();
+      saveWorkspaceToStorage();
       runFromBeginning();
       showToast(`言語モードを「${engineState.lang === 'JP' ? '日本語' : 'English'}」に切り替えました`, 'info');
     }
@@ -3387,7 +3528,8 @@ Countless shooting stars streak across the velvet night sky.[p]
       const data = {
         title: document.getElementById('projectTitleInput').value,
         scripts: engineState.scripts,
-        variables: engineState.variables
+        variables: engineState.variables,
+        flags: engineState.flags
       };
       downloadTextFile(JSON.stringify(data, null, 2), 'kotoba_project.json', 'application/json');
       showToast('プロジェクトJSONを書き出しました', 'success');
@@ -3400,10 +3542,14 @@ Countless shooting stars streak across the velvet night sky.[p]
       reader.onload = ev => {
         try {
           const parsed = JSON.parse(ev.target.result);
-          if (parsed.title) document.getElementById('projectTitleInput').value = parsed.title;
+          if (typeof parsed.title === 'string') document.getElementById('projectTitleInput').value = parsed.title;
           if (parsed.scripts) engineState.scripts = parsed.scripts;
+          if (parsed.variables) engineState.variables = parsed.variables;
+          if (parsed.flags) engineState.flags = parsed.flags;
           document.getElementById('scenarioEditor').value = engineState.scripts[engineState.lang];
           updateLineNumbers();
+          updateHudAndDebugger();
+          saveWorkspaceToStorage(true);
           runFromBeginning();
           showToast('プロジェクトJSONを読み込みました', 'success');
         } catch {
@@ -3430,7 +3576,7 @@ Countless shooting stars streak across the velvet night sky.[p]
       const reader = new FileReader();
       reader.onload = ev => {
         const rows = ev.target.result.split('\n').slice(1);
-        let generated = '; Imported from CSV\n@bg id="classroom" time="day"\n';
+        let generated = '';
         rows.forEach(r => {
           const cols = r.split(',');
           if (cols.length >= 3) {
@@ -3442,6 +3588,7 @@ Countless shooting stars streak across the velvet night sky.[p]
         engineState.scripts[engineState.lang] = generated;
         document.getElementById('scenarioEditor').value = generated;
         updateLineNumbers();
+        saveWorkspaceToStorage(true);
         runFromBeginning();
         showToast('CSVからシナリオを一括インポートしました', 'success');
       };
@@ -3479,14 +3626,34 @@ Countless shooting stars streak across the velvet night sky.[p]
      * =========================================================================
      */
     window.addEventListener('DOMContentLoaded', () => {
+      const hasSavedData = loadWorkspaceFromStorage();
+
+      // スライダーUIを復元状態に同期
+      document.getElementById('currentLangLabel').textContent = engineState.lang;
+      document.getElementById('mixerBgmSlider').value = soundEngine.volumes.bgm;
+      document.getElementById('mixerBgmLabel').textContent = `${Math.round(soundEngine.volumes.bgm * 100)}%`;
+      document.getElementById('mixerSeSlider').value = soundEngine.volumes.se;
+      document.getElementById('mixerSeLabel').textContent = `${Math.round(soundEngine.volumes.se * 100)}%`;
+      document.getElementById('mixerVoiceSlider').value = soundEngine.volumes.voice;
+      document.getElementById('mixerVoiceLabel').textContent = `${Math.round(soundEngine.volumes.voice * 100)}%`;
+      document.getElementById('mixerSpeedSlider').value = engineState.config.textSpeed;
+      document.getElementById('mixerSpeedLabel').textContent = `${engineState.config.textSpeed}ms`;
+
       const editor = document.getElementById('scenarioEditor');
-      editor.value = engineState.scripts.JP;
+      editor.value = engineState.scripts[engineState.lang] || '';
       updateLineNumbers();
       renderAssetManager();
       updateHudAndDebugger();
       switchRightTab('nodes');
       startParticleLoop();
-      runFromBeginning();
+
+      if (hasSavedData && (engineState.scripts[engineState.lang] || '').trim() !== '') {
+        runFromBeginning();
+        showToast('前回の保存データを復元しました', 'info');
+      } else {
+        compileCurrentScript();
+        resetStageToBlank();
+      }
     });
   </script>
 </body>
