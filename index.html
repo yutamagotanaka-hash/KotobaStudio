@@ -285,6 +285,60 @@
         <p class="text-[11px] text-slate-400 mb-2">シナリオ内のラベルをクリックすると、その地点から即座にテスト再生できます。</p>
         <div id="labelOutlineList" class="space-y-1.5"></div>
       </div>
+
+      <!-- ★ 常設サウンド音量＆文字速度リアルタイムミキサー ★ -->
+      <div class="border-t border-studio-border bg-slate-950/85 p-3 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-slate-200 flex items-center gap-1.5">
+            <i class="fa-solid fa-sliders text-emerald-400"></i>音量・速度ミキサー
+          </span>
+          <button onclick="soundEngine.stopBgm(); showToast('BGMを停止しました', 'info')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-600/30 border border-slate-700 hover:border-rose-500/50 text-[10px] text-slate-300 hover:text-rose-200 transition" title="再生中のBGMを停止">
+            <i class="fa-solid fa-stop mr-1"></i>BGM停止
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <!-- BGM音量 -->
+          <div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-0.5">
+              <span class="flex items-center gap-1"><i class="fa-solid fa-music text-indigo-400 w-3.5"></i>BGM音量</span>
+              <span id="mixerBgmLabel" class="font-mono text-slate-200">50%</span>
+            </div>
+            <input id="mixerBgmSlider" type="range" min="0" max="1" step="0.05" value="0.5" oninput="updateVolumeSetting('bgm', this.value)" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+          </div>
+
+          <!-- SE音量 -->
+          <div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-0.5">
+              <button onclick="soundEngine.playSe('se_chime')" class="flex items-center gap-1 hover:text-emerald-300 transition" title="クリックでSE試聴">
+                <i class="fa-solid fa-bell text-amber-400 w-3.5"></i>SE効果音 <i class="fa-solid fa-volume-low text-[10px] opacity-70"></i>
+              </button>
+              <span id="mixerSeLabel" class="font-mono text-slate-200">70%</span>
+            </div>
+            <input id="mixerSeSlider" type="range" min="0" max="1" step="0.05" value="0.7" oninput="updateVolumeSetting('se', this.value)" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500">
+          </div>
+
+          <!-- ボイス音量 -->
+          <div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-0.5">
+              <button onclick="soundEngine.playVoice('rin_happy')" class="flex items-center gap-1 hover:text-pink-300 transition" title="クリックでボイス試聴">
+                <i class="fa-solid fa-microphone-lines text-pink-400 w-3.5"></i>ボイス <i class="fa-solid fa-volume-low text-[10px] opacity-70"></i>
+              </button>
+              <span id="mixerVoiceLabel" class="font-mono text-slate-200">85%</span>
+            </div>
+            <input id="mixerVoiceSlider" type="range" min="0" max="1" step="0.05" value="0.85" oninput="updateVolumeSetting('voice', this.value)" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-pink-500">
+          </div>
+
+          <!-- 文字送り速度 -->
+          <div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-0.5">
+              <span class="flex items-center gap-1"><i class="fa-solid fa-gauge-high text-sky-400 w-3.5"></i>文字送りウェイト</span>
+              <span id="mixerSpeedLabel" class="font-mono text-slate-200">28ms</span>
+            </div>
+            <input id="mixerSpeedSlider" type="range" min="5" max="80" step="1" value="28" oninput="updateTextSpeedSetting(this.value)" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-sky-500">
+          </div>
+        </div>
+      </div>
     </aside>
 
     <!-- 【中央ペイン】ゲーム実行ステージ＆コントロール -->
@@ -475,22 +529,64 @@
     </section>
 
     <!-- 【右ペイン】シナリオエディタ＆ビジュアルノード＆デバッガ (エディタモード時のみ表示) -->
-    <aside id="rightSidebar" class="w-full lg:w-96 xl:w-[440px] bg-studio-panel border-t lg:border-t-0 lg:border-l border-studio-border flex flex-col max-h-[520px] lg:max-h-none">
+    <aside id="rightSidebar" class="w-full lg:w-96 xl:w-[460px] bg-studio-panel border-t lg:border-t-0 lg:border-l border-studio-border flex flex-col max-h-[580px] lg:max-h-none">
       <!-- 右ペインタブ -->
       <div class="flex border-b border-studio-border text-xs font-medium">
-        <button onclick="switchRightTab('script')" id="tabRightScript" class="flex-1 py-2.5 text-center border-b-2 border-indigo-500 text-indigo-300 bg-indigo-500/5">
-          <i class="fa-solid fa-terminal mr-1"></i>スクリプト
+        <button onclick="switchRightTab('nodes')" id="tabRightNodes" class="flex-1 py-2.5 text-center border-b-2 border-indigo-500 text-indigo-300 bg-indigo-500/5">
+          <i class="fa-solid fa-cubes mr-1"></i>ビジュアル編集
         </button>
-        <button onclick="switchRightTab('nodes')" id="tabRightNodes" class="flex-1 py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200">
-          <i class="fa-solid fa-diagram-project mr-1"></i>GUIノード
+        <button onclick="switchRightTab('script')" id="tabRightScript" class="flex-1 py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+          <i class="fa-solid fa-code mr-1"></i>スクリプト
         </button>
         <button onclick="switchRightTab('debug')" id="tabRightDebug" class="flex-1 py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200">
           <i class="fa-solid fa-bug mr-1"></i>変数監視
         </button>
       </div>
 
-      <!-- 1. スクリプトエディタパネル -->
-      <div id="panelRightScript" class="flex-1 flex flex-col overflow-hidden">
+      <!-- 1. ビジュアルブロック編集パネル（ボタン＆フォームでノーコード編集） -->
+      <div id="panelRightNodes" class="flex-1 flex flex-col overflow-hidden">
+        <!-- ワンクリックブロック追加ボタン群 -->
+        <div class="p-2.5 bg-studio-bg border-b border-studio-border space-y-2">
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span><i class="fa-solid fa-wand-magic-sparkles text-indigo-400 mr-1"></i>ボタンを押してブロック追加</span>
+            <button onclick="runFromBeginning()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1 transition">
+              <i class="fa-solid fa-play"></i>最初から再生
+            </button>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-[11px] font-medium">
+            <button onclick="addBlockByType('text')" class="py-1.5 px-2 rounded-lg bg-pink-600/20 hover:bg-pink-600/35 border border-pink-500/40 text-pink-200 flex items-center justify-center gap-1 transition">
+              <i class="fa-solid fa-comment-dots"></i><span>セリフ</span>
+            </button>
+            <button onclick="addBlockByType('chara')" class="py-1.5 px-2 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 text-indigo-200 flex items-center justify-center gap-1 transition">
+              <i class="fa-solid fa-user"></i><span>立ち絵</span>
+            </button>
+            <button onclick="addBlockByType('bg')" class="py-1.5 px-2 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-200 flex items-center justify-center gap-1 transition">
+              <i class="fa-solid fa-image"></i><span>背景</span>
+            </button>
+            <button onclick="addBlockByType('choice')" class="py-1.5 px-2 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/40 text-amber-200 flex items-center justify-center gap-1 transition">
+              <i class="fa-solid fa-code-branch"></i><span>選択肢</span>
+            </button>
+            <button onclick="addBlockByType('bgm')" class="py-1.5 px-2 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-200 flex items-center justify-center gap-1 transition">
+              <i class="fa-solid fa-music"></i><span>BGM/SE</span>
+            </button>
+            <button onclick="addBlockByType('effect')" class="py-1.5 px-2 rounded-lg bg-purple-600/20 hover:bg-purple-600/35 border border-purple-500/40 text-purple-200 flex items-center justify-center gap-1 transition">
+              <i class="fa-solid fa-sparkles"></i><span>演出・粒子</span>
+            </button>
+            <button onclick="addBlockByType('window')" class="py-1.5 px-2 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/35 border border-cyan-500/40 text-cyan-200 flex items-center justify-center gap-1 transition">
+              <i class="fa-solid fa-window-maximize"></i><span>枠切替</span>
+            </button>
+            <button onclick="addBlockByType('label')" class="py-1.5 px-2 rounded-lg bg-slate-700/60 hover:bg-slate-600/60 border border-slate-500/40 text-slate-200 flex items-center justify-center gap-1 transition">
+              <i class="fa-solid fa-bookmark"></i><span>ラベル</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- インラインGUI編集ブロック一覧 -->
+        <div id="visualNodeCanvas" class="flex-1 overflow-y-auto p-3 space-y-2.5 bg-slate-950/60"></div>
+      </div>
+
+      <!-- 2. スクリプトエディタパネル -->
+      <div id="panelRightScript" class="hidden flex-1 flex flex-col overflow-hidden">
         <!-- タグ挿入ツールバー -->
         <div class="p-2 bg-studio-bg border-b border-studio-border flex flex-wrap gap-1 text-[11px]">
           <button onclick="insertSnippet('#星野 凛 [voice=rin_happy]\n「新しいセリフをここに入力！」[p]\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-pink-300" title="セリフ挿入">+セリフ</button>
@@ -508,17 +604,6 @@
           <div id="lineNumbers" class="w-9 py-3 bg-slate-950 text-slate-600 text-right pr-2 select-none overflow-hidden leading-5">1</div>
           <textarea id="scenarioEditor" spellcheck="false" oninput="onScriptEdited()" onscroll="syncLineNumbersScroll()" class="flex-1 bg-slate-950/80 text-slate-100 p-3 leading-5 resize-none focus:outline-none overflow-auto whitespace-pre"></textarea>
         </div>
-      </div>
-
-      <!-- 2. GUI・ビジュアルノードエディタパネル -->
-      <div id="panelRightNodes" class="hidden flex-1 flex flex-col overflow-hidden">
-        <div class="p-2.5 bg-studio-bg border-b border-studio-border flex items-center justify-between text-xs">
-          <span class="text-slate-400">フローブロック構成 (スクリプト自動同期)</span>
-          <button onclick="addVisualNodeBlock()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium">
-            <i class="fa-solid fa-plus mr-1"></i>ブロック追加
-          </button>
-        </div>
-        <div id="visualNodeCanvas" class="flex-1 overflow-y-auto p-3 space-y-2 bg-slate-950/60"></div>
       </div>
 
       <!-- 3. リアルタイム変数・フラグ監視デバッガ -->
@@ -1329,7 +1414,13 @@ Countless shooting stars streak across the velvet night sky.[p]
       for (let i = 0; i < lines.length; i++) {
         const lineNum = i + 1;
         const raw = lines[i].trim();
-        if (!raw || raw.startsWith(';')) continue;
+        if (!raw) continue;
+
+        // コメント行も保持してビジュアル編集との双方向同期を維持
+        if (raw.startsWith(';')) {
+          commands.push({ type: 'comment', text: raw, line: lineNum });
+          continue;
+        }
 
         // ラベル定義 (*label)
         if (raw.startsWith('*')) {
@@ -1397,6 +1488,39 @@ Countless shooting stars streak across the velvet night sky.[p]
       });
 
       return { commands, labels, errors };
+    }
+
+    // コマンド配列をスクリプト文字列に逆変換（ビジュアル編集→スクリプト同期用）
+    function serializeCommandsToScript(commands) {
+      const out = [];
+      let lastSpeaker = null;
+      let lastVoice = null;
+
+      commands.forEach(cmd => {
+        if (cmd.type === 'comment') {
+          out.push(cmd.text);
+        } else if (cmd.type === 'label') {
+          out.push('');
+          out.push(cmd.name);
+          lastSpeaker = null;
+        } else if (cmd.type === 'tag') {
+          const argStr = Object.entries(cmd.args || {})
+            .map(([k, v]) => v === true ? k : `${k}="${v}"`)
+            .join(' ');
+          out.push(`@${cmd.cmd}${argStr ? ' ' + argStr : ''}`);
+        } else if (cmd.type === 'text') {
+          const spk = cmd.speaker || '';
+          const voc = cmd.voice || null;
+          if (spk !== lastSpeaker || voc !== lastVoice) {
+            out.push(`#${spk}${voc ? ` [voice=${voc}]` : ''}`);
+            lastSpeaker = spk;
+            lastVoice = voc;
+          }
+          out.push(cmd.rawText);
+        }
+      });
+
+      return out.join('\n').replace(/^\n+/, '') + '\n';
     }
 
     // 独自文字装飾＆変数展開フォーマッタ
@@ -1495,8 +1619,8 @@ Countless shooting stars streak across the velvet night sky.[p]
       engineState.currentLineNumber = cmd.line;
       document.getElementById('stageLineBadge').textContent = `Line: ${cmd.line}`;
 
-      // ラベル通過
-      if (cmd.type === 'label') {
+      // コメント・ラベル通過
+      if (cmd.type === 'comment' || cmd.type === 'label') {
         engineState.pc++;
         stepEngine();
         return;
@@ -2471,19 +2595,14 @@ Countless shooting stars streak across the velvet night sky.[p]
               </div>
 
               <div class="p-3.5 rounded-xl bg-studio-bg border border-studio-border space-y-3">
-                <h4 class="font-bold text-pink-300 text-xs uppercase">UIスキン・透過度カスタマイズ</h4>
-                <div>
-                  <label class="block text-xs mb-1">ウィンドウデザインスキン</label>
-                  <div class="grid grid-cols-3 gap-1.5 text-xs">
-                    <button onclick="setWindowSkin('glass')" class="py-1.5 rounded bg-slate-800 hover:bg-indigo-600 border border-slate-600">グラス</button>
-                    <button onclick="setWindowSkin('cyber')" class="py-1.5 rounded bg-slate-800 hover:bg-indigo-600 border border-slate-600">サイバー</button>
-                    <button onclick="setWindowSkin('parchment')" class="py-1.5 rounded bg-slate-800 hover:bg-indigo-600 border border-slate-600">和紙・羊皮紙</button>
-                  </div>
-                </div>
-                <div>
-                  <label class="flex justify-between text-xs mb-1"><span>ウィンドウ不透明度</span><span>${Math.round(engineState.windowOpacity*100)}%</span></label>
-                  <input type="range" min="0.3" max="1" step="0.05" value="${engineState.windowOpacity}" oninput="setWindowOpacity(Number(this.value))" class="w-full accent-pink-500">
-                </div>
+              <h4 class="font-bold text-indigo-300 text-xs uppercase">テキスト・進行設定</h4>
+              <div>
+                <label class="flex justify-between text-xs mb-1"><span>文字表示ウェイト</span><span id="modalSpeedVal">${engineState.config.textSpeed}ms</span></label>
+                <input type="range" min="5" max="80" value="${engineState.config.textSpeed}" oninput="updateTextSpeedSetting(this.value)" class="w-full accent-indigo-500">
+              </div>
+              <div>
+                <label class="flex justify-between text-xs mb-1"><span>オート待機時間</span><span>${(engineState.config.autoDelay/1000).toFixed(1)}秒</span></label>
+                <input type="range" min="600" max="4000" step="200" value="${engineState.config.autoDelay}" oninput="engineState.config.autoDelay = Number(this.value)" class="w-full accent-indigo-500">
               </div>
             </div>
 
@@ -2491,16 +2610,16 @@ Countless shooting stars streak across the velvet night sky.[p]
               <h4 class="font-bold text-emerald-300 text-xs uppercase">サウンド個別ボリューム調整</h4>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <label class="flex justify-between mb-1"><span>BGM音量</span><span>${Math.round(soundEngine.volumes.bgm*100)}%</span></label>
-                  <input type="range" min="0" max="1" step="0.05" value="${soundEngine.volumes.bgm}" oninput="soundEngine.volumes.bgm=Number(this.value); soundEngine.updateBgmGain()" class="w-full accent-emerald-500">
+                  <label class="flex justify-between mb-1"><span>BGM音量</span><span id="modalBgmVal">${Math.round(soundEngine.volumes.bgm*100)}%</span></label>
+                  <input type="range" min="0" max="1" step="0.05" value="${soundEngine.volumes.bgm}" oninput="updateVolumeSetting('bgm', this.value)" class="w-full accent-emerald-500">
                 </div>
                 <div>
-                  <label class="flex justify-between mb-1"><span>SE（効果音）音量</span><span>${Math.round(soundEngine.volumes.se*100)}%</span></label>
-                  <input type="range" min="0" max="1" step="0.05" value="${soundEngine.volumes.se}" oninput="soundEngine.volumes.se=Number(this.value)" class="w-full accent-emerald-500">
+                  <label class="flex justify-between mb-1"><span>SE（効果音）音量</span><span id="modalSeVal">${Math.round(soundEngine.volumes.se*100)}%</span></label>
+                  <input type="range" min="0" max="1" step="0.05" value="${soundEngine.volumes.se}" oninput="updateVolumeSetting('se', this.value)" class="w-full accent-emerald-500">
                 </div>
                 <div>
-                  <label class="flex justify-between mb-1"><span>キャラクターボイス音量</span><span>${Math.round(soundEngine.volumes.voice*100)}%</span></label>
-                  <input type="range" min="0" max="1" step="0.05" value="${soundEngine.volumes.voice}" oninput="soundEngine.volumes.voice=Number(this.value)" class="w-full accent-emerald-500">
+                  <label class="flex justify-between mb-1"><span>キャラクターボイス音量</span><span id="modalVoiceVal">${Math.round(soundEngine.volumes.voice*100)}%</span></label>
+                  <input type="range" min="0" max="1" step="0.05" value="${soundEngine.volumes.voice}" oninput="updateVolumeSetting('voice', this.value)" class="w-full accent-emerald-500">
                 </div>
                 <div>
                   <label class="flex justify-between mb-1"><span>システムUI音</span><span>${Math.round(soundEngine.volumes.system*100)}%</span></label>
@@ -2658,51 +2777,410 @@ Countless shooting stars streak across the velvet night sky.[p]
       onScriptEdited();
     }
 
-    // GUIビジュアルノード一覧描画（スクリプトと双方向連動）
+    function escapeHtmlAttr(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // 常設ミキサー＆コンフィグモーダルの音量・速度同期更新
+    function updateVolumeSetting(channel, rawVal) {
+      const val = Number(rawVal);
+      soundEngine.volumes[channel] = val;
+      if (channel === 'bgm') {
+        soundEngine.updateBgmGain();
+        const lbl = document.getElementById('mixerBgmLabel');
+        const sld = document.getElementById('mixerBgmSlider');
+        const mLbl = document.getElementById('modalBgmVal');
+        if (lbl) lbl.textContent = `${Math.round(val * 100)}%`;
+        if (sld) sld.value = val;
+        if (mLbl) mLbl.textContent = `${Math.round(val * 100)}%`;
+      } else if (channel === 'se') {
+        const lbl = document.getElementById('mixerSeLabel');
+        const sld = document.getElementById('mixerSeSlider');
+        const mLbl = document.getElementById('modalSeVal');
+        if (lbl) lbl.textContent = `${Math.round(val * 100)}%`;
+        if (sld) sld.value = val;
+        if (mLbl) mLbl.textContent = `${Math.round(val * 100)}%`;
+      } else if (channel === 'voice') {
+        const lbl = document.getElementById('mixerVoiceLabel');
+        const sld = document.getElementById('mixerVoiceSlider');
+        const mLbl = document.getElementById('modalVoiceVal');
+        if (lbl) lbl.textContent = `${Math.round(val * 100)}%`;
+        if (sld) sld.value = val;
+        if (mLbl) mLbl.textContent = `${Math.round(val * 100)}%`;
+      }
+    }
+
+    function updateTextSpeedSetting(rawVal) {
+      const val = Number(rawVal);
+      engineState.config.textSpeed = val;
+      const lbl = document.getElementById('mixerSpeedLabel');
+      const sld = document.getElementById('mixerSpeedSlider');
+      const mLbl = document.getElementById('modalSpeedVal');
+      if (lbl) lbl.textContent = `${val}ms`;
+      if (sld) sld.value = val;
+      if (mLbl) mLbl.textContent = `${val}ms`;
+    }
+
+    // ビジュアル編集の変更をスクリプトへ書き戻して同期する
+    function syncVisualToScript(reRenderNodes = true) {
+      const newScript = serializeCommandsToScript(engineState.commands);
+      engineState.scripts[engineState.lang] = newScript;
+      const editor = document.getElementById('scenarioEditor');
+      editor.value = newScript;
+      updateLineNumbers();
+
+      const parsed = parseScenarioScript(newScript);
+      engineState.commands = parsed.commands;
+      engineState.labels = parsed.labels;
+      engineState.errors = parsed.errors;
+      updateErrorBadge();
+      renderLabelOutline();
+      if (reRenderNodes) renderVisualNodes();
+    }
+
+    // GUIビジュアルブロック編集画面の描画（ボタン・プルダウン・フォームで直接編集）
     function renderVisualNodes() {
       const canvas = document.getElementById('visualNodeCanvas');
       if (!canvas) return;
       canvas.innerHTML = '';
 
-      engineState.commands.forEach((cmd, idx) => {
-        const card = document.createElement('div');
-        let badgeColor = 'bg-slate-700 text-slate-200';
-        let title = '';
-        let detail = '';
+      const labelOptions = Object.keys(engineState.labels)
+        .map(l => `<option value="${escapeHtmlAttr(l)}">${escapeHtmlAttr(l)}</option>`)
+        .join('');
 
-        if (cmd.type === 'label') {
-          badgeColor = 'bg-amber-500/20 text-amber-300 border border-amber-500/40';
-          title = `LABEL: ${cmd.name}`;
-          detail = 'ジャンプ分岐ターゲット';
-        } else if (cmd.type === 'tag') {
-          badgeColor = 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40';
-          title = `@${cmd.cmd.toUpperCase()}`;
-          detail = JSON.stringify(cmd.args);
+      const bgOptionsList = Object.values({ ...BUILTIN_BACKGROUNDS, ...engineState.customAssets.bg });
+
+      engineState.commands.forEach((cmd, idx) => {
+        if (cmd.type === 'comment') return; // コメント行は非表示（内部保持）
+
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-xl bg-studio-panel border border-studio-border hover:border-indigo-500/70 transition space-y-2 shadow-md';
+
+        // 共通ヘッダー（種別バッジ + 再生 + 上下移動 + 複製 + 削除）
+        let badgeHtml = '';
+        let bodyHtml = '';
+
+        if (cmd.type === 'text') {
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-pink-500/20 text-pink-300 border border-pink-500/40"><i class="fa-solid fa-comment-dots mr-1"></i>セリフ / 文章</span>`;
+          bodyHtml = `
+            <div class="grid grid-cols-2 gap-1.5 text-xs">
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-0.5">話者 (キャラクター)</label>
+                <select onchange="updateTextNode(${idx}, 'speaker', this.value)" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-pink-400">
+                  <option value="" ${!cmd.speaker ? 'selected' : ''}>（ナレーション）</option>
+                  <option value="星野 凛" ${cmd.speaker === '星野 凛' ? 'selected' : ''}>星野 凛</option>
+                  <option value="蒼井 蓮" ${cmd.speaker === '蒼井 蓮' ? 'selected' : ''}>蒼井 蓮</option>
+                  ${cmd.speaker && cmd.speaker !== '星野 凛' && cmd.speaker !== '蒼井 蓮' ? `<option value="${escapeHtmlAttr(cmd.speaker)}" selected>${escapeHtmlAttr(cmd.speaker)}</option>` : ''}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-0.5">ボイス再生</label>
+                <select onchange="updateTextNode(${idx}, 'voice', this.value)" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-pink-400">
+                  <option value="" ${!cmd.voice ? 'selected' : ''}>なし</option>
+                  <option value="rin_happy" ${cmd.voice === 'rin_happy' ? 'selected' : ''}>凛：明るい声</option>
+                  <option value="rin_shy" ${cmd.voice === 'rin_shy' ? 'selected' : ''}>凛：照れ声</option>
+                  <option value="rin_surprise" ${cmd.voice === 'rin_surprise' ? 'selected' : ''}>凛：驚き声</option>
+                  <option value="ren_cool" ${cmd.voice === 'ren_cool' ? 'selected' : ''}>蓮：クール声</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[10px] text-slate-400">本文（ワンクリック装飾）</span>
+                <div class="flex gap-1 text-[10px]">
+                  <button onclick="decorateTextNode(${idx}, 'bold')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold" title="太字を追加">B</button>
+                  <button onclick="decorateTextNode(${idx}, 'pink')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-pink-400" title="ピンク強調を追加">色</button>
+                  <button onclick="decorateTextNode(${idx}, 'ruby')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-indigo-300" title="ルビを追加">ルビ</button>
+                  <button onclick="decorateTextNode(${idx}, 'outline')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300" title="縁取り強調を追加">縁</button>
+                </div>
+              </div>
+              <textarea rows="2" onchange="updateTextNode(${idx}, 'rawText', this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white leading-relaxed focus:outline-none focus:border-pink-400">${escapeHtmlAttr(cmd.rawText)}</textarea>
+            </div>
+          `;
+        } else if (cmd.type === 'label') {
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40"><i class="fa-solid fa-bookmark mr-1"></i>ラベル地点</span>`;
+          bodyHtml = `
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-slate-400">ラベル名:</span>
+              <input type="text" value="${escapeHtmlAttr(cmd.name)}" onchange="updateLabelNode(${idx}, this.value)" class="flex-1 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 font-mono text-amber-300 focus:outline-none focus:border-amber-400">
+            </div>
+          `;
+        } else if (cmd.type === 'tag' && (cmd.cmd === 'chara' || cmd.cmd === 'chara_hide')) {
+          const isHide = cmd.cmd === 'chara_hide';
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/40"><i class="fa-solid fa-user mr-1"></i>立ち絵操作</span>`;
+          bodyHtml = isHide ? `
+            <div class="flex items-center justify-between text-xs bg-slate-900/80 p-2 rounded-lg">
+              <span class="text-slate-300">立ち絵を退場させる (${escapeHtmlAttr(cmd.args.id || '全員')})</span>
+              <button onclick="switchCharaHideToShow(${idx})" class="px-2 py-1 rounded bg-indigo-600 text-white text-[11px]">表示に戻す</button>
+            </div>
+          ` : `
+            <div class="grid grid-cols-3 gap-1.5 text-xs">
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-0.5">キャラ</label>
+                <select onchange="updateCharaNode(${idx}, 'id', this.value)" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white">
+                  <option value="rin" ${cmd.args.id === 'rin' ? 'selected' : ''}>星野 凛</option>
+                  <option value="ren" ${cmd.args.id === 'ren' ? 'selected' : ''}>蒼井 蓮</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-0.5">表情</label>
+                <select onchange="updateTagArg(${idx}, 'expr', this.value)" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white">
+                  <option value="normal" ${cmd.args.expr === 'normal' ? 'selected' : ''}>通常</option>
+                  <option value="smile" ${cmd.args.expr === 'smile' ? 'selected' : ''}>笑顔</option>
+                  <option value="blush" ${cmd.args.expr === 'blush' ? 'selected' : ''}>照れ</option>
+                  <option value="surprise" ${cmd.args.expr === 'surprise' ? 'selected' : ''}>驚き</option>
+                  <option value="sad" ${cmd.args.expr === 'sad' ? 'selected' : ''}>悲しみ</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-0.5">配置位置</label>
+                <select onchange="updateTagArg(${idx}, 'pos', this.value)" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white">
+                  <option value="left" ${cmd.args.pos === 'left' ? 'selected' : ''}>左 (Left)</option>
+                  <option value="center" ${(!cmd.args.pos || cmd.args.pos === 'center') ? 'selected' : ''}>中央 (Center)</option>
+                  <option value="right" ${cmd.args.pos === 'right' ? 'selected' : ''}>右 (Right)</option>
+                </select>
+              </div>
+            </div>
+          `;
+        } else if (cmd.type === 'tag' && cmd.cmd === 'bg') {
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40"><i class="fa-solid fa-image mr-1"></i>背景変更</span>`;
+          const bgOpts = bgOptionsList.map(b => `<option value="${escapeHtmlAttr(b.id)}" ${cmd.args.id === b.id ? 'selected' : ''}>${escapeHtmlAttr(b.name)}</option>`).join('');
+          bodyHtml = `
+            <div class="grid grid-cols-3 gap-1.5 text-xs">
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-0.5">場所</label>
+                <select onchange="updateTagArg(${idx}, 'id', this.value)" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white">${bgOpts}</select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-0.5">時間帯</label>
+                <select onchange="updateTagArg(${idx}, 'time', this.value)" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white">
+                  <option value="day" ${(!cmd.args.time || cmd.args.time === 'day') ? 'selected' : ''}>昼 (Day)</option>
+                  <option value="evening" ${cmd.args.time === 'evening' ? 'selected' : ''}>夕方 (Evening)</option>
+                  <option value="night" ${cmd.args.time === 'night' ? 'selected' : ''}>夜 (Night)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-0.5">切替効果</label>
+                <select onchange="updateTagArg(${idx}, 'trans', this.value)" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white">
+                  <option value="crossfade" ${(!cmd.args.trans || cmd.args.trans === 'crossfade') ? 'selected' : ''}>フェード</option>
+                  <option value="wipe" ${cmd.args.trans === 'wipe' ? 'selected' : ''}>ワイプ</option>
+                  <option value="blind" ${cmd.args.trans === 'blind' ? 'selected' : ''}>ブラインド</option>
+                </select>
+              </div>
+            </div>
+          `;
+        } else if (cmd.type === 'tag' && cmd.cmd === 'choice') {
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40"><i class="fa-solid fa-code-branch mr-1"></i>選択肢ボタン</span>`;
+          bodyHtml = `
+            <div class="space-y-1.5 text-xs">
+              <input type="text" value="${escapeHtmlAttr(cmd.args.text || '')}" onchange="updateTagArg(${idx}, 'text', this.value)" placeholder="選択肢のボタン文言" class="w-full px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] text-slate-400">ジャンプ先:</span>
+                <select onchange="updateTagArg(${idx}, 'jump', this.value)" class="flex-1 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-amber-300 font-mono">
+                  ${labelOptions}
+                  ${cmd.args.jump && !engineState.labels[cmd.args.jump] ? `<option value="${escapeHtmlAttr(cmd.args.jump)}" selected>${escapeHtmlAttr(cmd.args.jump)}</option>` : ''}
+                </select>
+              </div>
+            </div>
+          `;
+        } else if (cmd.type === 'tag' && (cmd.cmd === 'bgm' || cmd.cmd === 'se')) {
+          const isBgm = cmd.cmd === 'bgm';
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"><i class="fa-solid fa-music mr-1"></i>${isBgm ? 'BGM再生' : 'SE効果音'}</span>`;
+          bodyHtml = isBgm ? `
+            <div class="flex items-center gap-2 text-xs">
+              <select onchange="updateTagArg(${idx}, 'id', this.value)" class="flex-1 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white">
+                <option value="bgm_daily" ${cmd.args.id === 'bgm_daily' ? 'selected' : ''}>BGM: 穏やかな放課後</option>
+                <option value="bgm_sunset" ${cmd.args.id === 'bgm_sunset' ? 'selected' : ''}>BGM: 茜色の約束</option>
+                <option value="bgm_starry" ${cmd.args.id === 'bgm_starry' ? 'selected' : ''}>BGM: 星屑の記憶</option>
+                <option value="none" ${cmd.args.id === 'none' ? 'selected' : ''}>BGM停止</option>
+              </select>
+              <button onclick="soundEngine.playBgm('${escapeHtmlAttr(cmd.args.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200"><i class="fa-solid fa-play"></i></button>
+            </div>
+          ` : `
+            <div class="flex items-center gap-2 text-xs">
+              <select onchange="updateTagArg(${idx}, 'id', this.value)" class="flex-1 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white">
+                <option value="se_chime" ${cmd.args.id === 'se_chime' ? 'selected' : ''}>SE: 学校のチャイム</option>
+                <option value="se_impact" ${cmd.args.id === 'se_impact' ? 'selected' : ''}>SE: 衝撃・閃光音</option>
+                <option value="se_click" ${cmd.args.id === 'se_click' ? 'selected' : ''}>SE: 決定音</option>
+              </select>
+              <button onclick="soundEngine.playSe('${escapeHtmlAttr(cmd.args.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-600/30 hover:bg-amber-600/50 text-amber-200"><i class="fa-solid fa-play"></i></button>
+            </div>
+          `;
+        } else if (cmd.type === 'tag' && (cmd.cmd === 'particle' || cmd.cmd === 'effect')) {
+          const isParticle = cmd.cmd === 'particle';
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40"><i class="fa-solid fa-sparkles mr-1"></i>${isParticle ? 'パーティクル粒子' : '画面エフェクト'}</span>`;
+          bodyHtml = isParticle ? `
+            <select onchange="updateTagArg(${idx}, 'type', this.value)" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+              <option value="sakura" ${cmd.args.type === 'sakura' ? 'selected' : ''}>桜吹雪</option>
+              <option value="light" ${cmd.args.type === 'light' ? 'selected' : ''}>光の粒子</option>
+              <option value="rain" ${cmd.args.type === 'rain' ? 'selected' : ''}>雨</option>
+              <option value="snow" ${cmd.args.type === 'snow' ? 'selected' : ''}>雪</option>
+              <option value="none" ${cmd.args.type === 'none' ? 'selected' : ''}>粒子を消す</option>
+            </select>
+          ` : `
+            <select onchange="updateTagArg(${idx}, 'type', this.value)" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+              <option value="flash" ${cmd.args.type === 'flash' ? 'selected' : ''}>フラッシュ（閃光）</option>
+              <option value="shake" ${cmd.args.type === 'shake' ? 'selected' : ''}>画面シェイク（揺れ）</option>
+              <option value="sepia" ${cmd.args.type === 'sepia' ? 'selected' : ''}>セピア回想調</option>
+              <option value="mono" ${cmd.args.type === 'mono' ? 'selected' : ''}>モノクロ調</option>
+              <option value="none" ${cmd.args.type === 'none' ? 'selected' : ''}>通常色調に戻す</option>
+            </select>
+          `;
+        } else if (cmd.type === 'tag' && cmd.cmd === 'window') {
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"><i class="fa-solid fa-window-maximize mr-1"></i>ウィンドウ設定</span>`;
+          bodyHtml = `
+            <div class="grid grid-cols-2 gap-1.5 text-xs">
+              <select onchange="updateTagArg(${idx}, 'mode', this.value)" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white">
+                <option value="adv" ${cmd.args.mode === 'adv' ? 'selected' : ''}>ADV形式（下部枠）</option>
+                <option value="nvl" ${cmd.args.mode === 'nvl' ? 'selected' : ''}>NVL形式（全画面）</option>
+              </select>
+              <select onchange="updateTagArg(${idx}, 'skin', this.value)" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white">
+                <option value="glass" ${(!cmd.args.skin || cmd.args.skin === 'glass') ? 'selected' : ''}>グラススキン</option>
+                <option value="cyber" ${cmd.args.skin === 'cyber' ? 'selected' : ''}>サイバースキン</option>
+                <option value="parchment" ${cmd.args.skin === 'parchment' ? 'selected' : ''}>和紙・羊皮紙</option>
+              </select>
+            </div>
+          `;
         } else {
-          badgeColor = 'bg-pink-500/20 text-pink-300 border border-pink-500/40';
-          title = cmd.speaker ? `セリフ [${cmd.speaker}]` : 'ナレーション';
-          detail = cmd.rawText;
+          // その他の高度タグ (@chapter, @set, @if, @cg, @input, @map 等)
+          badgeHtml = `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-700 text-slate-200">@${escapeHtmlAttr(cmd.cmd)}</span>`;
+          bodyHtml = `<div class="text-[11px] font-mono text-slate-300 bg-slate-900/80 px-2.5 py-1.5 rounded-lg truncate">${escapeHtmlAttr(JSON.stringify(cmd.args))}</div>`;
         }
 
-        card.className = 'p-2.5 rounded-xl bg-studio-panel border border-studio-border hover:border-indigo-500 transition relative';
         card.innerHTML = `
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded ${badgeColor}">${title}</span>
-            <button onclick="jumpToScriptLine(${cmd.line})" class="text-[10px] px-2 py-0.5 rounded bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300">
-              <i class="fa-solid fa-play mr-1"></i>L${cmd.line}から再生
-            </button>
+          <div class="flex items-center justify-between gap-1">
+            ${badgeHtml}
+            <div class="flex items-center gap-1">
+              <button onclick="jumpToScriptLine(${cmd.line})" class="px-2 py-0.5 rounded bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 text-[10px]" title="この行から再生">
+                <i class="fa-solid fa-play"></i>
+              </button>
+              <button onclick="moveVisualBlock(${idx}, -1)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px]" title="上へ移動">
+                <i class="fa-solid fa-chevron-up"></i>
+              </button>
+              <button onclick="moveVisualBlock(${idx}, 1)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px]" title="下へ移動">
+                <i class="fa-solid fa-chevron-down"></i>
+              </button>
+              <button onclick="duplicateVisualBlock(${idx})" class="w-6 h-6 rounded bg-slate-800 hover:bg-indigo-600/40 text-slate-300 text-[10px]" title="ブロック複製">
+                <i class="fa-solid fa-copy"></i>
+              </button>
+              <button onclick="deleteVisualBlock(${idx})" class="w-6 h-6 rounded bg-slate-800 hover:bg-rose-600/40 text-rose-300 text-[10px]" title="ブロック削除">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
           </div>
-          <div class="text-xs text-slate-300 truncate">${detail}</div>
-          ${idx < engineState.commands.length - 1 ? '<div class="flex justify-center mt-1.5 text-slate-600 text-[10px]"><i class="fa-solid fa-arrow-down"></i></div>' : ''}
+          ${bodyHtml}
         `;
         canvas.appendChild(card);
       });
     }
 
-    function addVisualNodeBlock() {
-      insertSnippet('\n#星野 凛 [voice=rin_happy]\n「ビジュアルノードから新しいセリフブロックを追加したよ！」[p]\n');
-      renderVisualNodes();
-      showToast('新しいセリフノードを末尾に追加しました', 'success');
+    // ビジュアル編集からの各種更新・追加・並び替えアクション
+    function addBlockByType(type) {
+      let newCmd = null;
+      if (type === 'text') {
+        newCmd = { type: 'text', speaker: '星野 凛', voice: 'rin_happy', rawText: '「新しいセリフをここに入力してね！」[p]' };
+      } else if (type === 'chara') {
+        newCmd = { type: 'tag', cmd: 'chara', args: { id: 'rin', name: '星野 凛', expr: 'smile', pos: 'center', z: '2' } };
+      } else if (type === 'bg') {
+        newCmd = { type: 'tag', cmd: 'bg', args: { id: 'rooftop', time: 'evening', trans: 'crossfade' } };
+      } else if (type === 'choice') {
+        const firstLabel = Object.keys(engineState.labels)[0] || '*climax_scene';
+        newCmd = { type: 'tag', cmd: 'choice', args: { text: '新しい選択肢', jump: firstLabel } };
+      } else if (type === 'bgm') {
+        newCmd = { type: 'tag', cmd: 'bgm', args: { id: 'bgm_daily' } };
+      } else if (type === 'effect') {
+        newCmd = { type: 'tag', cmd: 'particle', args: { type: 'sakura' } };
+      } else if (type === 'window') {
+        newCmd = { type: 'tag', cmd: 'window', args: { mode: 'adv', skin: 'glass', opacity: '0.88' } };
+      } else if (type === 'label') {
+        newCmd = { type: 'label', name: `*scene_${engineState.commands.length + 1}` };
+      }
+
+      if (newCmd) {
+        engineState.commands.push(newCmd);
+        syncVisualToScript(true);
+        const canvas = document.getElementById('visualNodeCanvas');
+        canvas.scrollTop = canvas.scrollHeight;
+        showToast('新しいブロックを追加しました', 'success');
+      }
+    }
+
+    function updateTextNode(idx, field, val) {
+      const cmd = engineState.commands[idx];
+      if (!cmd) return;
+      cmd[field] = val || null;
+      syncVisualToScript(false);
+    }
+
+    function decorateTextNode(idx, styleType) {
+      const cmd = engineState.commands[idx];
+      if (!cmd) return;
+      const snippets = {
+        bold: '[b]強調テキスト[/b]',
+        pink: '[color val="#f472b6"]カラー文字[/color]',
+        ruby: '[ruby text="ふりがな"]漢字[/ruby]',
+        outline: '[outline]縁取り文字[/outline]'
+      };
+      const clean = cmd.rawText.replace(/\[p\]$/, '');
+      cmd.rawText = `${clean}${snippets[styleType] || ''}[p]`;
+      syncVisualToScript(true);
+    }
+
+    function updateLabelNode(idx, val) {
+      const cmd = engineState.commands[idx];
+      if (!cmd) return;
+      const formatted = val.trim().startsWith('*') ? val.trim() : `*${val.trim()}`;
+      cmd.name = formatted;
+      syncVisualToScript(true);
+    }
+
+    function updateCharaNode(idx, _, charId) {
+      const cmd = engineState.commands[idx];
+      if (!cmd) return;
+      cmd.args.id = charId;
+      cmd.args.name = BUILTIN_CHARACTERS[charId]?.name || charId;
+      syncVisualToScript(true);
+    }
+
+    function switchCharaHideToShow(idx) {
+      const cmd = engineState.commands[idx];
+      if (!cmd) return;
+      cmd.cmd = 'chara';
+      cmd.args = { id: 'rin', name: '星野 凛', expr: 'normal', pos: 'center' };
+      syncVisualToScript(true);
+    }
+
+    function updateTagArg(idx, key, val) {
+      const cmd = engineState.commands[idx];
+      if (!cmd) return;
+      cmd.args[key] = val;
+      syncVisualToScript(false);
+    }
+
+    function moveVisualBlock(idx, dir) {
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= engineState.commands.length) return;
+      const temp = engineState.commands[idx];
+      engineState.commands[idx] = engineState.commands[targetIdx];
+      engineState.commands[targetIdx] = temp;
+      syncVisualToScript(true);
+    }
+
+    function duplicateVisualBlock(idx) {
+      const clone = JSON.parse(JSON.stringify(engineState.commands[idx]));
+      engineState.commands.splice(idx + 1, 0, clone);
+      syncVisualToScript(true);
+      showToast('ブロックを複製しました', 'info');
+    }
+
+    function deleteVisualBlock(idx) {
+      engineState.commands.splice(idx, 1);
+      syncVisualToScript(true);
+      showToast('ブロックを削除しました', 'info');
     }
 
     // ラベルアウトライン描画
@@ -3096,6 +3574,7 @@ Countless shooting stars streak across the velvet night sky.[p]
       updateLineNumbers();
       renderAssetManager();
       updateHudAndDebugger();
+      switchRightTab('nodes');
       startParticleLoop();
       runFromBeginning();
     });
