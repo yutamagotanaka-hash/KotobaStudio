@@ -45,7 +45,7 @@
     gap: 12px;
     flex-shrink: 0;
   }
-  .header-left, .header-right { display: flex; align-items: center; gap: 10px; }
+  .header-left, .header-right { display: flex; align-items: center; gap: 8px; }
   .app-title { font-weight: bold; color: var(--text-bright); font-size: 16px; letter-spacing: 0.5px; }
   .save-status { font-size: 12px; color: var(--success); }
   .save-status.warn { color: var(--warning); }
@@ -68,6 +68,8 @@
   button:hover, .file-label-btn:hover { background: #323842; border-color: #5c6370; }
   button.primary { background: var(--accent); color: #121417; border-color: var(--accent); font-weight: bold; }
   button.primary:hover { background: var(--accent-hover); }
+  button.secondary-play { background: rgba(152, 195, 121, 0.18); color: var(--success); border-color: var(--success); font-weight: bold; }
+  button.secondary-play:hover { background: rgba(152, 195, 121, 0.3); }
   button.sync-active { background: rgba(152, 195, 121, 0.2); border-color: var(--success); color: var(--success); }
   button.danger { color: var(--danger); border-color: rgba(224, 108, 117, 0.4); }
   button.danger:hover { background: rgba(224, 108, 117, 0.15); }
@@ -711,6 +713,7 @@
       <input type="file" accept=".json" style="display:none;" onchange="importProjectJSON(event)">
     </label>
     <button type="button" onclick="exportStandaloneHTML()">プレイ用HTML書き出し</button>
+    <button type="button" class="secondary-play" onclick="startGameFromSelected()" title="現在選択しているブロックの位置から直接テストプレイを開始します">選択ブロックからテスト</button>
     <button type="button" class="primary" onclick="startGame()">テストプレイ</button>
   </div>
 </header>
@@ -817,9 +820,9 @@
     </div>
 
     <div class="asset-card" style="font-size:12px; color:#9da5b4; line-height:1.5;">
-      <div style="font-weight:bold; color:var(--text-bright); margin-bottom:4px;">自動保存・正体隠しガイド</div>
+      <div style="font-weight:bold; color:var(--text-bright); margin-bottom:4px;">自動保存・テストプレイガイド</div>
       ・編集内容はブラウザの大容量ストレージ（IndexedDB）へ自動保存されるため、<strong>5MBを超えてもF5リロード時に自動で復元</strong>されます。<br>
-      ・キャラの初期名を <code>？？？</code> にし、途中で <strong>「+ 名前変更」</strong> ブロックを置くと、タイトル画面に戻るまで以降のすべてのシーンで新しい表示名が公開され続けます。
+      ・途中の場面をすぐ確認したい場合は、ブロックを選択して上部の <strong>「選択ブロックからテスト」</strong> を押すと、背景や立ち絵・名前変更を復元した状態でその場から再生されます。
     </div>
   </div>
 </div>
@@ -1098,6 +1101,7 @@ let project = {
   projectId: 'proj_' + Math.random().toString(36).substr(2, 9),
   title: '新規ノベルゲーム',
   enableEdGallery: true,
+  autoPlayEdScenario: true,
   spriteOutline: {
     enabled: true,
     color: '#ffffff',
@@ -1159,6 +1163,7 @@ function getEdSaveKey() {
 
 function normalizeProject(data) {
   if (!data.projectId) data.projectId = 'proj_' + Math.random().toString(36).substr(2, 9);
+  if (data.autoPlayEdScenario === undefined) data.autoPlayEdScenario = true;
   if (!data.spriteOutline) {
     data.spriteOutline = {
       enabled: true,
@@ -2000,6 +2005,13 @@ function renderSidebar() {
           <label style="font-size:12px; display:block; margin-bottom:4px;">ゲームタイトル</label>
           <input type="text" value="${escapeHtml(project.title)}" onchange="project.title=this.value; saveProject();">
         </div>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+          <input type="checkbox" id="chk-auto-ed-play" ${project.autoPlayEdScenario ? 'checked' : ''} onchange="project.autoPlayEdScenario=this.checked; saveProject();" style="width:auto;">
+          <label for="chk-auto-ed-play" style="cursor:pointer; font-size:12px;">EDに入った際、自動でED内のシナリオからプレイを開始する</label>
+        </div>
+        <div style="font-size:11px; color:#9da5b4; margin-bottom:10px; padding-left:20px; line-height:1.4;">
+          ※ONにすると、EDラベル到達時にすぐEDバナーを出さず、ED配下のセリフ等を自動進行した後にEDバナーを表示します。
+        </div>
         <div style="display:flex; align-items:center; gap:8px;">
           <input type="checkbox" id="chk-ed-gallery" ${project.enableEdGallery ? 'checked' : ''} onchange="project.enableEdGallery=this.checked; saveProject();" style="width:auto;">
           <label for="chk-ed-gallery" style="cursor:pointer; font-size:12px;">ゲーム内でED図鑑機能を使用する</label>
@@ -2246,7 +2258,6 @@ function renderBlocks() {
   const labels = project.blocks.filter(b => b.type === 'label' || b.type === 'ed');
   const vars = project.variables || [];
   let isFolderCollapsed = false;
-  // エディタ上で「キャラ名変更」以降のブロックに解放済みの表示名を反映するための追跡マップ
   const activeNameOverrides = {};
 
   project.blocks.forEach((blk, idx) => {
@@ -2473,6 +2484,113 @@ function startGame() {
   showTitleScreen();
 }
 
+// 選択中のブロックから直接テストプレイを開始（それ以前の背景・立ち絵・BGM・名前変更・変数を復元）
+function startGameFromSelected() {
+  stopPreviewAudio();
+  const invalidDialogue = project.blocks.find(b => b.type === 'dialogue' && !project.sprites.some(s => s.id === b.speakerId));
+  if (invalidDialogue) {
+    alert('話者が登録されていないセリフブロックがあります。すべてのセリフに話者を設定してください。');
+    return;
+  }
+
+  if (project.blocks.length === 0) {
+    alert('ブロックがありません。');
+    return;
+  }
+
+  let targetIdx = project.blocks.findIndex(b => b.id === selectedBlockId);
+  if (targetIdx === -1) targetIdx = 0;
+
+  document.getElementById('game-overlay').classList.add('active');
+  applySpriteOutlineToDOM();
+  syncMixerUI();
+
+  // モーダル類をすべて閉じてゲーム画面を露出
+  document.getElementById('game-title-modal').classList.remove('active');
+  document.getElementById('ed-banner').classList.remove('active');
+  document.getElementById('game-choices').classList.remove('active');
+  document.getElementById('game-input-dialog').classList.remove('active');
+  document.getElementById('game-gallery-modal').classList.remove('active');
+  document.getElementById('game-speaker').textContent = '';
+  document.getElementById('game-text').textContent = '';
+
+  // targetIdx の直前までの状態をシミュレートして復元
+  let bgUrl = '';
+  let sprites = { left: '', center: '', right: '' };
+  let activeBgmUrl = '';
+  gameVariables = Object.assign({}, getDefaultVarsMap(), previewTestVars);
+  gameCharNames = {};
+
+  for (let i = 0; i < targetIdx; i++) {
+    const b = project.blocks[i];
+    if (b.type === 'bg') {
+      const bg = project.bgs.find(item => item.id === b.bgId);
+      bgUrl = (bg && bg.url) ? bg.url : '';
+    } else if (b.type === 'sprite') {
+      if (b.action === 'hide_all') {
+        sprites = { left: '', center: '', right: '' };
+      } else if (b.action === 'hide') {
+        sprites[b.align] = '';
+      } else if (b.action === 'show') {
+        const sp = project.sprites.find(item => item.id === b.spriteId);
+        const diffObj = sp && sp.diffs[b.diffIndex];
+        sprites[b.align] = (diffObj && diffObj.url) ? diffObj.url : '';
+      }
+    } else if (b.type === 'char_name') {
+      if (b.spriteId) {
+        gameCharNames[b.spriteId] = b.newName !== undefined ? b.newName : '';
+      }
+    } else if (b.type === 'set_var') {
+      if (b.varName) {
+        const cur = gameVariables[b.varName] || '';
+        const val = applyVariables(b.value || '', gameVariables);
+        if (b.op === 'add') {
+          gameVariables[b.varName] = String((parseFloat(cur) || 0) + (parseFloat(val) || 0));
+        } else {
+          gameVariables[b.varName] = val;
+        }
+      }
+    } else if (b.type === 'input') {
+      const vKey = b.varName || 'name';
+      if (previewTestVars[vKey] !== undefined && previewTestVars[vKey] !== '') {
+        gameVariables[vKey] = previewTestVars[vKey];
+      } else {
+        gameVariables[vKey] = b.defaultValue || 'ユウタ';
+      }
+    } else if (b.type === 'audio') {
+      if (b.audioType === 'stop_bgm') {
+        activeBgmUrl = '';
+      } else if (b.audioType === 'bgm') {
+        const au = project.audios.find(item => item.id === b.audioId);
+        activeBgmUrl = (au && au.url) ? au.url : '';
+      }
+    }
+  }
+
+  document.getElementById('game-bg').style.backgroundImage = bgUrl ? `url('${bgUrl}')` : 'none';
+  ['left', 'center', 'right'].forEach(pos => {
+    const img = document.getElementById('sprite-' + pos);
+    if (sprites[pos]) {
+      img.src = sprites[pos];
+      img.style.display = 'block';
+    } else {
+      img.style.display = 'none';
+      img.src = '';
+    }
+  });
+
+  bgmAudio.pause();
+  bgmAudio.currentTime = 0;
+  if (activeBgmUrl) {
+    bgmAudio.src = activeBgmUrl;
+    bgmAudio.volume = project.mixer.bgmVolume;
+    bgmAudio.play().catch(() => {});
+  }
+
+  playIndex = targetIdx;
+  processCurrentBlock();
+}
+
 function stopGame() {
   bgmAudio.pause();
   bgmAudio.currentTime = 0;
@@ -2529,10 +2647,14 @@ function processCurrentBlock() {
     processCurrentBlock();
   } else if (blk.type === 'ed') {
     unlockEnding(blk.id);
-    const nextBlk = project.blocks[playIndex + 1];
-    if (nextBlk && nextBlk.type !== 'label' && nextBlk.type !== 'ed') {
-      playIndex++;
-      processCurrentBlock();
+    if (project.autoPlayEdScenario !== false) {
+      const nextBlk = project.blocks[playIndex + 1];
+      if (nextBlk && nextBlk.type !== 'label' && nextBlk.type !== 'ed') {
+        playIndex++;
+        processCurrentBlock();
+      } else {
+        showEdBanner(blk.edTitle);
+      }
     } else {
       showEdBanner(blk.edTitle);
     }
