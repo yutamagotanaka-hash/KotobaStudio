@@ -819,7 +819,7 @@
     <div class="asset-card" style="font-size:12px; color:#9da5b4; line-height:1.5;">
       <div style="font-weight:bold; color:var(--text-bright); margin-bottom:4px;">自動保存・正体隠しガイド</div>
       ・編集内容はブラウザの大容量ストレージ（IndexedDB）へ自動保存されるため、<strong>5MBを超えてもF5リロード時に自動で復元</strong>されます。<br>
-      ・キャラの初期名を <code>？？？</code> にし、途中で <strong>「+ 名前変更」</strong> ブロックを置くと表示名を切り替えられます。
+      ・キャラの初期名を <code>？？？</code> にし、途中で <strong>「+ 名前変更」</strong> ブロックを置くと、タイトル画面に戻るまで以降のすべてのシーンで新しい表示名が公開され続けます。
     </div>
   </div>
 </div>
@@ -1088,7 +1088,7 @@ function createDefaultDiffs() {
 
 function createDefaultVariables() {
   return [
-    { id: 'var_1', name: 'name', label: '主人公の名前', defaultValue: '主人公' },
+    { id: 'var_1', name: 'name', label: '主人公の名前', defaultValue: 'ユウタ' },
     { id: 'var_2', name: 'mystery_name', label: '謎の少女の呼び名', defaultValue: '？？？' },
     { id: 'var_3', name: 'affinity', label: '好感度', defaultValue: '0' }
   ];
@@ -1136,7 +1136,7 @@ let project = {
     { id: 'blk_2', type: 'bg', bgId: 'bg_1' },
     { id: 'blk_3', type: 'sprite', action: 'show', spriteId: 'sp_1', diffIndex: 0, align: 'center' },
     { id: 'blk_4', type: 'dialogue', speakerId: 'sp_1', text: 'はじめまして。まずはあなたの名前を教えてもらえますか？' },
-    { id: 'blk_5', type: 'input', varName: 'name', promptText: 'あなたの名前を入力してください', defaultValue: '主人公' },
+    { id: 'blk_5', type: 'input', varName: 'name', promptText: 'あなたの名前を入力してください', defaultValue: 'ユウタ' },
     { id: 'blk_6', type: 'char_name', spriteId: 'sp_1', newName: 'アリス' },
     { id: 'blk_7', type: 'sprite', action: 'show', spriteId: 'sp_1', diffIndex: 1, align: 'center' },
     { id: 'blk_8', type: 'dialogue', speakerId: 'sp_1', text: '{name}さんっていうんですね！私の名前はアリスです。よろしくね！' },
@@ -1218,7 +1218,7 @@ function buildDilateStageXML(inputMaskName, radius, outputMaskName) {
     return `<feOffset in="${inputMaskName}" dx="0" dy="0" result="${outputMaskName}"/>`;
   }
 
-  const dirs = 24; // 15度刻み・全周真円膨張（方向による太さ誤差 0.85%未満）
+  const dirs = 24;
   let xml = '';
   let mergeNodes = `<feMergeNode in="${inputMaskName}"/>`;
 
@@ -1234,7 +1234,6 @@ function buildDilateStageXML(inputMaskName, radius, outputMaskName) {
   const mergedName = `${outputMaskName}_merged`;
   const blurName = `${outputMaskName}_blur`;
   xml += `<feMerge result="${mergedName}">${mergeNodes}</feMerge>`;
-  // 微小ブラー＋しきい値整形で多角形の微細な角を滑らかな真円エッジに整える
   xml += `<feGaussianBlur in="${mergedName}" stdDeviation="0.35" result="${blurName}"/>`;
   xml += `<feComponentTransfer in="${blurName}" result="${outputMaskName}">
     <feFuncA type="linear" slope="6" intercept="-2.2"/>
@@ -1260,7 +1259,6 @@ function rebuildSpriteOutlineSVG() {
     return;
   }
 
-  // 切り抜き画像の半透明フリンジ（緑残り等）による場所ごとの太さムラを防止するしきい値処理
   const thresh = Math.min(0.95, Math.max(0.05, parseFloat(o.alphaThreshold) || 0.45));
   const slope = 20;
   const intercept = +(0.5 - thresh * slope).toFixed(3);
@@ -1424,7 +1422,6 @@ async function init() {
 
   let loadedData = await loadProjectFromIDB();
 
-  // IndexedDBにまだ無ければ旧localStorageデータから移行
   if (!loadedData) {
     for (const key of LEGACY_STORAGE_KEYS) {
       const legacyStr = localStorage.getItem(key);
@@ -1631,7 +1628,7 @@ function updateLivePreview(playEffect = false) {
       if (previewTestVars[vKey] !== undefined && previewTestVars[vKey] !== '') {
         pvVars[vKey] = previewTestVars[vKey];
       } else {
-        pvVars[vKey] = b.defaultValue || '主人公';
+        pvVars[vKey] = b.defaultValue || 'ユウタ';
       }
     } else if (b.type === 'dialogue') {
       const sp = project.sprites.find(item => item.id === b.speakerId);
@@ -2145,7 +2142,7 @@ function addBlock(type) {
   } else if (type === 'input') {
     newBlock.varName = 'name';
     newBlock.promptText = 'あなたの名前を入力してください';
-    newBlock.defaultValue = '主人公';
+    newBlock.defaultValue = 'ユウタ';
   } else if (type === 'set_var') {
     newBlock.varName = project.variables.length > 0 ? project.variables[0].name : 'name';
     newBlock.op = 'set';
@@ -2249,14 +2246,27 @@ function renderBlocks() {
   const labels = project.blocks.filter(b => b.type === 'label' || b.type === 'ed');
   const vars = project.variables || [];
   let isFolderCollapsed = false;
+  // エディタ上で「キャラ名変更」以降のブロックに解放済みの表示名を反映するための追跡マップ
+  const activeNameOverrides = {};
 
   project.blocks.forEach((blk, idx) => {
     const isFolder = (blk.type === 'label' || blk.type === 'ed');
     if (isFolder) {
       isFolderCollapsed = !!blk.collapsed;
     } else if (isFolderCollapsed) {
+      if (blk.type === 'char_name' && blk.spriteId) {
+        activeNameOverrides[blk.spriteId] = blk.newName !== undefined ? blk.newName : '';
+      }
       return;
     }
+
+    const getEffectiveSpriteLabel = (s) => {
+      const ov = activeNameOverrides[s.id];
+      if (ov !== undefined && ov !== '' && ov !== s.name) {
+        return `${ov} (元: ${s.name})`;
+      }
+      return s.name;
+    };
 
     const div = document.createElement('div');
     div.className = `block-item type-${blk.type}` + (blk.id === selectedBlockId ? ' selected' : '');
@@ -2289,11 +2299,11 @@ function renderBlocks() {
         <input type="text" value="${escapeHtml(blk.edTitle)}" placeholder="図鑑表示用タイトル" onchange="project.blocks[${idx}].edTitle=this.value; saveProject(); updateLivePreview(false);">
       `;
     } else if (blk.type === 'dialogue') {
-      const spOptions = project.sprites.map(s => `<option value="${s.id}" ${blk.speakerId === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+      const spOptions = project.sprites.map(s => `<option value="${s.id}" ${blk.speakerId === s.id ? 'selected' : ''}>${escapeHtml(getEffectiveSpriteLabel(s))}</option>`).join('');
       const hasValidSpeaker = project.sprites.some(s => s.id === blk.speakerId);
       const varInsertOpts = vars.map(v => `<option value="${escapeHtml(v.name)}">{${escapeHtml(v.name)}} (${escapeHtml(v.label)})</option>`).join('');
       bodyHtml = `
-        <select style="width:115px; flex-shrink:0; ${!hasValidSpeaker ? 'border-color:var(--danger);' : ''}" onchange="project.blocks[${idx}].speakerId=this.value; saveProject(); renderBlocks(); updateLivePreview(false);" title="話者(必須)">
+        <select style="width:130px; flex-shrink:0; ${!hasValidSpeaker ? 'border-color:var(--danger);' : ''}" onchange="project.blocks[${idx}].speakerId=this.value; saveProject(); renderBlocks(); updateLivePreview(false);" title="話者(必須)">
           <option value="">-- 話者必須 --</option>
           ${spOptions}
         </select>
@@ -2307,12 +2317,15 @@ function renderBlocks() {
       const spOptions = project.sprites.map(s => `<option value="${s.id}" ${blk.spriteId === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
       bodyHtml = `
         <span class="inline-label">対象キャラ:</span>
-        <select style="width:125px; flex-shrink:0;" onchange="project.blocks[${idx}].spriteId=this.value; saveProject(); updateLivePreview(false);">
+        <select style="width:125px; flex-shrink:0;" onchange="project.blocks[${idx}].spriteId=this.value; saveProject(); renderBlocks(); updateLivePreview(false);">
           ${spOptions}
         </select>
         <span class="inline-label">→ 新しい表示名:</span>
-        <input type="text" value="${escapeHtml(blk.newName)}" placeholder="例: アリス (途中から名前を表示)" oninput="project.blocks[${idx}].newName=this.value; saveProject(); if(selectedBlockId==='${blk.id}') updateLivePreview(false);">
+        <input type="text" value="${escapeHtml(blk.newName)}" placeholder="例: 河原国男 (以降この名前を公開)" onchange="project.blocks[${idx}].newName=this.value; saveProject(); renderBlocks(); updateLivePreview(false);" oninput="project.blocks[${idx}].newName=this.value; saveProject(); if(selectedBlockId==='${blk.id}') updateLivePreview(false);">
       `;
+      if (blk.spriteId) {
+        activeNameOverrides[blk.spriteId] = blk.newName !== undefined ? blk.newName : '';
+      }
     } else if (blk.type === 'set_var') {
       const varOpts = vars.map(v => `<option value="${escapeHtml(v.name)}" ${blk.varName === v.name ? 'selected' : ''}>{${escapeHtml(v.name)}} (${escapeHtml(v.label)})</option>`).join('');
       bodyHtml = `
@@ -2360,7 +2373,7 @@ function renderBlocks() {
       `;
     } else if (blk.type === 'sprite') {
       const selectedSp = project.sprites.find(s => s.id === blk.spriteId) || project.sprites[0];
-      const spOpts = project.sprites.map(s => `<option value="${s.id}" ${blk.spriteId === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+      const spOpts = project.sprites.map(s => `<option value="${s.id}" ${blk.spriteId === s.id ? 'selected' : ''}>${escapeHtml(getEffectiveSpriteLabel(s))}</option>`).join('');
       const diffs = selectedSp ? selectedSp.diffs : [];
       const diffOpts = diffs.map((d, i) => `<option value="${i}" ${blk.diffIndex == i ? 'selected' : ''}>${escapeHtml(d.label || `差分${i + 1}`)}</option>`).join('');
 
@@ -2444,7 +2457,7 @@ bgmAudio.loop = true;
 let gameVariables = {};
 let gameCharNames = {};
 let activeInputVarName = 'name';
-let activeInputDefault = '主人公';
+let activeInputDefault = 'ユウタ';
 
 function startGame() {
   stopPreviewAudio();
@@ -2548,7 +2561,7 @@ function processCurrentBlock() {
     processCurrentBlock();
   } else if (blk.type === 'char_name') {
     if (blk.spriteId) {
-      gameCharNames[blk.spriteId] = b.newName !== undefined ? b.newName : '';
+      gameCharNames[blk.spriteId] = blk.newName !== undefined ? blk.newName : '';
     }
     playIndex++;
     processCurrentBlock();
@@ -2587,7 +2600,7 @@ function processCurrentBlock() {
     processCurrentBlock();
   } else if (blk.type === 'input') {
     activeInputVarName = blk.varName || 'name';
-    activeInputDefault = blk.defaultValue || '主人公';
+    activeInputDefault = blk.defaultValue || 'ユウタ';
     document.getElementById('game-input-prompt').textContent = blk.promptText || '名前を入力してください';
     const field = document.getElementById('game-input-field');
     field.value = '';
