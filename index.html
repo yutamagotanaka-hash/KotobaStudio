@@ -142,10 +142,10 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col select-none">
+<body class="min-h-screen lg:h-screen flex flex-col lg:overflow-hidden select-none">
 
   <!-- ==================== トップスタジオヘッダー ==================== -->
-  <header class="bg-studio-panel border-b border-studio-border px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-40">
+  <header class="bg-studio-panel border-b border-studio-border px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-40 shrink-0">
     <!-- ロゴ＆プロジェクト名 -->
     <div class="flex items-center gap-3">
       <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
@@ -217,13 +217,13 @@
     </div>
   </header>
 
-  <!-- ==================== メインワークスペース ==================== -->
-  <main id="mainWorkspace" class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+  <!-- ==================== メインワークスペース (3ペイン独立スクロール＆上ぞろえ) ==================== -->
+  <main id="mainWorkspace" class="flex-1 flex flex-col lg:flex-row lg:items-start min-h-0 overflow-hidden">
 
-    <!-- 【左ペイン】素材マネージャー＆シーンアウトライン (エディタモード時のみ表示) -->
-    <aside id="leftSidebar" class="w-full lg:w-64 xl:w-72 bg-studio-panel border-b lg:border-b-0 lg:border-r border-studio-border flex flex-col max-h-72 lg:max-h-none">
+    <!-- 【左ペイン】素材マネージャー＆シーンアウトライン (独立スクロール) -->
+    <aside id="leftSidebar" class="w-full lg:w-64 xl:w-72 bg-studio-panel border-b lg:border-b-0 lg:border-r border-studio-border flex flex-col max-h-80 lg:max-h-none lg:h-full min-h-0 shrink-0">
       <!-- サブタブ -->
-      <div class="flex border-b border-studio-border text-xs font-medium">
+      <div class="flex border-b border-studio-border text-xs font-medium shrink-0">
         <button onclick="switchLeftTab('assets')" id="tabLeftAssets" class="flex-1 py-2.5 text-center border-b-2 border-indigo-500 text-indigo-300 bg-indigo-500/5">
           <i class="fa-solid fa-layer-group mr-1"></i>素材管理
         </button>
@@ -233,7 +233,7 @@
       </div>
 
       <!-- 素材管理パネル -->
-      <div id="panelLeftAssets" class="flex-1 overflow-y-auto p-3 space-y-4">
+      <div id="panelLeftAssets" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-4">
         <!-- 素材インポートボタン -->
         <div class="flex items-center justify-between gap-2">
           <label class="flex-1 py-1.5 px-2.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-xs font-medium text-center cursor-pointer transition">
@@ -281,13 +281,13 @@
       </div>
 
       <!-- ラベル・章アウトラインパネル -->
-      <div id="panelLeftLabels" class="hidden flex-1 overflow-y-auto p-3 space-y-2">
+      <div id="panelLeftLabels" class="hidden flex-1 min-h-0 overflow-y-auto p-3 space-y-2">
         <p class="text-[11px] text-slate-400 mb-2">シナリオ内のラベルをクリックすると、その地点から即座にテスト再生できます。</p>
         <div id="labelOutlineList" class="space-y-1.5"></div>
       </div>
 
       <!-- ★ 常設サウンド音量＆文字速度リアルタイムミキサー ★ -->
-      <div class="border-t border-studio-border bg-slate-950/85 p-3 space-y-2.5 text-xs">
+      <div class="border-t border-studio-border bg-slate-950/85 p-3 space-y-2.5 text-xs shrink-0">
         <div class="flex items-center justify-between">
           <span class="font-bold text-slate-200 flex items-center gap-1.5">
             <i class="fa-solid fa-sliders text-emerald-400"></i>音量・速度ミキサー
@@ -341,11 +341,11 @@
       </div>
     </aside>
 
-    <!-- 【中央ペイン】ゲーム実行ステージ＆コントロール -->
-    <section id="centerStageWrapper" class="flex-1 bg-studio-bg flex flex-col items-center justify-between p-2 sm:p-4 overflow-y-auto relative">
+    <!-- 【中央ペイン】ゲーム実行ステージ＆コントロール (上ぞろえ・独立スクロール) -->
+    <section id="centerStageWrapper" class="flex-1 bg-studio-bg flex flex-col items-center justify-start p-2 sm:p-4 lg:h-full min-h-0 overflow-y-auto relative">
 
       <!-- 上部デバッグ・クイック操作バー -->
-      <div id="stageTopControls" class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 mb-2 text-xs">
+      <div id="stageTopControls" class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 mb-2.5 text-xs shrink-0">
         <div class="flex items-center gap-2">
           <span id="stageChapterBadge" class="px-2.5 py-1 rounded-lg bg-studio-panel border border-studio-border text-indigo-300 font-medium">
             <i class="fa-solid fa-book-open mr-1.5"></i>第1章 放課後のチャイム
@@ -373,7 +373,7 @@
       </div>
 
       <!-- ★ ノベルゲーム本体キャンバス (16:9 レスポンシブステージ) ★ -->
-      <div id="novelViewport" onclick="handleStageClick(event)" class="relative w-full max-w-5xl aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-slate-700/80 cursor-pointer group">
+      <div id="novelViewport" onclick="handleStageClick(event)" class="relative w-full max-w-5xl aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-slate-700/80 cursor-pointer group shrink-0">
 
         <!-- レイヤー1: 背景 (BG) & トランジション -->
         <div id="bgLayerOld" class="absolute inset-0 bg-cover bg-center transition-all duration-700"></div>
@@ -492,7 +492,7 @@
       </div>
 
       <!-- 下部システムコマンドバー (セーブ/ロード/ログ/オート/スキップ/コンフィグ) -->
-      <div class="w-full max-w-5xl mt-3 bg-studio-panel border border-studio-border rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="w-full max-w-5xl mt-3 bg-studio-panel border border-studio-border rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
         <div class="flex flex-wrap items-center gap-1.5">
           <button onclick="openSystemModal('save')" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-slate-700 text-slate-200 transition flex items-center gap-1">
             <i class="fa-solid fa-floppy-disk text-indigo-400"></i><span>セーブ</span>
@@ -528,10 +528,10 @@
       </div>
     </section>
 
-    <!-- 【右ペイン】シナリオエディタ＆ビジュアルノード＆デバッガ (エディタモード時のみ表示) -->
-    <aside id="rightSidebar" class="w-full lg:w-96 xl:w-[460px] bg-studio-panel border-t lg:border-t-0 lg:border-l border-studio-border flex flex-col max-h-[580px] lg:max-h-none">
+    <!-- 【右ペイン】シナリオエディタ＆ビジュアルノード＆デバッガ (独立スクロール) -->
+    <aside id="rightSidebar" class="w-full lg:w-96 xl:w-[460px] bg-studio-panel border-t lg:border-t-0 lg:border-l border-studio-border flex flex-col h-[580px] lg:h-full min-h-0 shrink-0">
       <!-- 右ペインタブ -->
-      <div class="flex border-b border-studio-border text-xs font-medium">
+      <div class="flex border-b border-studio-border text-xs font-medium shrink-0">
         <button onclick="switchRightTab('nodes')" id="tabRightNodes" class="flex-1 py-2.5 text-center border-b-2 border-indigo-500 text-indigo-300 bg-indigo-500/5">
           <i class="fa-solid fa-cubes mr-1"></i>ビジュアル編集
         </button>
@@ -544,9 +544,9 @@
       </div>
 
       <!-- 1. ビジュアルブロック編集パネル（ボタン＆フォームでノーコード編集） -->
-      <div id="panelRightNodes" class="flex-1 flex flex-col overflow-hidden">
+      <div id="panelRightNodes" class="flex-1 min-h-0 flex flex-col overflow-hidden">
         <!-- ワンクリックブロック追加ボタン群 -->
-        <div class="p-2.5 bg-studio-bg border-b border-studio-border space-y-2">
+        <div class="p-2.5 bg-studio-bg border-b border-studio-border space-y-2 shrink-0">
           <div class="flex items-center justify-between text-[11px] text-slate-400">
             <span><i class="fa-solid fa-wand-magic-sparkles text-indigo-400 mr-1"></i>ボタンを押してブロック追加</span>
             <button onclick="runFromBeginning()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1 transition">
@@ -582,13 +582,13 @@
         </div>
 
         <!-- インラインGUI編集ブロック一覧 -->
-        <div id="visualNodeCanvas" class="flex-1 overflow-y-auto p-3 space-y-2.5 bg-slate-950/60"></div>
+        <div id="visualNodeCanvas" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2.5 bg-slate-950/60"></div>
       </div>
 
       <!-- 2. スクリプトエディタパネル -->
-      <div id="panelRightScript" class="hidden flex-1 flex flex-col overflow-hidden">
+      <div id="panelRightScript" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden">
         <!-- タグ挿入ツールバー -->
-        <div class="p-2 bg-studio-bg border-b border-studio-border flex flex-wrap gap-1 text-[11px]">
+        <div class="p-2 bg-studio-bg border-b border-studio-border flex flex-wrap gap-1 text-[11px] shrink-0">
           <button onclick="insertSnippet('#星野 凛 [voice=rin_happy]\n「新しいセリフをここに入力！」[p]\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-pink-300" title="セリフ挿入">+セリフ</button>
           <button onclick="insertSnippet('@bg id=&quot;rooftop&quot; time=&quot;evening&quot; trans=&quot;crossfade&quot;\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-sky-300" title="背景変更">+背景</button>
           <button onclick="insertSnippet('@chara id=&quot;rin&quot; name=&quot;星野 凛&quot; expr=&quot;smile&quot; pos=&quot;center&quot;\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-indigo-300" title="立ち絵変更">+立ち絵</button>
@@ -600,14 +600,14 @@
         </div>
 
         <!-- テキストエリア -->
-        <div class="flex-1 relative flex overflow-hidden font-mono text-xs">
+        <div class="flex-1 min-h-0 relative flex overflow-hidden font-mono text-xs">
           <div id="lineNumbers" class="w-9 py-3 bg-slate-950 text-slate-600 text-right pr-2 select-none overflow-hidden leading-5">1</div>
           <textarea id="scenarioEditor" spellcheck="false" oninput="onScriptEdited()" onscroll="syncLineNumbersScroll()" class="flex-1 bg-slate-950/80 text-slate-100 p-3 leading-5 resize-none focus:outline-none overflow-auto whitespace-pre"></textarea>
         </div>
       </div>
 
       <!-- 3. リアルタイム変数・フラグ監視デバッガ -->
-      <div id="panelRightDebug" class="hidden flex-1 overflow-y-auto p-3 space-y-4 text-xs">
+      <div id="panelRightDebug" class="hidden flex-1 min-h-0 overflow-y-auto p-3 space-y-4 text-xs">
         <div class="p-3 rounded-xl bg-studio-bg border border-studio-border">
           <h4 class="font-bold text-indigo-300 mb-2 flex items-center justify-between">
             <span><i class="fa-solid fa-database mr-1.5"></i>数値・文字列変数 (リアルタイム書換)</span>
@@ -626,7 +626,7 @@
     </aside>
 
     <!-- 【エクストラモード画面】CGギャラリー・サウンドテスト・エンディング鑑賞 -->
-    <section id="extraGalleryView" class="hidden flex-1 bg-studio-bg overflow-y-auto p-4 sm:p-8">
+    <section id="extraGalleryView" class="hidden flex-1 lg:h-full min-h-0 bg-studio-bg overflow-y-auto p-4 sm:p-8">
       <div class="max-w-5xl mx-auto space-y-8">
         <div class="flex items-center justify-between border-b border-studio-border pb-4">
           <div>
@@ -688,14 +688,12 @@
     /**
      * =========================================================================
      * 1. 内蔵ビジュアル＆オーディオアセット生成モジュール
-     * 外部ファイルなしでも美麗な背景・立ち絵・スチル・BGM・SE・ボイスが即座に動作する
      * =========================================================================
      */
     function svgToDataUri(svgString) {
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgString.trim());
     }
 
-    // 美麗なSVG背景アセット生成
     const BUILTIN_BACKGROUNDS = {
       classroom: {
         id: 'classroom',
@@ -718,20 +716,16 @@
             </defs>
             <rect width="1280" height="520" fill="url(#wall)"/>
             <rect y="520" width="1280" height="200" fill="url(#floor)"/>
-            <!-- 窓枠と外の青空 -->
             <rect x="80" y="90" width="460" height="310" rx="8" fill="url(#sky)" stroke="#64748b" stroke-width="10"/>
             <line x1="233" y1="90" x2="233" y2="400" stroke="#64748b" stroke-width="8"/>
             <line x1="386" y1="90" x2="386" y2="400" stroke="#64748b" stroke-width="8"/>
             <line x1="80" y1="245" x2="540" y2="245" stroke="#64748b" stroke-width="8"/>
-            <!-- 雲 -->
             <circle cx="170" cy="170" r="35" fill="#fff" opacity="0.85"/>
             <circle cx="205" cy="165" r="42" fill="#fff" opacity="0.85"/>
             <circle cx="240" cy="175" r="30" fill="#fff" opacity="0.85"/>
-            <!-- 黒板 -->
             <rect x="640" y="110" width="540" height="270" rx="6" fill="#064e3b" stroke="#78350f" stroke-width="14"/>
             <text x="910" y="180" fill="#a7f3d0" font-family="sans-serif" font-size="24" text-anchor="middle" opacity="0.8">日直: 星野 凛</text>
             <path d="M 700 240 Q 850 210 1080 250" stroke="#ffffff" stroke-width="2" fill="none" opacity="0.35"/>
-            <!-- 机 -->
             <rect x="180" y="480" width="240" height="18" rx="4" fill="#d97706"/>
             <rect x="200" y="498" width="14" height="140" fill="#475569"/>
             <rect x="385" y="498" width="14" height="140" fill="#475569"/>
@@ -754,16 +748,13 @@
               </linearGradient>
             </defs>
             <rect width="1280" height="540" fill="url(#skyRoof)"/>
-            <!-- 遠くの街並み -->
             <rect x="60" y="390" width="90" height="150" fill="#64748b" opacity="0.5"/>
             <rect x="180" y="340" width="110" height="200" fill="#475569" opacity="0.5"/>
             <rect x="340" y="410" width="140" height="130" fill="#64748b" opacity="0.45"/>
             <rect x="850" y="360" width="120" height="180" fill="#475569" opacity="0.5"/>
             <rect x="1020" y="395" width="160" height="145" fill="#64748b" opacity="0.45"/>
-            <!-- 屋上の床 -->
             <rect y="540" width="1280" height="180" fill="#94a3b8"/>
             <line x1="0" y1="540" x2="1280" y2="540" stroke="#475569" stroke-width="6"/>
-            <!-- フェンス網 -->
             <g stroke="#e2e8f0" stroke-width="3" opacity="0.75">
               <line x1="0" y1="330" x2="1280" y2="330" stroke-width="6"/>
               <line x1="0" y1="435" x2="1280" y2="435" stroke-width="4"/>
@@ -793,15 +784,12 @@
             </defs>
             <rect width="1280" height="720" fill="url(#nightSky)"/>
             <rect width="1280" height="720" fill="url(#nebula)"/>
-            <!-- 星々 -->
             <g fill="#ffffff">
               <circle cx="150" cy="110" r="2.5"/><circle cx="320" cy="80" r="1.8"/><circle cx="490" cy="150" r="3"/>
               <circle cx="640" cy="95" r="2"/><circle cx="820" cy="130" r="2.8"/><circle cx="1050" cy="85" r="2.2"/>
               <circle cx="1160" cy="190" r="1.8"/><circle cx="240" cy="240" r="2"/><circle cx="940" cy="230" r="2.5"/>
             </g>
-            <!-- 流れ星 -->
             <line x1="920" y1="90" x2="760" y2="185" stroke="#e0e7ff" stroke-width="2.5" stroke-linecap="round"/>
-            <!-- 展望デッキ -->
             <path d="M 0 580 Q 640 500 1280 580 L 1280 720 L 0 720 Z" fill="#0f172a"/>
             <path d="M 0 550 Q 640 470 1280 550" stroke="#6366f1" stroke-width="4" fill="none"/>
           </svg>
@@ -809,7 +797,6 @@
       }
     };
 
-    // 立ち絵キャラクターSVG生成関数（キャラIDと表情に応じた差分を生成）
     function generateCharacterSvg(charId, expr = 'normal') {
       const isRin = charId === 'rin';
       const hairColor = isRin ? '#f472b6' : '#38bdf8';
@@ -818,8 +805,7 @@
       const uniformColor = isRin ? '#1e293b' : '#0f172a';
       const ribbonColor = isRin ? '#ec4899' : '#3b82f6';
 
-      // 表情別パーツ
-      let mouthPath = 'M 188 215 Q 200 222 212 215'; // normal
+      let mouthPath = 'M 188 215 Q 200 222 212 215';
       let browLeft = 'M 164 166 Q 176 162 186 166';
       let browRight = 'M 214 166 Q 224 162 236 166';
       let blushOpacity = '0.2';
@@ -842,35 +828,26 @@
 
       return svgToDataUri(`
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 620">
-          <!-- 後ろ髪 -->
           ${isRin
             ? `<path d="M 115 170 Q 95 360 120 470 L 280 470 Q 305 360 285 170 Z" fill="${hairShadow}"/>`
             : `<path d="M 125 140 Q 115 240 135 280 L 265 280 Q 285 240 275 140 Z" fill="${hairShadow}"/>`
           }
-          <!-- 首と体（制服） -->
           <rect x="184" y="235" width="32" height="45" fill="#fed7aa"/>
           <path d="M 115 280 Q 200 265 285 280 L 310 620 L 90 620 Z" fill="${uniformColor}"/>
-          <!-- 白襟＆リボン -->
           <polygon points="165,275 200,335 235,275 200,285" fill="#f8fafc"/>
           <polygon points="184,300 200,312 216,300 212,355 200,342 188,355" fill="${ribbonColor}"/>
-          <!-- 顔輪郭 -->
           <path d="M 142 155 Q 142 242 200 248 Q 258 242 258 155 Q 258 95 200 95 Q 142 95 142 155 Z" fill="#ffedd5"/>
-          <!-- チーク -->
           <ellipse cx="166" cy="202" rx="13" ry="7" fill="#fb7185" opacity="${blushOpacity}"/>
           <ellipse cx="234" cy="202" rx="13" ry="7" fill="#fb7185" opacity="${blushOpacity}"/>
-          <!-- 眉 -->
           <path d="${browLeft}" stroke="#475569" stroke-width="3" fill="none" stroke-linecap="round"/>
           <path d="${browRight}" stroke="#475569" stroke-width="3" fill="none" stroke-linecap="round"/>
-          <!-- 目 -->
           <ellipse cx="174" cy="184" rx="11" ry="13" fill="#ffffff"/>
           <circle cx="174" cy="185" r="8" fill="${eyeColor}"/>
           <circle cx="171" cy="181" r="3" fill="#ffffff"/>
           <ellipse cx="226" cy="184" rx="11" ry="13" fill="#ffffff"/>
           <circle cx="226" cy="185" r="8" fill="${eyeColor}"/>
           <circle cx="223" cy="181" r="3" fill="#ffffff"/>
-          <!-- 口 -->
           <path d="${mouthPath}" stroke="#be123c" stroke-width="3" fill="${expr === 'smile' ? '#fda4af' : 'none'}" stroke-linecap="round"/>
-          <!-- 前髪 -->
           <path d="M 135 160 Q 140 82 200 82 Q 260 82 265 160 Q 245 125 225 152 Q 205 118 195 155 Q 175 120 155 152 Z" fill="${hairColor}"/>
         </svg>
       `);
@@ -903,7 +880,6 @@
       }
     };
 
-    // イベントCG（スチル）内蔵アセット
     const BUILTIN_CGS = {
       cg_starry: {
         id: 'cg_starry',
@@ -950,7 +926,7 @@
 
     /**
      * =========================================================================
-     * 2. Web Audio API 内蔵サウンドエンジン (BGMループ・クロスフェード・SE・ボイスダッキング)
+     * 2. Web Audio API 内蔵サウンドエンジン
      * =========================================================================
      */
     class SoundEngine {
@@ -959,7 +935,7 @@
         this.currentBgmId = null;
         this.bgmTimer = null;
         this.bgmGain = null;
-        this.customAudioBuffers = {}; // アップロードされた音声ファイル用
+        this.customAudioBuffers = {};
         this.activeCustomBgm = null;
         this.isDucking = false;
         this.volumes = {
@@ -993,7 +969,6 @@
         }
       }
 
-      // BGM再生（内蔵プロシージャル旋律ループ or アップロード音声）
       playBgm(bgmId) {
         if (!bgmId || bgmId === 'none') {
           this.stopBgm();
@@ -1004,7 +979,6 @@
         this.initContext();
         this.currentBgmId = bgmId;
 
-        // アップロード音源がある場合
         if (this.customAudioBuffers[bgmId]) {
           const audio = new Audio(this.customAudioBuffers[bgmId]);
           audio.loop = true;
@@ -1014,11 +988,10 @@
           return;
         }
 
-        // 内蔵シンセメロディループ
         const melodies = {
-          bgm_daily: [261.63, 329.63, 392.00, 493.88, 392.00, 329.63, 293.66, 349.23], // Cmaj7 穏やかな日常
-          bgm_sunset: [220.00, 261.63, 329.63, 392.00, 349.23, 329.63, 293.66, 246.94], // Am7 夕暮れ
-          bgm_starry: [293.66, 369.99, 440.00, 554.37, 493.88, 440.00, 369.99, 329.63]  // Dmaj7 星空
+          bgm_daily: [261.63, 329.63, 392.00, 493.88, 392.00, 329.63, 293.66, 349.23],
+          bgm_sunset: [220.00, 261.63, 329.63, 392.00, 349.23, 329.63, 293.66, 246.94],
+          bgm_starry: [293.66, 369.99, 440.00, 554.37, 493.88, 440.00, 369.99, 329.63]
         };
         const notes = melodies[bgmId] || melodies.bgm_daily;
         let step = 0;
@@ -1062,7 +1035,6 @@
         }
       }
 
-      // 効果音 (SE) 再生
       playSe(seId, isSystem = false) {
         this.initContext();
         const vol = isSystem ? this.volumes.system : this.volumes.se;
@@ -1096,7 +1068,6 @@
           osc.connect(gain); gain.connect(this.ctx.destination);
           osc.start(now); osc.stop(now + 0.42);
         } else {
-          // 決定・クリック音
           osc.type = 'sine';
           osc.frequency.setValueAtTime(880, now);
           osc.frequency.exponentialRampToValueAtTime(1174.66, now + 0.08);
@@ -1107,14 +1078,12 @@
         }
       }
 
-      // キャラクターボイス再生＆BGMダッキング制御
       playVoice(voiceId) {
         if (!voiceId) return;
         this.initContext();
         const vol = this.volumes.voice;
         if (vol <= 0.01) return;
 
-        // BGM自動減衰（ダッキング）開始
         this.isDucking = true;
         this.updateBgmGain();
 
@@ -1129,7 +1098,6 @@
           return;
         }
 
-        // キャラクター別の声質シミュレーション音節
         const isFemale = voiceId.startsWith('rin');
         const baseFreq = isFemale ? 420 : 195;
         const now = this.ctx.currentTime;
@@ -1164,7 +1132,7 @@
 
     /**
      * =========================================================================
-     * 3. デフォルトシナリオ（全機能ショーケース＆マルチエンディング短編）
+     * 3. デフォルトシナリオ
      * =========================================================================
      */
     const DEFAULT_SCENARIO_JP = `; KOTOBA STUDIO サンプルシナリオ
@@ -1183,13 +1151,13 @@
 
 @chara id="rin" name="星野 凛" expr="smile" pos="center" z="2"
 #星野 凛 [voice=rin_happy]
-「お待たせ！　今日も[b]天文部[/b]の観測準備、手伝ってくれるんだよね？」[p]
+「お待たせ！ 今日も[b]天文部[/b]の観測準備、手伝ってくれるんだよね？」[p]
 
 @input var="player_name" prompt="主人公の名前を入力してください" default="ユウト"
 
 @chara id="rin" name="星野 凛" expr="blush" pos="center" z="2"
 #星野 凛 [voice=rin_shy]
-「ありがとう、[color val="#f472b6"]{player_name}[/color]くん！　実は今日、どうしても見せたいものがあるの」[p]
+「ありがとう、[color val="#f472b6"]{player_name}[/color]くん！ 実は今日、どうしても見せたいものがあるの」[p]
 
 @chara id="ren" name="蒼井 蓮" expr="normal" pos="left" z="1"
 @chara id="rin" name="星野 凛" expr="normal" pos="right" z="2"
@@ -1197,7 +1165,7 @@
 「おや、二人とももう集まっていたのか。今夜は[outline]百年に一度の流星群[/outline]が観測できるらしいな」[p]
 
 #星野 凛 [voice=rin_happy]
-「そうなんです！　ねえ{player_name}くん、観測の前にどこへ準備しに行く？」[p]
+「そうなんです！ ねえ{player_name}くん、観測の前にどこへ準備しに行く？」[p]
 
 ; 制限時間付き選択肢分岐
 @choice text="屋上の天体望遠鏡をセットしに行く（凛の好感度UP）" jump="*route_rooftop" timeout="12" default="true"
@@ -1211,7 +1179,7 @@
 @chara_hide id="ren"
 @chara id="rin" name="星野 凛" expr="smile" pos="center" z="2"
 #星野 凛 [voice=rin_happy]
-「わぁ……！　屋上の風、とっても気持ちいいね！」[p]
+「わぁ……！ 屋上の風、とっても気持ちいいね！」[p]
 @jump target="*climax_scene"
 
 *route_map
@@ -1228,7 +1196,7 @@
 
 @chara id="rin" name="星野 凛" expr="surprise" pos="center" z="2"
 #星野 凛 [voice=rin_surprise]
-「あっ……見て、{player_name}くん！　夜空に大きな流れ星が――！」[p]
+「あっ……見て、{player_name}くん！ 夜空に大きな流れ星が――！」[p]
 
 @unlock type="cg" id="cg_starry"
 @cg id="cg_starry" zoom="1.12"
@@ -1256,7 +1224,7 @@
 @unlock type="end" id="normal_end" title="NORMAL END: 放課後の観測者"
 @chara id="rin" name="星野 凛" expr="smile" pos="center" z="2"
 #星野 凛 [voice=rin_happy]
-「とっても綺麗な流星群だったね！　明日の部活もよろしくね、{player_name}くん！」[p]
+「とっても綺麗な流星群だったね！ 明日の部活もよろしくね、{player_name}くん！」[p]
 #
 【NORMAL END：放課後の観測者】を達成しました！[p]
 
@@ -1266,7 +1234,6 @@
 ごプレイありがとうございました。右側のエディタやノード画面から物語を自由に書き換えることができます！[p]
 `;
 
-    // 英語ローカライズ版サンプルシナリオ
     const DEFAULT_SCENARIO_EN = `; KOTOBA STUDIO English Localized Script
 @chapter title="Chapter 1: After-School Chime"
 @window mode="adv" skin="glass" opacity="0.88"
@@ -1335,32 +1302,29 @@ Countless shooting stars streak across the velvet night sky.[p]
       commands: [],
       labels: {},
       errors: [],
-      pc: 0, // Program Counter (現在のコマンドインデックス)
+      pc: 0,
       currentLineNumber: 1,
       chapter: '第1章 放課後のチャイム',
 
-      // 画面状態
       bgId: 'classroom',
-      bgTime: 'day', // day | evening | night
+      bgTime: 'day',
       cgId: null,
-      characters: {}, // { rin: { id, name, expr, pos, z } }
+      characters: {},
       activeSpeaker: '',
       activeVoice: null,
-      particleType: 'none', // none | sakura | rain | snow | light
-      toneEffect: 'none', // none | sepia | mono | dark
+      particleType: 'none',
+      toneEffect: 'none',
 
-      // メッセージウィンドウ状態
-      windowMode: 'adv', // adv | nvl
-      windowSkin: 'glass', // glass | cyber | parchment
+      windowMode: 'adv',
+      windowSkin: 'glass',
       windowOpacity: 0.88,
       fullTextHtml: '',
       fullTextPlain: '',
       charIndex: 0,
       isTyping: false,
-      waitMode: 'none', // none | line | page | choice | input
+      waitMode: 'none',
       typingTimer: null,
 
-      // 進行制御
       autoMode: false,
       autoTimer: null,
       skipMode: false,
@@ -1368,7 +1332,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       skipUnread: true,
       readLines: new Set(),
 
-      // 変数・フラグ
       variables: {
         player_name: 'ユウト',
         affection: 10,
@@ -1378,8 +1341,7 @@ Countless shooting stars streak across the velvet night sky.[p]
         went_rooftop: false
       },
 
-      // システム・履歴・エクストラ
-      backlog: [], // { speaker, text, voice, snapshot }
+      backlog: [],
       saveSlots: Array(6).fill(null),
       quickSaveSlot: null,
       autoSaveSlot: null,
@@ -1387,13 +1349,11 @@ Countless shooting stars streak across the velvet night sky.[p]
       unlockedCgs: new Set(['cg_sunset']),
       unlockedEndings: {},
 
-      // コンフィグ設定
       config: {
-        textSpeed: 28, // ms per char
+        textSpeed: 28,
         autoDelay: 1800
       },
 
-      // カスタムアセット
       customAssets: {
         bg: {},
         chara: {},
@@ -1402,7 +1362,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       }
     };
 
-    // スクリプトパーサー（コマンド列・ラベル辞書・構文エラー検出）
     function parseScenarioScript(scriptText) {
       const lines = scriptText.split('\n');
       const commands = [];
@@ -1416,13 +1375,11 @@ Countless shooting stars streak across the velvet night sky.[p]
         const raw = lines[i].trim();
         if (!raw) continue;
 
-        // コメント行も保持してビジュアル編集との双方向同期を維持
         if (raw.startsWith(';')) {
           commands.push({ type: 'comment', text: raw, line: lineNum });
           continue;
         }
 
-        // ラベル定義 (*label)
         if (raw.startsWith('*')) {
           const labelName = raw.split(/\s+/)[0];
           if (labelName.length <= 1) {
@@ -1434,7 +1391,6 @@ Countless shooting stars streak across the velvet night sky.[p]
           continue;
         }
 
-        // 話者指定 (#キャラ名 [voice=xxx])
         if (raw.startsWith('#')) {
           const voiceMatch = raw.match(/\[voice=([^\]]+)\]/);
           currentVoice = voiceMatch ? voiceMatch[1] : null;
@@ -1442,7 +1398,6 @@ Countless shooting stars streak across the velvet night sky.[p]
           continue;
         }
 
-        // タグコマンド (@command key="val")
         if (raw.startsWith('@')) {
           const parts = raw.slice(1).match(/(?:[^\s"]+|"[^"]*")+/g) || [];
           const cmdName = parts[0];
@@ -1461,7 +1416,6 @@ Countless shooting stars streak across the velvet night sky.[p]
           continue;
         }
 
-        // 通常テキスト（セリフ・地の文）
         commands.push({
           type: 'text',
           speaker: currentSpeaker,
@@ -1471,7 +1425,6 @@ Countless shooting stars streak across the velvet night sky.[p]
         });
       }
 
-      // ジャンプ先リンク切れチェック
       commands.forEach(c => {
         if (c.type === 'tag' && (c.cmd === 'jump' || c.cmd === 'choice' || c.cmd === 'if')) {
           const target = c.args.target || c.args.jump;
@@ -1490,7 +1443,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       return { commands, labels, errors };
     }
 
-    // コマンド配列をスクリプト文字列に逆変換（ビジュアル編集→スクリプト同期用）
     function serializeCommandsToScript(commands) {
       const out = [];
       let lastSpeaker = null;
@@ -1523,28 +1475,23 @@ Countless shooting stars streak across the velvet night sky.[p]
       return out.join('\n').replace(/^\n+/, '') + '\n';
     }
 
-    // 独自文字装飾＆変数展開フォーマッタ
     function formatRichText(raw) {
       let text = raw
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
 
-      // 変数展開 {var_name}
       text = text.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, varName) => {
         return engineState.variables.hasOwnProperty(varName) ? engineState.variables[varName] : `{${varName}}`;
       });
 
-      // 制御タグ除去 ([w], [p])
       const waitPage = text.includes('[p]');
       const waitLine = text.includes('[w]');
       text = text.replace(/\[p\]/g, '').replace(/\[w\]/g, '');
 
-      // ルビ [ruby text="ふりがな"]漢字[/ruby]
       text = text.replace(/\[ruby text=&quot;([^&]+)&quot;\](.*?)\[\/ruby\]/g, '<ruby>$2<rt>$1</rt></ruby>');
       text = text.replace(/\[ruby text="([^"]+)"\](.*?)\[\/ruby\]/g, '<ruby>$2<rt>$1</rt></ruby>');
 
-      // 太字・斜体・縁取り・影付き・色
       text = text.replace(/\[b\](.*?)\[\/b\]/g, '<strong class="font-bold text-white">$1</strong>');
       text = text.replace(/\[i\](.*?)\[\/i\]/g, '<em class="italic">$1</em>');
       text = text.replace(/\[outline\](.*?)\[\/outline\]/g, '<span class="text-outline font-bold">$1</span>');
@@ -1619,14 +1566,12 @@ Countless shooting stars streak across the velvet night sky.[p]
       engineState.currentLineNumber = cmd.line;
       document.getElementById('stageLineBadge').textContent = `Line: ${cmd.line}`;
 
-      // コメント・ラベル通過
       if (cmd.type === 'comment' || cmd.type === 'label') {
         engineState.pc++;
         stepEngine();
         return;
       }
 
-      // タグコマンド処理
       if (cmd.type === 'tag') {
         const shouldContinueImmediately = executeTagCommand(cmd);
         if (shouldContinueImmediately) {
@@ -1636,7 +1581,6 @@ Countless shooting stars streak across the velvet night sky.[p]
         return;
       }
 
-      // テキスト表示コマンド
       if (cmd.type === 'text') {
         engineState.readLines.add(cmd.line);
         presentDialogue(cmd);
@@ -1755,7 +1699,6 @@ Countless shooting stars streak across the velvet night sky.[p]
         }
 
         case 'choice': {
-          // 連続する @choice コマンドを収集して表示
           const choices = [];
           let scanIdx = engineState.pc;
           while (scanIdx < engineState.commands.length &&
@@ -1789,7 +1732,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       }
     }
 
-    // 条件式評価 (例: "affection >= 20")
     function evaluateCondition(expr) {
       if (!expr) return false;
       const match = expr.match(/^([a-zA-Z0-9_]+)\s*(==|!=|>=|<=|>|<)\s*(.+)$/);
@@ -1818,7 +1760,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       engineState.activeSpeaker = cmd.speaker;
       engineState.activeVoice = cmd.voice;
 
-      // ネームプレート更新
       const namePlate = document.getElementById('namePlate');
       const speakerNameEl = document.getElementById('speakerName');
       const replayBtn = document.getElementById('replayVoiceBtn');
@@ -1826,7 +1767,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       if (cmd.speaker) {
         namePlate.classList.remove('hidden');
         speakerNameEl.textContent = cmd.speaker;
-        // キャラクターテーマカラー適用
         const charObj = Object.values(BUILTIN_CHARACTERS).find(c => c.name === cmd.speaker);
         if (charObj) {
           namePlate.style.backgroundColor = charObj.color + 'dd';
@@ -1839,10 +1779,8 @@ Countless shooting stars streak across the velvet night sky.[p]
         namePlate.classList.add('hidden');
       }
 
-      // 立ち絵ハイライト更新（発言中キャラ明るく、非発言者暗転）
       renderCharacters();
 
-      // ボイス再生
       if (cmd.voice) {
         replayBtn.classList.remove('hidden');
         soundEngine.playVoice(cmd.voice);
@@ -1855,7 +1793,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       const waitInd = document.getElementById('waitIndicator');
       waitInd.classList.add('hidden');
 
-      // バックログに現在のスナップショット付きで記録
       const plainText = formatted.html.replace(/<[^>]+>/g, '');
       engineState.backlog.push({
         speaker: cmd.speaker || 'ナレーション',
@@ -1866,12 +1803,10 @@ Countless shooting stars streak across the velvet night sky.[p]
         snapshot: createStateSnapshot()
       });
 
-      // NVLモードの場合は追記、ADVモードはクリアして表示
       const basePrefix = (engineState.windowMode === 'nvl' && msgBoxEl.innerHTML.trim() !== '')
         ? msgBoxEl.innerHTML + '<br>'
         : '';
 
-      // プレーンテキスト配列（HTMLタグを一塊として扱うトークナイザ）
       const tokens = tokenizeHtmlForTyping(formatted.html);
       let tokenIdx = 0;
       let builtHtml = '';
@@ -1893,7 +1828,6 @@ Countless shooting stars streak across the velvet night sky.[p]
         builtHtml += token;
         msgBoxEl.innerHTML = basePrefix + builtHtml;
 
-        // 句読点でのウェイト（一時停止）演出
         let delay = engineState.skipMode ? 5 : engineState.config.textSpeed;
         if (!engineState.skipMode && /[、。！？!?]/.test(token)) {
           delay += 160;
@@ -1904,7 +1838,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       typeNextChar();
     }
 
-    // HTMLタグを壊さずに1文字ずつタイプするためのトークナイザ
     function tokenizeHtmlForTyping(html) {
       const tokens = [];
       let i = 0;
@@ -1929,10 +1862,8 @@ Countless shooting stars streak across the velvet night sky.[p]
       document.getElementById('messageText').innerHTML = engineState.currentTargetHtml;
       document.getElementById('waitIndicator').classList.remove('hidden');
 
-      // オートセーブ更新
       engineState.autoSaveSlot = createSaveDataObject('オートセーブ');
 
-      // オートモードまたはスキップモードなら自動で次へ
       if (engineState.skipMode) {
         engineState.skipTimer = setTimeout(() => advanceToNextCommand(), 140);
       } else if (engineState.autoMode) {
@@ -1948,7 +1879,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       stepEngine();
     }
 
-    // ステージクリック時の進行操作（一括表示 or 次セリフへ）
     function handleStageClick(e) {
       if (!document.getElementById('choiceOverlay').classList.contains('hidden')) return;
       if (!document.getElementById('customUiOverlay').classList.contains('hidden')) return;
@@ -1957,10 +1887,8 @@ Countless shooting stars streak across the velvet night sky.[p]
       soundEngine.initContext();
 
       if (engineState.isTyping) {
-        // 文字送り中なら一括表示
         finishCurrentTyping();
       } else {
-        // 待機中なら次のコマンドへ進む
         soundEngine.playSe('se_click', true);
         advanceToNextCommand();
       }
@@ -1974,7 +1902,7 @@ Countless shooting stars streak across the velvet night sky.[p]
 
     /**
      * =========================================================================
-     * 7. グラフィックス・演出制御 (背景・立ち絵・CG・パーティクル・シェイク)
+     * 7. グラフィックス・演出制御
      * =========================================================================
      */
     function setBackground(bgId, time = 'day', trans = 'crossfade') {
@@ -1989,14 +1917,13 @@ Countless shooting stars streak across the velvet night sky.[p]
 
       oldLayer.style.backgroundImage = curLayer.style.backgroundImage;
       curLayer.classList.remove('trans-wipe', 'trans-blind');
-      void curLayer.offsetWidth; // reflow
+      void curLayer.offsetWidth;
 
       if (trans === 'wipe') curLayer.classList.add('trans-wipe');
       if (trans === 'blind') curLayer.classList.add('trans-blind');
 
       curLayer.style.backgroundImage = url ? `url("${url}")` : 'none';
 
-      // 時間帯（昼・夕・夜）フィルタオーバーレイ
       const timeOverlay = document.getElementById('timeOverlay');
       if (time === 'evening') {
         timeOverlay.style.background = 'linear-gradient(180deg, rgba(234, 88, 12, 0.28) 0%, rgba(194, 65, 12, 0.38) 100%)';
@@ -2030,12 +1957,10 @@ Countless shooting stars streak across the velvet night sky.[p]
         img.alt = ch.name;
         img.style.zIndex = ch.z || 1;
 
-        // 配置位置
         let posClass = 'left-1/2 -translate-x-1/2';
         if (ch.pos === 'left') posClass = 'left-[6%] sm:left-[12%]';
         if (ch.pos === 'right') posClass = 'right-[6%] sm:right-[12%]';
 
-        // 発言中キャラのハイライト（非発言者の暗転）
         const isSpeaking = engineState.activeSpeaker && engineState.activeSpeaker === ch.name;
         const hasSpeaker = Boolean(engineState.activeSpeaker);
         const filterStyle = (!hasSpeaker || isSpeaking)
@@ -2095,7 +2020,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       }
     }
 
-    // パーティクルエンジン (桜吹雪・雨・雪・光の粒子)
     const particles = [];
     function setParticleType(type) {
       engineState.particleType = type;
@@ -2186,7 +2110,7 @@ Countless shooting stars streak across the velvet night sky.[p]
 
     /**
      * =========================================================================
-     * 8. 分岐・選択肢（制限時間付き）・ミニゲーム（マップ移動・名前入力）
+     * 8. 分岐・選択肢・ミニゲーム
      * =========================================================================
      */
     let choiceCountdownInterval = null;
@@ -2201,7 +2125,6 @@ Countless shooting stars streak across the velvet night sky.[p]
 
       if (choiceCountdownInterval) clearInterval(choiceCountdownInterval);
 
-      // 制限時間チェック
       const timedChoice = choices.find(c => c.timeout);
       if (timedChoice) {
         const totalSec = parseFloat(timedChoice.timeout);
@@ -2247,7 +2170,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       });
     }
 
-    // 文字列変数入力UI（主人公名など）
     function presentInputModal(args) {
       stopAutoAndSkip();
       const overlay = document.getElementById('customUiOverlay');
@@ -2279,7 +2201,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       stepEngine();
     }
 
-    // ミニゲーム：校内マップ移動選択UI
     function presentMapMiniGame(args) {
       stopAutoAndSkip();
       const overlay = document.getElementById('customUiOverlay');
@@ -2407,7 +2328,6 @@ Countless shooting stars streak across the velvet night sky.[p]
     }
 
     function generateStageThumbnail() {
-      // 現在の背景色とタイトルをミニサムネイルCanvasで描画
       const cvs = document.createElement('canvas');
       cvs.width = 240;
       cvs.height = 135;
@@ -2482,7 +2402,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       showToast('クイックロードしました', 'info');
     }
 
-    // オート・スキップ制御
     function toggleAutoMode() {
       engineState.autoMode = !engineState.autoMode;
       if (engineState.autoMode) engineState.skipMode = false;
@@ -2515,7 +2434,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       document.getElementById('skipStatusPill').classList.toggle('hidden', !engineState.skipMode);
     }
 
-    // システムモーダル描画（セーブ・ロード・バックログ・コンフィグ・ステータス）
     function openSystemModal(mode) {
       stopAutoAndSkip();
       const backdrop = document.getElementById('systemModalBackdrop');
@@ -2585,8 +2503,8 @@ Countless shooting stars streak across the velvet night sky.[p]
               <div class="p-3.5 rounded-xl bg-studio-bg border border-studio-border space-y-3">
                 <h4 class="font-bold text-indigo-300 text-xs uppercase">テキスト・進行設定</h4>
                 <div>
-                  <label class="flex justify-between text-xs mb-1"><span>文字表示ウェイト</span><span>${engineState.config.textSpeed}ms</span></label>
-                  <input type="range" min="5" max="80" value="${engineState.config.textSpeed}" oninput="engineState.config.textSpeed = Number(this.value)" class="w-full accent-indigo-500">
+                  <label class="flex justify-between text-xs mb-1"><span>文字表示ウェイト</span><span id="modalSpeedVal">${engineState.config.textSpeed}ms</span></label>
+                  <input type="range" min="5" max="80" value="${engineState.config.textSpeed}" oninput="updateTextSpeedSetting(this.value)" class="w-full accent-indigo-500">
                 </div>
                 <div>
                   <label class="flex justify-between text-xs mb-1"><span>オート待機時間</span><span>${(engineState.config.autoDelay/1000).toFixed(1)}秒</span></label>
@@ -2595,14 +2513,16 @@ Countless shooting stars streak across the velvet night sky.[p]
               </div>
 
               <div class="p-3.5 rounded-xl bg-studio-bg border border-studio-border space-y-3">
-              <h4 class="font-bold text-indigo-300 text-xs uppercase">テキスト・進行設定</h4>
-              <div>
-                <label class="flex justify-between text-xs mb-1"><span>文字表示ウェイト</span><span id="modalSpeedVal">${engineState.config.textSpeed}ms</span></label>
-                <input type="range" min="5" max="80" value="${engineState.config.textSpeed}" oninput="updateTextSpeedSetting(this.value)" class="w-full accent-indigo-500">
-              </div>
-              <div>
-                <label class="flex justify-between text-xs mb-1"><span>オート待機時間</span><span>${(engineState.config.autoDelay/1000).toFixed(1)}秒</span></label>
-                <input type="range" min="600" max="4000" step="200" value="${engineState.config.autoDelay}" oninput="engineState.config.autoDelay = Number(this.value)" class="w-full accent-indigo-500">
+                <h4 class="font-bold text-pink-300 text-xs uppercase">ウィンドウスキン＆透過度</h4>
+                <div class="flex gap-1.5 text-xs">
+                  <button onclick="setWindowSkin('glass')" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-white">グラス</button>
+                  <button onclick="setWindowSkin('cyber')" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-white">サイバー</button>
+                  <button onclick="setWindowSkin('parchment')" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-white">羊皮紙</button>
+                </div>
+                <div>
+                  <label class="flex justify-between text-xs mb-1"><span>背景透過度</span><span>${Math.round(engineState.windowOpacity*100)}%</span></label>
+                  <input type="range" min="0.3" max="1" step="0.05" value="${engineState.windowOpacity}" oninput="setWindowOpacity(Number(this.value))" class="w-full accent-pink-500">
+                </div>
               </div>
             </div>
 
@@ -2785,7 +2705,6 @@ Countless shooting stars streak across the velvet night sky.[p]
         .replace(/>/g, '&gt;');
     }
 
-    // 常設ミキサー＆コンフィグモーダルの音量・速度同期更新
     function updateVolumeSetting(channel, rawVal) {
       const val = Number(rawVal);
       soundEngine.volumes[channel] = val;
@@ -2825,7 +2744,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       if (mLbl) mLbl.textContent = `${val}ms`;
     }
 
-    // ビジュアル編集の変更をスクリプトへ書き戻して同期する
     function syncVisualToScript(reRenderNodes = true) {
       const newScript = serializeCommandsToScript(engineState.commands);
       engineState.scripts[engineState.lang] = newScript;
@@ -2842,7 +2760,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       if (reRenderNodes) renderVisualNodes();
     }
 
-    // GUIビジュアルブロック編集画面の描画（ボタン・プルダウン・フォームで直接編集）
     function renderVisualNodes() {
       const canvas = document.getElementById('visualNodeCanvas');
       if (!canvas) return;
@@ -2855,12 +2772,11 @@ Countless shooting stars streak across the velvet night sky.[p]
       const bgOptionsList = Object.values({ ...BUILTIN_BACKGROUNDS, ...engineState.customAssets.bg });
 
       engineState.commands.forEach((cmd, idx) => {
-        if (cmd.type === 'comment') return; // コメント行は非表示（内部保持）
+        if (cmd.type === 'comment') return;
 
         const card = document.createElement('div');
         card.className = 'p-3 rounded-xl bg-studio-panel border border-studio-border hover:border-indigo-500/70 transition space-y-2 shadow-md';
 
-        // 共通ヘッダー（種別バッジ + 再生 + 上下移動 + 複製 + 削除）
         let badgeHtml = '';
         let bodyHtml = '';
 
@@ -3046,7 +2962,6 @@ Countless shooting stars streak across the velvet night sky.[p]
             </div>
           `;
         } else {
-          // その他の高度タグ (@chapter, @set, @if, @cg, @input, @map 等)
           badgeHtml = `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-700 text-slate-200">@${escapeHtmlAttr(cmd.cmd)}</span>`;
           bodyHtml = `<div class="text-[11px] font-mono text-slate-300 bg-slate-900/80 px-2.5 py-1.5 rounded-lg truncate">${escapeHtmlAttr(JSON.stringify(cmd.args))}</div>`;
         }
@@ -3078,7 +2993,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       });
     }
 
-    // ビジュアル編集からの各種更新・追加・並び替えアクション
     function addBlockByType(type) {
       let newCmd = null;
       if (type === 'text') {
@@ -3183,7 +3097,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       showToast('ブロックを削除しました', 'info');
     }
 
-    // ラベルアウトライン描画
     function renderLabelOutline() {
       const list = document.getElementById('labelOutlineList');
       list.innerHTML = '';
@@ -3200,7 +3113,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       });
     }
 
-    // 変数＆デバッガ更新
     function updateHudAndDebugger() {
       document.getElementById('hudAffection').textContent = engineState.variables.affection ?? 0;
       document.getElementById('hudPlayerName').textContent = engineState.variables.player_name ?? 'ユウト';
@@ -3253,7 +3165,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       updateHudAndDebugger();
     }
 
-    // 素材マネージャー描画＆アップロード＆未使用検出
     function renderAssetManager() {
       const bgContainer = document.getElementById('assetListBg');
       bgContainer.innerHTML = '';
@@ -3347,7 +3258,6 @@ Countless shooting stars streak across the velvet night sky.[p]
       showToast(unused.length ? `未使用アセット検出: ${unused.join(', ')}` : 'すべての画像アセットが使用されています！', 'info');
     }
 
-    // エラーチェッカー表示
     function updateErrorBadge() {
       const btn = document.getElementById('errorBadgeBtn');
       const txt = document.getElementById('errorCountText');
