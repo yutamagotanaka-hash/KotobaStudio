@@ -76,18 +76,35 @@
   }
   input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
 
-  /* Workspace Layout */
+  /* 3-Pane Workspace Layout */
   .workspace {
     display: flex;
     flex: 1;
     overflow: hidden;
+    width: 100%;
+  }
+
+  /* Resizer Handle */
+  .resizer {
+    width: 6px;
+    background: #14161a;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    cursor: col-resize;
+    flex-shrink: 0;
+    transition: background 0.15s;
+    position: relative;
+    z-index: 5;
+  }
+  .resizer:hover, .resizer.dragging {
+    background: var(--accent);
   }
 
   /* Left Sidebar: Assets & Settings */
   .sidebar {
-    width: 340px;
+    width: 280px;
+    min-width: 180px;
     background: var(--bg-panel);
-    border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
@@ -120,37 +137,38 @@
     padding: 10px;
     margin-bottom: 10px;
   }
-  .asset-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .asset-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px; }
   .diff-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
-  .diff-label { width: 55px; font-size: 12px; flex-shrink: 0; }
+  .diff-label { width: 50px; font-size: 12px; flex-shrink: 0; }
   .file-btn-wrap { position: relative; overflow: hidden; display: inline-block; flex-shrink: 0; }
   .file-btn-wrap input[type=file] { position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
 
-  /* Main Area: Block Editor */
+  /* Center Area: Block Editor */
   .editor-main {
     flex: 1;
+    min-width: 260px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     background: var(--bg-main);
   }
   .toolbar {
-    padding: 10px 16px;
+    padding: 8px 12px;
     background: var(--bg-panel);
     border-bottom: 1px solid var(--border);
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     align-items: center;
   }
-  .toolbar-group { display: flex; gap: 6px; align-items: center; padding-right: 12px; border-right: 1px solid var(--border); }
+  .toolbar-group { display: flex; gap: 4px; align-items: center; padding-right: 8px; border-right: 1px solid var(--border); }
   .toolbar-group:last-child { border-right: none; }
-  .toolbar-label { font-size: 12px; color: #7f848e; margin-right: 4px; }
+  .toolbar-label { font-size: 11px; color: #7f848e; margin-right: 2px; }
 
   .block-list {
     flex: 1;
     overflow-y: auto;
-    padding: 16px;
+    padding: 12px;
   }
 
   /* Blocks */
@@ -161,22 +179,29 @@
     border-radius: 4px;
     padding: 10px 12px;
     margin-bottom: 8px;
-    margin-left: 24px;
+    margin-left: 20px;
     position: relative;
+    cursor: pointer;
+    transition: box-shadow 0.15s, border-color 0.15s;
+  }
+  .block-item.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+    background: #2e3440;
   }
   .block-item.type-label {
     margin-left: 0;
     background: #232833;
     border-left-color: var(--warning);
     border-color: #4b5263;
-    margin-top: 16px;
+    margin-top: 14px;
   }
   .block-item.type-ed {
     margin-left: 0;
     background: #2b2233;
     border-left-color: var(--purple);
     border-color: #5c4373;
-    margin-top: 16px;
+    margin-top: 14px;
   }
   .block-item.type-dialogue { border-left-color: var(--accent); }
   .block-item.type-choice { border-left-color: var(--success); }
@@ -189,7 +214,7 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 8px;
-    gap: 8px;
+    gap: 6px;
   }
   .block-badge {
     font-size: 11px;
@@ -202,8 +227,130 @@
   .block-controls { display: flex; gap: 4px; }
   .block-body { display: flex; flex-direction: column; gap: 8px; }
   .form-row { display: flex; gap: 8px; align-items: center; }
-  .form-row > label { width: 90px; font-size: 12px; flex-shrink: 0; color: #9da5b4; }
+  .form-row > label { width: 80px; font-size: 12px; flex-shrink: 0; color: #9da5b4; }
   .choice-option-row { display: flex; gap: 6px; align-items: center; background: var(--bg-input); padding: 6px; border-radius: 4px; }
+
+  /* Right Pane: Live Stage Preview & Editor Mixer */
+  .preview-pane {
+    width: 440px;
+    min-width: 280px;
+    background: var(--bg-panel);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow-y: auto;
+    padding: 12px;
+    gap: 12px;
+  }
+  .preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  .preview-title {
+    font-weight: bold;
+    color: var(--text-bright);
+    font-size: 13px;
+  }
+  .preview-stage-wrapper {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #0d0e11;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+  }
+  .preview-bg {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    background-color: #111;
+  }
+  .preview-sprites {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .pv-sprite-slot {
+    position: absolute;
+    bottom: 0;
+    height: 85%;
+    max-width: 45%;
+    object-fit: contain;
+  }
+  .pv-left { left: 5%; }
+  .pv-center { left: 50%; transform: translateX(-50%); }
+  .pv-right { right: 5%; }
+
+  .preview-textbox {
+    position: absolute;
+    bottom: 6%;
+    left: 4%;
+    right: 4%;
+    height: 34%;
+    background: rgba(15, 18, 24, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 4px;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .preview-speaker {
+    font-weight: bold;
+    font-size: 12px;
+    color: var(--accent);
+    margin-bottom: 4px;
+    min-height: 16px;
+  }
+  .preview-text {
+    font-size: 12px;
+    line-height: 1.45;
+    color: #f0f4f8;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .preview-choices-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    padding: 12px;
+    z-index: 5;
+  }
+  .preview-choices-overlay.active { display: flex; }
+  .pv-choice-chip {
+    background: rgba(24, 28, 36, 0.95);
+    border: 1px solid var(--accent);
+    color: #fff;
+    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 3px;
+    width: 80%;
+    text-align: center;
+  }
+  .preview-badge-overlay {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: rgba(0, 0, 0, 0.75);
+    border: 1px solid var(--border);
+    color: var(--text-bright);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    z-index: 6;
+  }
 
   /* Mixer Panel */
   .mixer-box {
@@ -211,15 +358,14 @@
     border: 1px solid var(--border);
     border-radius: 4px;
     padding: 10px;
-    margin-bottom: 12px;
   }
   .mixer-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
   .mixer-row:last-child { margin-bottom: 0; }
-  .mixer-row label { font-size: 12px; width: 95px; }
+  .mixer-row label { font-size: 12px; width: 85px; flex-shrink: 0; }
   .mixer-row input[type="range"] { flex: 1; }
   .mixer-val { width: 42px; text-align: right; font-size: 12px; font-family: monospace; }
 
-  /* Game Player Overlay */
+  /* Fullscreen Test Play Overlay */
   #game-overlay {
     position: fixed;
     inset: 0;
@@ -340,7 +486,6 @@
   }
   .choice-btn:hover { background: var(--accent); color: #111; font-weight: bold; }
 
-  /* Title & Gallery Screens inside Game */
   .game-modal {
     position: absolute;
     inset: 0;
@@ -424,39 +569,105 @@
 </header>
 
 <div class="workspace" id="editor-workspace">
-  <!-- Left Sidebar -->
-  <div class="sidebar">
+  <!-- 1. Left Sidebar: Assets & Settings -->
+  <div class="sidebar" id="pane-left">
     <div class="tabs">
       <div class="tab active" onclick="switchTab('sprites', this)">立ち絵</div>
       <div class="tab" onclick="switchTab('bgs', this)">背景</div>
       <div class="tab" onclick="switchTab('audios', this)">BGM/SE</div>
-      <div class="tab" onclick="switchTab('settings', this)">設定/ミキサー</div>
+      <div class="tab" onclick="switchTab('settings', this)">基本設定</div>
     </div>
     <div class="sidebar-content" id="sidebar-content"></div>
   </div>
 
-  <!-- Right Main Editor -->
-  <div class="editor-main">
+  <!-- Resizer 1 -->
+  <div class="resizer" id="resizer-left"></div>
+
+  <!-- 2. Center Area: Block Editor -->
+  <div class="editor-main" id="pane-center">
     <div class="toolbar">
       <div class="toolbar-group">
         <span class="toolbar-label">フォルダ:</span>
-        <button onclick="addBlock('label')">+ 基本ラベル</button>
-        <button onclick="addBlock('ed')">+ EDラベル</button>
+        <button class="small" onclick="addBlock('label')">+ 基本ラベル</button>
+        <button class="small" onclick="addBlock('ed')">+ EDラベル</button>
       </div>
       <div class="toolbar-group">
         <span class="toolbar-label">イベント:</span>
-        <button onclick="addBlock('dialogue')">+ セリフ</button>
-        <button onclick="addBlock('choice')">+ 選択肢</button>
-        <button onclick="addBlock('sprite')">+ 立ち絵</button>
-        <button onclick="addBlock('bg')">+ 背景</button>
-        <button onclick="addBlock('audio')">+ BGM / SE</button>
+        <button class="small" onclick="addBlock('dialogue')">+ セリフ</button>
+        <button class="small" onclick="addBlock('choice')">+ 選択肢</button>
+        <button class="small" onclick="addBlock('sprite')">+ 立ち絵</button>
+        <button class="small" onclick="addBlock('bg')">+ 背景</button>
+        <button class="small" onclick="addBlock('audio')">+ BGM/SE</button>
       </div>
     </div>
     <div class="block-list" id="block-list"></div>
   </div>
+
+  <!-- Resizer 2 -->
+  <div class="resizer" id="resizer-right"></div>
+
+  <!-- 3. Right Pane: Live Preview Screen & Editor Mixer -->
+  <div class="preview-pane" id="pane-right">
+    <div class="preview-header">
+      <span class="preview-title">現在の画面 (ライブプレビュー)</span>
+      <div style="display:flex; gap:6px;">
+        <button class="small" onclick="replayPreviewText()">文字送り再生</button>
+        <button class="small" onclick="stopPreviewAudio()">音停止</button>
+      </div>
+    </div>
+
+    <!-- Live Stage -->
+    <div class="preview-stage-wrapper" id="pv-stage">
+      <div class="preview-badge-overlay" id="pv-status-badge">ブロック未選択</div>
+      <div class="preview-bg" id="pv-bg"></div>
+      <div class="preview-sprites">
+        <img id="pv-sprite-left" class="pv-sprite-slot pv-left" style="display:none;">
+        <img id="pv-sprite-center" class="pv-sprite-slot pv-center" style="display:none;">
+        <img id="pv-sprite-right" class="pv-sprite-slot pv-right" style="display:none;">
+      </div>
+      <div class="preview-choices-overlay" id="pv-choices"></div>
+      <div class="preview-textbox" onclick="replayPreviewText()" title="クリックで文字送りを再生">
+        <div class="preview-speaker" id="pv-speaker"></div>
+        <div class="preview-text" id="pv-text"></div>
+      </div>
+    </div>
+
+    <!-- Editor Mixer -->
+    <div class="mixer-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="font-weight:bold; color:var(--text-bright); font-size:13px;">編集画面 音量・速度ミキサー</span>
+        <span id="pv-audio-status" style="font-size:11px; color:#9da5b4;">BGM: なし</span>
+      </div>
+      <div class="mixer-row">
+        <label>BGM音量</label>
+        <input type="range" min="0" max="1" step="0.05" id="ed-bgm-vol" oninput="updateMixer('bgmVolume', this.value)">
+        <span class="mixer-val" id="ed-bgm-val"></span>
+      </div>
+      <div class="mixer-row">
+        <label>SE音量</label>
+        <input type="range" min="0" max="1" step="0.05" id="ed-se-vol" oninput="updateMixer('seVolume', this.value)">
+        <span class="mixer-val" id="ed-se-val"></span>
+      </div>
+      <div class="mixer-row">
+        <label>文字送り速度</label>
+        <input type="range" min="10" max="100" step="5" id="ed-text-speed" oninput="updateMixer('textSpeed', this.value)">
+        <span class="mixer-val" id="ed-text-val"></span>
+      </div>
+      <div style="margin-top:8px; display:flex; gap:6px;">
+        <button class="small" style="flex:1;" onclick="testPreviewBgm()">現在のBGM試聴</button>
+        <button class="small" style="flex:1;" onclick="testPreviewSe()">現在のSE試聴</button>
+      </div>
+    </div>
+
+    <div class="asset-card" style="font-size:12px; color:#9da5b4; line-height:1.5;">
+      <div style="font-weight:bold; color:var(--text-bright); margin-bottom:4px;">プレビュー操作ガイド</div>
+      ・中央のブロックをクリックすると、その時点までの背景・立ち絵・セリフが上の画面に反映されます。<br>
+      ・左右の境界線をドラッグして各画面の幅を変更できます。
+    </div>
+  </div>
 </div>
 
-<!-- Game Player -->
+<!-- Fullscreen Game Player -->
 <div id="game-overlay">
   <div class="game-screen" id="game-screen">
     <div class="game-bg" id="game-bg"></div>
@@ -529,23 +740,29 @@
 </div>
 
 <script id="project-data-script">
-// プロジェクトデータ初期値（書き出し時はここにデータが埋め込まれる）
 window.EMBEDDED_PROJECT = null;
 window.IS_STANDALONE = false;
 </script>
 
 <script>
-const STORAGE_KEY = 'novel_maker_project_v1';
-const ED_SAVE_KEY = 'novel_maker_unlocked_eds_v1';
+const STORAGE_KEY = 'novel_maker_project_v2';
+const ED_SAVE_KEY = 'novel_maker_unlocked_eds_v2';
+const LAYOUT_KEY = 'novel_maker_layout_v2';
 
 let currentTab = 'sprites';
+let selectedBlockId = 'blk_4';
+let previewTypingTimer = null;
+let previewBgmAudio = new Audio();
+previewBgmAudio.loop = true;
+let currentPreviewState = { bgUrl: '', sprites: { left: '', center: '', right: '' }, speaker: '', text: '', bgmUrl: '', seUrl: '', choices: [] };
+
 let project = {
   title: '新規ノベルゲーム',
   enableEdGallery: true,
   mixer: {
     bgmVolume: 0.5,
     seVolume: 0.7,
-    textSpeed: 35 // ms per char
+    textSpeed: 35
   },
   sprites: [
     { id: 'sp_1', name: '主人公', diffs: [''] }
@@ -560,7 +777,7 @@ let project = {
     { id: 'blk_1', type: 'label', name: 'プロローグ', collapsed: false },
     { id: 'blk_2', type: 'bg', bgId: 'bg_1' },
     { id: 'blk_3', type: 'sprite', action: 'show', spriteId: 'sp_1', diffIndex: 0, align: 'center' },
-    { id: 'blk_4', type: 'dialogue', speakerId: 'sp_1', text: 'ここから物語が始まります。左側のメニューから立ち絵や背景を登録し、ブロックを追加して作成してください。' },
+    { id: 'blk_4', type: 'dialogue', speakerId: 'sp_1', text: 'ここから物語が始まります。ブロックをクリックすると右側のプレビュー画面に現在の状態が反映されます。' },
     { id: 'blk_5', type: 'choice', options: [
       { text: 'ハッピーエンドへ進む', targetBlockId: 'blk_6' },
       { text: 'バッドエンドへ進む', targetBlockId: 'blk_8' }
@@ -594,8 +811,14 @@ function init() {
     document.getElementById('btn-title-exit').style.display = 'none';
     startGame();
   } else {
+    initResizers();
+    syncMixerUI();
     renderSidebar();
     renderBlocks();
+    if (!project.blocks.some(b => b.id === selectedBlockId) && project.blocks.length > 0) {
+      selectedBlockId = project.blocks[0].id;
+    }
+    updateLivePreview(false);
   }
 }
 
@@ -610,7 +833,239 @@ function uid(prefix) {
   return prefix + '_' + Math.random().toString(36).substr(2, 9);
 }
 
-// ファイル読み込み（DataURL化）
+// ==========================================
+// ドラッグ＆ドロップによるペイン幅リサイズ機能
+// ==========================================
+function initResizers() {
+  const leftPane = document.getElementById('pane-left');
+  const rightPane = document.getElementById('pane-right');
+  const resizerLeft = document.getElementById('resizer-left');
+  const resizerRight = document.getElementById('resizer-right');
+
+  // 保存済みレイアウトの復元
+  try {
+    const savedLayout = JSON.parse(localStorage.getItem(LAYOUT_KEY));
+    if (savedLayout) {
+      if (savedLayout.leftWidth) leftPane.style.width = savedLayout.leftWidth + 'px';
+      if (savedLayout.rightWidth) rightPane.style.width = savedLayout.rightWidth + 'px';
+    }
+  } catch (e) {}
+
+  let activeResizer = null;
+  let startX = 0;
+  let startWidth = 0;
+
+  resizerLeft.addEventListener('mousedown', (e) => {
+    activeResizer = 'left';
+    startX = e.clientX;
+    startWidth = leftPane.getBoundingClientRect().width;
+    resizerLeft.classList.add('dragging');
+    document.body.style.cursor = 'col-resize';
+    e.preventDefault();
+  });
+
+  resizerRight.addEventListener('mousedown', (e) => {
+    activeResizer = 'right';
+    startX = e.clientX;
+    startWidth = rightPane.getBoundingClientRect().width;
+    resizerRight.classList.add('dragging');
+    document.body.style.cursor = 'col-resize';
+    e.preventDefault();
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!activeResizer) return;
+    const dx = e.clientX - startX;
+    const totalWidth = document.getElementById('editor-workspace').getBoundingClientRect().width;
+
+    if (activeResizer === 'left') {
+      const newWidth = Math.max(180, Math.min(totalWidth - 560, startWidth + dx));
+      leftPane.style.width = newWidth + 'px';
+    } else if (activeResizer === 'right') {
+      const newWidth = Math.max(260, Math.min(totalWidth - 460, startWidth - dx));
+      rightPane.style.width = newWidth + 'px';
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!activeResizer) return;
+    resizerLeft.classList.remove('dragging');
+    resizerRight.classList.remove('dragging');
+    document.body.style.cursor = '';
+    activeResizer = null;
+
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify({
+      leftWidth: leftPane.getBoundingClientRect().width,
+      rightWidth: rightPane.getBoundingClientRect().width
+    }));
+  });
+}
+
+// ==========================================
+// ライブプレビュー（現在の画面）更新ロジック
+// ==========================================
+function selectBlockForPreview(blockId, playEffect = true) {
+  selectedBlockId = blockId;
+  renderBlocks();
+  updateLivePreview(playEffect);
+}
+
+function updateLivePreview(playEffect = false) {
+  const targetIdx = project.blocks.findIndex(b => b.id === selectedBlockId);
+  const badge = document.getElementById('pv-status-badge');
+
+  if (targetIdx === -1) {
+    badge.textContent = 'ブロック未選択';
+    return;
+  }
+
+  badge.textContent = `プレビュー位置: #${targetIdx + 1}`;
+
+  // 先頭から選択ブロックまでの累積状態を計算
+  let bgUrl = '';
+  let sprites = { left: '', center: '', right: '' };
+  let speaker = '';
+  let text = '';
+  let bgmTitle = 'なし';
+  let bgmUrl = '';
+  let seUrl = '';
+  let choices = [];
+
+  for (let i = 0; i <= targetIdx; i++) {
+    const b = project.blocks[i];
+    if (b.type === 'bg') {
+      const bg = project.bgs.find(item => item.id === b.bgId);
+      bgUrl = (bg && bg.url) ? bg.url : '';
+    } else if (b.type === 'sprite') {
+      if (b.action === 'hide_all') {
+        sprites = { left: '', center: '', right: '' };
+      } else if (b.action === 'hide') {
+        sprites[b.align] = '';
+      } else if (b.action === 'show') {
+        const sp = project.sprites.find(item => item.id === b.spriteId);
+        sprites[b.align] = (sp && sp.diffs[b.diffIndex]) ? sp.diffs[b.diffIndex] : '';
+      }
+    } else if (b.type === 'dialogue') {
+      const sp = project.sprites.find(item => item.id === b.speakerId);
+      speaker = sp ? sp.name : '(話者未設定)';
+      text = b.text || '';
+      choices = [];
+    } else if (b.type === 'choice') {
+      choices = b.options || [];
+    } else if (b.type === 'audio') {
+      if (b.audioType === 'stop_bgm') {
+        bgmTitle = '停止';
+        bgmUrl = '';
+      } else if (b.audioType === 'bgm') {
+        const au = project.audios.find(item => item.id === b.audioId);
+        bgmTitle = au ? au.title : '不明';
+        bgmUrl = (au && au.url) ? au.url : '';
+      } else if (b.audioType === 'se' && i === targetIdx) {
+        const au = project.audios.find(item => item.id === b.audioId);
+        seUrl = (au && au.url) ? au.url : '';
+      }
+    } else if (b.type === 'ed' && i === targetIdx) {
+      speaker = 'ENDING';
+      text = `【${b.edTitle}】に到達`;
+      choices = [];
+    }
+  }
+
+  currentPreviewState = { bgUrl, sprites, speaker, text, bgmUrl, seUrl, choices };
+
+  // DOM反映
+  document.getElementById('pv-bg').style.backgroundImage = bgUrl ? `url('${bgUrl}')` : 'none';
+  ['left', 'center', 'right'].forEach(pos => {
+    const img = document.getElementById('pv-sprite-' + pos);
+    if (sprites[pos]) {
+      img.src = sprites[pos];
+      img.style.display = 'block';
+    } else {
+      img.style.display = 'none';
+      img.src = '';
+    }
+  });
+
+  const choiceOverlay = document.getElementById('pv-choices');
+  if (choices.length > 0 && project.blocks[targetIdx].type === 'choice') {
+    choiceOverlay.innerHTML = choices.map(c => `<div class="pv-choice-chip">${escapeHtml(c.text)}</div>`).join('');
+    choiceOverlay.classList.add('active');
+  } else {
+    choiceOverlay.classList.remove('active');
+  }
+
+  document.getElementById('pv-speaker').textContent = speaker;
+  document.getElementById('pv-audio-status').textContent = `BGM: ${bgmTitle}`;
+
+  if (playEffect) {
+    replayPreviewText();
+    if (seUrl) {
+      const se = new Audio(seUrl);
+      se.volume = project.mixer.seVolume;
+      se.play().catch(() => {});
+    }
+  } else {
+    clearInterval(previewTypingTimer);
+    document.getElementById('pv-text').textContent = text;
+  }
+}
+
+function replayPreviewText() {
+  clearInterval(previewTypingTimer);
+  const textEl = document.getElementById('pv-text');
+  const fullText = currentPreviewState.text || '';
+  textEl.textContent = '';
+  let i = 0;
+
+  previewTypingTimer = setInterval(() => {
+    if (i < fullText.length) {
+      textEl.textContent += fullText.charAt(i);
+      i++;
+    } else {
+      clearInterval(previewTypingTimer);
+    }
+  }, project.mixer.textSpeed);
+}
+
+function testPreviewBgm() {
+  if (!currentPreviewState.bgmUrl) {
+    alert('この位置で有効なBGM（音声URLまたはファイル）が設定されていません。');
+    return;
+  }
+  previewBgmAudio.src = currentPreviewState.bgmUrl;
+  previewBgmAudio.volume = project.mixer.bgmVolume;
+  previewBgmAudio.play().catch(() => {});
+}
+
+function testPreviewSe() {
+  const targetIdx = project.blocks.findIndex(b => b.id === selectedBlockId);
+  let seUrl = currentPreviewState.seUrl;
+  if (!seUrl) {
+    // 選択ブロックがSEでない場合は直近のSEを検索
+    for (let i = targetIdx; i >= 0; i--) {
+      if (project.blocks[i].type === 'audio' && project.blocks[i].audioType === 'se') {
+        const au = project.audios.find(a => a.id === project.blocks[i].audioId);
+        if (au && au.url) { seUrl = au.url; break; }
+      }
+    }
+  }
+  if (!seUrl) {
+    alert('試聴可能なSEブロックが見つかりません。');
+    return;
+  }
+  const se = new Audio(seUrl);
+  se.volume = project.mixer.seVolume;
+  se.play().catch(() => {});
+}
+
+function stopPreviewAudio() {
+  previewBgmAudio.pause();
+  previewBgmAudio.currentTime = 0;
+}
+
+// ==========================================
+// ファイル読み込み・サイドバー
+// ==========================================
 function handleFileUpload(event, callback) {
   const file = event.target.files[0];
   if (!file) return;
@@ -619,11 +1074,11 @@ function handleFileUpload(event, callback) {
     callback(e.target.result);
     saveProject();
     renderSidebar();
+    updateLivePreview(false);
   };
   reader.readAsDataURL(file);
 }
 
-// サイドバー切り替え
 function switchTab(tab, el) {
   currentTab = tab;
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -657,7 +1112,7 @@ function renderSidebar() {
           <input type="text" value="${escapeHtml(sp.name)}" placeholder="キャラクター名" onchange="updateSpriteName(${sIdx}, this.value)" style="font-weight:bold;">
           <button class="danger small" onclick="deleteSprite(${sIdx})">削除</button>
         </div>
-        <div style="font-size:12px; color:#9da5b4; margin-bottom:4px;">差分画像 (最低1つ〜最大10個 / URLまたはファイル選択)</div>
+        <div style="font-size:11px; color:#9da5b4; margin-bottom:4px;">差分画像 (1〜10個)</div>
         <div id="diffs-${sp.id}"></div>
         ${sp.diffs.length < 10 ? `<button class="small" style="margin-top:8px; width:100%;" onclick="addSpriteDiff(${sIdx})">+ 差分を追加 (${sp.diffs.length}/10)</button>` : ''}
       `;
@@ -669,7 +1124,7 @@ function renderSidebar() {
         row.className = 'diff-row';
         row.innerHTML = `
           <span class="diff-label">差分 ${dIdx + 1}</span>
-          <input type="text" value="${escapeHtml(url)}" placeholder="画像URLまたはファイル" onchange="updateSpriteDiff(${sIdx}, ${dIdx}, this.value)">
+          <input type="text" value="${escapeHtml(url)}" placeholder="URL/ファイル" onchange="updateSpriteDiff(${sIdx}, ${dIdx}, this.value)">
           <div class="file-btn-wrap">
             <button class="small">選択</button>
             <input type="file" accept="image/*" onchange="handleFileUpload(event, (res) => { project.sprites[${sIdx}].diffs[${dIdx}] = res; })">
@@ -700,10 +1155,10 @@ function renderSidebar() {
       card.innerHTML = `
         <div class="asset-header">
           <input type="text" value="${escapeHtml(bg.title)}" placeholder="背景タイトル" onchange="project.bgs[${idx}].title=this.value; saveProject(); renderBlocks();">
-          <button class="danger small" onclick="project.bgs.splice(${idx},1); saveProject(); renderSidebar(); renderBlocks();">削除</button>
+          <button class="danger small" onclick="project.bgs.splice(${idx},1); saveProject(); renderSidebar(); renderBlocks(); updateLivePreview(false);">削除</button>
         </div>
         <div class="diff-row">
-          <input type="text" value="${escapeHtml(bg.url)}" placeholder="画像URLまたはファイル" onchange="project.bgs[${idx}].url=this.value; saveProject();">
+          <input type="text" value="${escapeHtml(bg.url)}" placeholder="画像URLまたはファイル" onchange="project.bgs[${idx}].url=this.value; saveProject(); updateLivePreview(false);">
           <div class="file-btn-wrap">
             <button class="small">選択</button>
             <input type="file" accept="image/*" onchange="handleFileUpload(event, (res) => { project.bgs[${idx}].url = res; })">
@@ -736,7 +1191,7 @@ function renderSidebar() {
           <button class="danger small" onclick="project.audios.splice(${idx},1); saveProject(); renderSidebar(); renderBlocks();">削除</button>
         </div>
         <div class="diff-row">
-          <input type="text" value="${escapeHtml(au.url)}" placeholder="音声URLまたはファイル" onchange="project.audios[${idx}].url=this.value; saveProject();">
+          <input type="text" value="${escapeHtml(au.url)}" placeholder="音声URLまたはファイル" onchange="project.audios[${idx}].url=this.value; saveProject(); updateLivePreview(false);">
           <div class="file-btn-wrap">
             <button class="small">選択</button>
             <input type="file" accept="audio/*" onchange="handleFileUpload(event, (res) => { project.audios[${idx}].url = res; })">
@@ -756,26 +1211,7 @@ function renderSidebar() {
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
           <input type="checkbox" id="chk-ed-gallery" ${project.enableEdGallery ? 'checked' : ''} onchange="project.enableEdGallery=this.checked; saveProject();" style="width:auto;">
-          <label for="chk-ed-gallery" style="cursor:pointer;">ゲーム内でED図鑑機能を使用する</label>
-        </div>
-      </div>
-
-      <div class="mixer-box">
-        <div style="font-weight:bold; margin-bottom:10px; color:var(--text-bright);">編集画面 音量・速度ミキサー</div>
-        <div class="mixer-row">
-          <label>BGM音量</label>
-          <input type="range" min="0" max="1" step="0.05" value="${project.mixer.bgmVolume}" oninput="updateMixer('bgmVolume', this.value)">
-          <span class="mixer-val" id="ed-bgm-val">${Math.round(project.mixer.bgmVolume*100)}%</span>
-        </div>
-        <div class="mixer-row">
-          <label>SE音量</label>
-          <input type="range" min="0" max="1" step="0.05" value="${project.mixer.seVolume}" oninput="updateMixer('seVolume', this.value)">
-          <span class="mixer-val" id="ed-se-val">${Math.round(project.mixer.seVolume*100)}%</span>
-        </div>
-        <div class="mixer-row">
-          <label>文字送り速度</label>
-          <input type="range" min="10" max="100" step="5" value="${project.mixer.textSpeed}" oninput="updateMixer('textSpeed', this.value)">
-          <span class="mixer-val" id="ed-text-val">${project.mixer.textSpeed}ms</span>
+          <label for="chk-ed-gallery" style="cursor:pointer; font-size:12px;">ゲーム内でED図鑑機能を使用する</label>
         </div>
       </div>
 
@@ -792,6 +1228,7 @@ function updateSpriteName(sIdx, val) {
   project.sprites[sIdx].name = val;
   saveProject();
   renderBlocks();
+  updateLivePreview(false);
 }
 function addSpriteDiff(sIdx) {
   if (project.sprites[sIdx].diffs.length < 10) {
@@ -804,6 +1241,7 @@ function addSpriteDiff(sIdx) {
 function updateSpriteDiff(sIdx, dIdx, val) {
   project.sprites[sIdx].diffs[dIdx] = val;
   saveProject();
+  updateLivePreview(false);
 }
 function removeSpriteDiff(sIdx, dIdx) {
   if (project.sprites[sIdx].diffs.length > 1) {
@@ -811,6 +1249,7 @@ function removeSpriteDiff(sIdx, dIdx) {
     saveProject();
     renderSidebar();
     renderBlocks();
+    updateLivePreview(false);
   }
 }
 function deleteSprite(sIdx) {
@@ -818,34 +1257,45 @@ function deleteSprite(sIdx) {
   saveProject();
   renderSidebar();
   renderBlocks();
+  updateLivePreview(false);
+}
+
+function syncMixerUI() {
+  const bgmPct = Math.round(project.mixer.bgmVolume * 100) + '%';
+  const sePct = Math.round(project.mixer.seVolume * 100) + '%';
+  const txtMs = project.mixer.textSpeed + 'ms';
+
+  if (document.getElementById('ed-bgm-vol')) {
+    document.getElementById('ed-bgm-vol').value = project.mixer.bgmVolume;
+    document.getElementById('ed-bgm-val').textContent = bgmPct;
+    document.getElementById('ed-se-vol').value = project.mixer.seVolume;
+    document.getElementById('ed-se-val').textContent = sePct;
+    document.getElementById('ed-text-speed').value = project.mixer.textSpeed;
+    document.getElementById('ed-text-val').textContent = txtMs;
+  }
+
+  if (document.getElementById('g-bgm-vol')) {
+    document.getElementById('g-bgm-vol').value = project.mixer.bgmVolume;
+    document.getElementById('g-bgm-val').textContent = bgmPct;
+    document.getElementById('g-se-vol').value = project.mixer.seVolume;
+    document.getElementById('g-se-val').textContent = sePct;
+    document.getElementById('g-text-speed').value = project.mixer.textSpeed;
+    document.getElementById('g-text-val').textContent = txtMs;
+  }
 }
 
 function updateMixer(key, val) {
   const num = parseFloat(val);
   project.mixer[key] = num;
   if (bgmAudio) bgmAudio.volume = project.mixer.bgmVolume;
+  if (previewBgmAudio) previewBgmAudio.volume = project.mixer.bgmVolume;
   saveProject();
-
-  // 表示同期
-  const bgmPct = Math.round(project.mixer.bgmVolume * 100) + '%';
-  const sePct = Math.round(project.mixer.seVolume * 100) + '%';
-  const txtMs = project.mixer.textSpeed + 'ms';
-
-  if (document.getElementById('ed-bgm-val')) document.getElementById('ed-bgm-val').textContent = bgmPct;
-  if (document.getElementById('ed-se-val')) document.getElementById('ed-se-val').textContent = sePct;
-  if (document.getElementById('ed-text-val')) document.getElementById('ed-text-val').textContent = txtMs;
-
-  if (document.getElementById('g-bgm-val')) {
-    document.getElementById('g-bgm-val').textContent = bgmPct;
-    document.getElementById('g-bgm-vol').value = project.mixer.bgmVolume;
-    document.getElementById('g-se-val').textContent = sePct;
-    document.getElementById('g-se-vol').value = project.mixer.seVolume;
-    document.getElementById('g-text-val').textContent = txtMs;
-    document.getElementById('g-text-speed').value = project.mixer.textSpeed;
-  }
+  syncMixerUI();
 }
 
+// ==========================================
 // ブロック操作
+// ==========================================
 function addBlock(type) {
   const id = uid('blk');
   let newBlock = { id, type };
@@ -870,18 +1320,26 @@ function addBlock(type) {
   } else if (type === 'bg') {
     newBlock.bgId = project.bgs.length > 0 ? project.bgs[0].id : '';
   } else if (type === 'audio') {
-    newBlock.audioType = 'bgm'; // bgm, stop_bgm, se
+    newBlock.audioType = 'bgm';
     newBlock.audioId = project.audios.length > 0 ? project.audios[0].id : '';
   }
 
-  project.blocks.push(newBlock);
+  // 選択中のブロックの直後に挿入（未選択なら末尾）
+  const selIdx = project.blocks.findIndex(b => b.id === selectedBlockId);
+  if (selIdx !== -1) {
+    project.blocks.splice(selIdx + 1, 0, newBlock);
+  } else {
+    project.blocks.push(newBlock);
+  }
+
+  selectedBlockId = id;
   saveProject();
   renderBlocks();
-  const list = document.getElementById('block-list');
-  list.scrollTop = list.scrollHeight;
+  updateLivePreview(false);
 }
 
-function moveBlock(idx, dir) {
+function moveBlock(idx, dir, e) {
+  e.stopPropagation();
   const target = idx + dir;
   if (target < 0 || target >= project.blocks.length) return;
   const temp = project.blocks[idx];
@@ -889,15 +1347,23 @@ function moveBlock(idx, dir) {
   project.blocks[target] = temp;
   saveProject();
   renderBlocks();
+  updateLivePreview(false);
 }
 
-function deleteBlock(idx) {
+function deleteBlock(idx, e) {
+  e.stopPropagation();
+  const deletedId = project.blocks[idx].id;
   project.blocks.splice(idx, 1);
+  if (selectedBlockId === deletedId) {
+    selectedBlockId = project.blocks[Math.max(0, idx - 1)]?.id || '';
+  }
   saveProject();
   renderBlocks();
+  updateLivePreview(false);
 }
 
-function toggleLabelCollapse(idx) {
+function toggleLabelCollapse(idx, e) {
+  e.stopPropagation();
   project.blocks[idx].collapsed = !project.blocks[idx].collapsed;
   saveProject();
   renderBlocks();
@@ -915,11 +1381,12 @@ function renderBlocks() {
     if (isFolder) {
       isFolderCollapsed = !!blk.collapsed;
     } else if (isFolderCollapsed) {
-      return; // フォルダが折りたたまれている場合は非表示
+      return;
     }
 
     const div = document.createElement('div');
-    div.className = `block-item type-${blk.type}`;
+    div.className = `block-item type-${blk.type}` + (blk.id === selectedBlockId ? ' selected' : '');
+    div.onclick = () => selectBlockForPreview(blk.id, true);
 
     let badgeName = '';
     if (blk.type === 'label') badgeName = '基本ラベル (フォルダ)';
@@ -936,18 +1403,18 @@ function renderBlocks() {
       bodyHtml = `
         <div class="form-row">
           <label>ラベル名</label>
-          <input type="text" value="${escapeHtml(blk.name)}" onchange="project.blocks[${idx}].name=this.value; saveProject(); renderBlocks();">
+          <input type="text" value="${escapeHtml(blk.name)}" onclick="event.stopPropagation()" onchange="project.blocks[${idx}].name=this.value; saveProject(); renderBlocks();">
         </div>
       `;
     } else if (blk.type === 'ed') {
       bodyHtml = `
         <div class="form-row">
           <label>管理ラベル名</label>
-          <input type="text" value="${escapeHtml(blk.name)}" onchange="project.blocks[${idx}].name=this.value; saveProject(); renderBlocks();">
+          <input type="text" value="${escapeHtml(blk.name)}" onclick="event.stopPropagation()" onchange="project.blocks[${idx}].name=this.value; saveProject(); renderBlocks();">
         </div>
         <div class="form-row">
           <label>EDタイトル</label>
-          <input type="text" value="${escapeHtml(blk.edTitle)}" placeholder="図鑑に表示されるEDタイトル" onchange="project.blocks[${idx}].edTitle=this.value; saveProject();">
+          <input type="text" value="${escapeHtml(blk.edTitle)}" placeholder="図鑑に表示されるEDタイトル" onclick="event.stopPropagation()" onchange="project.blocks[${idx}].edTitle=this.value; saveProject(); updateLivePreview(false);">
         </div>
       `;
     } else if (blk.type === 'dialogue') {
@@ -956,35 +1423,34 @@ function renderBlocks() {
       bodyHtml = `
         <div class="form-row">
           <label>話者 (必須)</label>
-          <select onchange="project.blocks[${idx}].speakerId=this.value; saveProject(); renderBlocks();" style="${!hasValidSpeaker ? 'border-color:var(--danger);' : ''}">
+          <select onclick="event.stopPropagation()" onchange="project.blocks[${idx}].speakerId=this.value; saveProject(); renderBlocks(); updateLivePreview(false);" style="${!hasValidSpeaker ? 'border-color:var(--danger);' : ''}">
             <option value="">-- 話者を選択してください --</option>
             ${spOptions}
           </select>
         </div>
         <div class="form-row" style="align-items:flex-start;">
           <label style="padding-top:6px;">セリフ内容</label>
-          <textarea rows="2" placeholder="セリフを入力..." onchange="project.blocks[${idx}].text=this.value; saveProject();">${escapeHtml(blk.text)}</textarea>
+          <textarea rows="2" placeholder="セリフを入力..." onclick="event.stopPropagation()" oninput="project.blocks[${idx}].text=this.value; saveProject(); if(selectedBlockId==='${blk.id}') updateLivePreview(false);">${escapeHtml(blk.text)}</textarea>
         </div>
       `;
     } else if (blk.type === 'choice') {
-      const labelOpts = labels.map(l => `<option value="${l.id}">${l.type === 'ed' ? '[ED] ' + escapeHtml(l.edTitle) : escapeHtml(l.name)}</option>`).join('');
       const rowsHtml = blk.options.map((opt, oIdx) => {
-        const selectHtml = `<select onchange="project.blocks[${idx}].options[${oIdx}].targetBlockId=this.value; saveProject();">
+        const selectHtml = `<select onclick="event.stopPropagation()" onchange="project.blocks[${idx}].options[${oIdx}].targetBlockId=this.value; saveProject();">
           <option value="">-- 移動先ラベルを選択 --</option>
           ${labels.map(l => `<option value="${l.id}" ${opt.targetBlockId === l.id ? 'selected' : ''}>${l.type === 'ed' ? '[ED] ' + escapeHtml(l.edTitle) : escapeHtml(l.name)}</option>`).join('')}
         </select>`;
         return `
-          <div class="choice-option-row">
-            <input type="text" value="${escapeHtml(opt.text)}" placeholder="選択肢の文言" onchange="project.blocks[${idx}].options[${oIdx}].text=this.value; saveProject();">
-            <span style="font-size:12px; white-space:nowrap;">移動先:</span>
+          <div class="choice-option-row" onclick="event.stopPropagation()">
+            <input type="text" value="${escapeHtml(opt.text)}" placeholder="選択肢の文言" oninput="project.blocks[${idx}].options[${oIdx}].text=this.value; saveProject(); if(selectedBlockId==='${blk.id}') updateLivePreview(false);">
+            <span style="font-size:11px; white-space:nowrap;">移動先:</span>
             ${selectHtml}
-            ${blk.options.length > 1 ? `<button class="danger small" onclick="project.blocks[${idx}].options.splice(${oIdx},1); saveProject(); renderBlocks();">x</button>` : ''}
+            ${blk.options.length > 1 ? `<button class="danger small" onclick="project.blocks[${idx}].options.splice(${oIdx},1); saveProject(); renderBlocks(); updateLivePreview(false);">x</button>` : ''}
           </div>
         `;
       }).join('');
       bodyHtml = `
         ${rowsHtml}
-        <button class="small" onclick="project.blocks[${idx}].options.push({text:'新しい選択肢', targetBlockId:''}); saveProject(); renderBlocks();">+ 選択肢を追加</button>
+        <button class="small" onclick="event.stopPropagation(); project.blocks[${idx}].options.push({text:'新しい選択肢', targetBlockId:''}); saveProject(); renderBlocks(); updateLivePreview(false);">+ 選択肢を追加</button>
       `;
     } else if (blk.type === 'sprite') {
       const selectedSp = project.sprites.find(s => s.id === blk.spriteId) || project.sprites[0];
@@ -998,7 +1464,7 @@ function renderBlocks() {
       bodyHtml = `
         <div class="form-row">
           <label>操作</label>
-          <select onchange="project.blocks[${idx}].action=this.value; saveProject(); renderBlocks();">
+          <select onclick="event.stopPropagation()" onchange="project.blocks[${idx}].action=this.value; saveProject(); renderBlocks(); updateLivePreview(false);">
             <option value="show" ${blk.action === 'show' ? 'selected' : ''}>表示・変更</option>
             <option value="hide" ${blk.action === 'hide' ? 'selected' : ''}>指定位置を非表示</option>
             <option value="hide_all" ${blk.action === 'hide_all' ? 'selected' : ''}>全員非表示</option>
@@ -1007,14 +1473,14 @@ function renderBlocks() {
         ${blk.action === 'show' ? `
           <div class="form-row">
             <label>キャラクター</label>
-            <select onchange="project.blocks[${idx}].spriteId=this.value; project.blocks[${idx}].diffIndex=0; saveProject(); renderBlocks();">
+            <select onclick="event.stopPropagation()" onchange="project.blocks[${idx}].spriteId=this.value; project.blocks[${idx}].diffIndex=0; saveProject(); renderBlocks(); updateLivePreview(false);">
               ${spOpts}
             </select>
           </div>
           <div class="form-row">
             <label>差分 / 配置</label>
-            <select onchange="project.blocks[${idx}].diffIndex=parseInt(this.value); saveProject();">${diffOpts}</select>
-            <select onchange="project.blocks[${idx}].align=this.value; saveProject();">
+            <select onclick="event.stopPropagation()" onchange="project.blocks[${idx}].diffIndex=parseInt(this.value); saveProject(); updateLivePreview(false);">${diffOpts}</select>
+            <select onclick="event.stopPropagation()" onchange="project.blocks[${idx}].align=this.value; saveProject(); updateLivePreview(false);">
               <option value="left" ${blk.align === 'left' ? 'selected' : ''}>左揃え</option>
               <option value="center" ${blk.align === 'center' ? 'selected' : ''}>中央揃え</option>
               <option value="right" ${blk.align === 'right' ? 'selected' : ''}>右揃え</option>
@@ -1024,7 +1490,7 @@ function renderBlocks() {
         ${blk.action === 'hide' ? `
           <div class="form-row">
             <label>対象配置</label>
-            <select onchange="project.blocks[${idx}].align=this.value; saveProject();">
+            <select onclick="event.stopPropagation()" onchange="project.blocks[${idx}].align=this.value; saveProject(); updateLivePreview(false);">
               <option value="left" ${blk.align === 'left' ? 'selected' : ''}>左揃え</option>
               <option value="center" ${blk.align === 'center' ? 'selected' : ''}>中央揃え</option>
               <option value="right" ${blk.align === 'right' ? 'selected' : ''}>右揃え</option>
@@ -1037,7 +1503,7 @@ function renderBlocks() {
       bodyHtml = `
         <div class="form-row">
           <label>背景タイトル</label>
-          <select onchange="project.blocks[${idx}].bgId=this.value; saveProject();">
+          <select onclick="event.stopPropagation()" onchange="project.blocks[${idx}].bgId=this.value; saveProject(); updateLivePreview(false);">
             <option value="">-- 背景なし(黒画面) --</option>
             ${bgOpts}
           </select>
@@ -1048,7 +1514,7 @@ function renderBlocks() {
       bodyHtml = `
         <div class="form-row">
           <label>再生種別</label>
-          <select onchange="project.blocks[${idx}].audioType=this.value; saveProject(); renderBlocks();">
+          <select onclick="event.stopPropagation()" onchange="project.blocks[${idx}].audioType=this.value; saveProject(); renderBlocks(); updateLivePreview(false);">
             <option value="bgm" ${blk.audioType === 'bgm' ? 'selected' : ''}>BGM再生 (ループ)</option>
             <option value="stop_bgm" ${blk.audioType === 'stop_bgm' ? 'selected' : ''}>BGM停止</option>
             <option value="se" ${blk.audioType === 'se' ? 'selected' : ''}>SE再生 (効果音)</option>
@@ -1057,7 +1523,7 @@ function renderBlocks() {
         ${blk.audioType !== 'stop_bgm' ? `
           <div class="form-row">
             <label>サウンド選択</label>
-            <select onchange="project.blocks[${idx}].audioId=this.value; saveProject();">
+            <select onclick="event.stopPropagation()" onchange="project.blocks[${idx}].audioId=this.value; saveProject(); updateLivePreview(false);">
               ${auOpts}
             </select>
           </div>
@@ -1067,14 +1533,14 @@ function renderBlocks() {
 
     div.innerHTML = `
       <div class="block-header">
-        <div style="display:flex; align-items:center; gap:8px;">
-          ${isFolder ? `<button class="small" onclick="toggleLabelCollapse(${idx})">${blk.collapsed ? '展開' : '折畳'}</button>` : ''}
-          <span class="block-badge">${badgeName}</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          ${isFolder ? `<button class="small" onclick="toggleLabelCollapse(${idx}, event)">${blk.collapsed ? '展開' : '折畳'}</button>` : ''}
+          <span class="block-badge">#${idx + 1} ${badgeName}</span>
         </div>
         <div class="block-controls">
-          <button class="small" onclick="moveBlock(${idx}, -1)">上へ</button>
-          <button class="small" onclick="moveBlock(${idx}, 1)">下へ</button>
-          <button class="danger small" onclick="deleteBlock(${idx})">削除</button>
+          <button class="small" onclick="moveBlock(${idx}, -1, event)">上</button>
+          <button class="small" onclick="moveBlock(${idx}, 1, event)">下</button>
+          <button class="danger small" onclick="deleteBlock(${idx}, event)">削除</button>
         </div>
       </div>
       <div class="block-body">${bodyHtml}</div>
@@ -1084,7 +1550,7 @@ function renderBlocks() {
 }
 
 // ==========================================
-// ゲーム実行エンジン
+// フルスクリーン・テストプレイ＆本番ゲームエンジン
 // ==========================================
 let playIndex = 0;
 let isTyping = false;
@@ -1094,7 +1560,7 @@ let bgmAudio = new Audio();
 bgmAudio.loop = true;
 
 function startGame() {
-  // バリデーション（セリフの話者未登録チェック）
+  stopPreviewAudio();
   const invalidDialogue = project.blocks.find(b => b.type === 'dialogue' && !project.sprites.some(s => s.id === b.speakerId));
   if (invalidDialogue) {
     alert('話者が登録されていないセリフブロックがあります。すべてのセリフに話者を設定してください。');
@@ -1102,7 +1568,7 @@ function startGame() {
   }
 
   document.getElementById('game-overlay').classList.add('active');
-  updateMixer('bgmVolume', project.mixer.bgmVolume);
+  syncMixerUI();
   showTitleScreen();
 }
 
@@ -1153,13 +1619,11 @@ function processCurrentBlock() {
     playIndex++;
     processCurrentBlock();
   } else if (blk.type === 'ed') {
-    // ED到達記録
     unlockEnding(blk.id);
-    // ED配下にセリフ等がある場合は続行し、なければEDバナー表示
     const nextBlk = project.blocks[playIndex + 1];
     if (nextBlk && nextBlk.type !== 'label' && nextBlk.type !== 'ed') {
       playIndex++;
-      processCurrentBlock(blk); // EDコンテキスト引き継ぎ
+      processCurrentBlock();
     } else {
       showEdBanner(blk.edTitle);
     }
@@ -1192,9 +1656,7 @@ function processCurrentBlock() {
     } else if (blk.audioType === 'bgm') {
       const au = project.audios.find(a => a.id === blk.audioId);
       if (au && au.url) {
-        if (bgmAudio.src !== au.url) {
-          bgmAudio.src = au.url;
-        }
+        if (bgmAudio.src !== au.url) bgmAudio.src = au.url;
         bgmAudio.volume = project.mixer.bgmVolume;
         bgmAudio.play().catch(() => {});
       }
@@ -1265,7 +1727,6 @@ function onAdvanceText() {
     return;
   }
 
-  // 次のブロックが別のラベル/EDラベルに切り替わる場合は終了判定
   const currentOwnerEd = getOwnerEdBlock(playIndex);
   playIndex++;
   const nextBlk = project.blocks[playIndex];
@@ -1291,7 +1752,6 @@ function showEdBanner(title) {
   document.getElementById('ed-banner').classList.add('active');
 }
 
-// ED図鑑データ管理
 function getUnlockedEds() {
   try {
     return JSON.parse(localStorage.getItem(ED_SAVE_KEY)) || [];
@@ -1351,7 +1811,6 @@ function resetAllProject() {
   }
 }
 
-// JSON & HTML エクスポート機能
 function exportProjectJSON() {
   const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -1368,8 +1827,11 @@ function importProjectJSON(event) {
     try {
       project = JSON.parse(e.target.result);
       saveProject();
+      syncMixerUI();
       renderSidebar();
       renderBlocks();
+      selectedBlockId = project.blocks[0]?.id || '';
+      updateLivePreview(false);
       alert('プロジェクトを読み込みました。');
     } catch {
       alert('JSONファイルの形式が正しくありません。');
