@@ -1,0 +1,3104 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KOTOBA STUDIO - ノベルゲーム制作エンジン＆IDE</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter, Noto Sans JP, Shippori Mincho, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+            serif: ['"Shippori Mincho"', 'serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#0b0f19',
+              panel: '#111827',
+              card: '#1f2937',
+              border: '#2e3a4f',
+              accent: '#6366f1',
+              accentHover: '#4f46e5',
+              pink: '#ec4899',
+              emerald: '#10b981',
+              amber: '#f59e0b'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* カスタムスクロールバーとゲーム演出用アニメーション */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #0b0f19;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    /* カメラシェイクアニメーション */
+    @keyframes cameraShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-8px, 6px) rotate(-0.8deg); }
+      30% { transform: translate(8px, -6px) rotate(0.8deg); }
+      45% { transform: translate(-6px, -4px) rotate(-0.5deg); }
+      60% { transform: translate(6px, 5px) rotate(0.5deg); }
+      75% { transform: translate(-4px, 2px) rotate(-0.2deg); }
+    }
+    .anim-shake {
+      animation: cameraShake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    /* フラッシュ演出 */
+    @keyframes screenFlash {
+      0% { opacity: 0.95; }
+      100% { opacity: 0; }
+    }
+    .anim-flash {
+      animation: screenFlash 0.55s ease-out forwards;
+    }
+
+    /* トランジション効果 */
+    @keyframes wipeIn {
+      from { clip-path: inset(0 100% 0 0); }
+      to { clip-path: inset(0 0 0 0); }
+    }
+    .trans-wipe {
+      animation: wipeIn 0.65s ease-in-out forwards;
+    }
+
+    @keyframes blindIn {
+      0% { clip-path: polygon(0 0, 100% 0, 100% 0, 0 0, 0 33%, 100% 33%, 100% 33%, 0 33%, 0 66%, 100% 66%, 100% 66%, 0 66%); }
+      100% { clip-path: polygon(0 0, 100% 0, 100% 34%, 0 34%, 0 33%, 100% 33%, 100% 67%, 0 67%, 0 66%, 100% 66%, 100% 100%, 0 100%); }
+    }
+    .trans-blind {
+      animation: blindIn 0.7s ease-out forwards;
+    }
+
+    /* テキスト装飾クラス */
+    .text-outline {
+      text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0 2px 6px rgba(0,0,0,0.9);
+    }
+    .text-drop-shadow {
+      text-shadow: 2px 3px 6px rgba(0, 0, 0, 0.85);
+    }
+
+    /* クリック待ちカーソル点滅 */
+    @keyframes bounceCursor {
+      0%, 100% { transform: translateY(0); opacity: 1; }
+      50% { transform: translateY(4px); opacity: 0.5; }
+    }
+    .cursor-blink {
+      animation: bounceCursor 0.9s infinite ease-in-out;
+    }
+
+    /* メッセージウィンドウスキン */
+    .skin-glass {
+      background: linear-gradient(180deg, rgba(15, 23, 42, var(--win-opacity, 0.86)) 0%, rgba(9, 13, 24, var(--win-opacity, 0.94)) 100%);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+    .skin-cyber {
+      background: linear-gradient(135deg, rgba(17, 24, 39, var(--win-opacity, 0.9)) 0%, rgba(30, 27, 75, var(--win-opacity, 0.92)) 100%);
+      border: 1.5px solid rgba(99, 102, 241, 0.75);
+      box-shadow: 0 0 20px rgba(99, 102, 241, 0.3), inset 0 0 15px rgba(99, 102, 241, 0.15);
+    }
+    .skin-parchment {
+      background: linear-gradient(180deg, rgba(253, 248, 238, var(--win-opacity, 0.94)) 0%, rgba(243, 232, 210, var(--win-opacity, 0.96)) 100%);
+      border: 2px solid #b48a5a;
+      color: #291d12 !important;
+      box-shadow: 0 10px 25px rgba(41, 29, 18, 0.35);
+    }
+    .skin-parchment .msg-body-text {
+      color: #291d12 !important;
+    }
+
+    /* ルビ表示調整 */
+    ruby rt {
+      font-size: 0.55em;
+      color: #a5b4fc;
+      letter-spacing: 0.05em;
+    }
+    .skin-parchment ruby rt {
+      color: #9a3412;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none">
+
+  <!-- ==================== トップスタジオヘッダー ==================== -->
+  <header class="bg-studio-panel border-b border-studio-border px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-40">
+    <!-- ロゴ＆プロジェクト名 -->
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+        <i class="fa-solid fa-feather-pointed text-white text-base"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold tracking-wider text-sm sm:text-base bg-clip-text text-transparent bg-gradient-to-r from-indigo-300 via-white to-pink-300">KOTOBA STUDIO</span>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">v2.6 ENGINE</span>
+        </div>
+        <input id="projectTitleInput" type="text" value="星屑の放課後メモリィ" class="bg-transparent text-xs text-slate-400 hover:text-slate-200 focus:text-white focus:outline-none border-b border-transparent focus:border-indigo-500 transition w-44 sm:w-56" title="プロジェクトタイトルを編集">
+      </div>
+    </div>
+
+    <!-- ワークスペースモード切替 -->
+    <div class="flex items-center bg-studio-bg p-1 rounded-xl border border-studio-border">
+      <button onclick="switchWorkspaceMode('editor')" id="btnModeEditor" class="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-indigo-600 text-white shadow transition">
+        <i class="fa-solid fa-code"></i><span>制作スタジオ</span>
+      </button>
+      <button onclick="switchWorkspaceMode('player')" id="btnModePlayer" class="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 text-slate-400 hover:text-white transition">
+        <i class="fa-solid fa-play"></i><span>フルプレイ</span>
+      </button>
+      <button onclick="switchWorkspaceMode('extra')" id="btnModeExtra" class="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 text-slate-400 hover:text-white transition">
+        <i class="fa-solid fa-images"></i><span>エクストラ鑑賞</span>
+      </button>
+    </div>
+
+    <!-- 右側クイックアクション -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <!-- エラー検出インジケータ -->
+      <button onclick="showErrorInspector()" id="errorBadgeBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5 hover:bg-emerald-500/20 transition" title="構文・リンク切れチェック">
+        <i class="fa-solid fa-circle-check"></i>
+        <span id="errorCountText">エラー 0件</span>
+      </button>
+
+      <!-- 多言語切替 -->
+      <button onclick="toggleLanguage()" id="langToggleBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studio-card hover:bg-slate-700 text-slate-200 border border-studio-border flex items-center gap-1.5 transition" title="多言語ローカライズ切替">
+        <i class="fa-solid fa-globe text-indigo-400"></i>
+        <span id="currentLangLabel">JP</span>
+      </button>
+
+      <!-- CSVインポート / プロジェクト保存 -->
+      <div class="relative group">
+        <button onclick="toggleProjectMenu()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studio-card hover:bg-slate-700 text-slate-200 border border-studio-border flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-folder-open text-amber-400"></i>
+          <span class="hidden sm:inline">ファイル</span>
+        </button>
+        <div id="projectDropdown" class="hidden absolute right-0 mt-1.5 w-56 bg-studio-panel border border-studio-border rounded-xl shadow-2xl py-1.5 z-50 text-xs">
+          <button onclick="runFromBeginning(); toggleProjectMenu()" class="w-full px-3.5 py-2 text-left hover:bg-studio-card flex items-center gap-2 text-emerald-400">
+            <i class="fa-solid fa-rotate-right w-4"></i>最初からテスト再生
+          </button>
+          <button onclick="exportProjectJSON(); toggleProjectMenu()" class="w-full px-3.5 py-2 text-left hover:bg-studio-card flex items-center gap-2">
+            <i class="fa-solid fa-download w-4 text-indigo-400"></i>プロジェクトJSON書き出し
+          </button>
+          <label class="w-full px-3.5 py-2 text-left hover:bg-studio-card flex items-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-upload w-4 text-indigo-400"></i>プロジェクトJSON読込
+            <input type="file" accept=".json" onchange="importProjectJSON(event); toggleProjectMenu()" class="hidden">
+          </label>
+          <div class="border-t border-studio-border my-1"></div>
+          <button onclick="exportLocalizationCSV(); toggleProjectMenu()" class="w-full px-3.5 py-2 text-left hover:bg-studio-card flex items-center gap-2">
+            <i class="fa-solid fa-file-csv w-4 text-pink-400"></i>翻訳用CSVエクスポート
+          </button>
+          <label class="w-full px-3.5 py-2 text-left hover:bg-studio-card flex items-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-file-import w-4 text-pink-400"></i>CSVシナリオ一括インポート
+            <input type="file" accept=".csv" onchange="importScenarioCSV(event); toggleProjectMenu()" class="hidden">
+          </label>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== メインワークスペース ==================== -->
+  <main id="mainWorkspace" class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- 【左ペイン】素材マネージャー＆シーンアウトライン (エディタモード時のみ表示) -->
+    <aside id="leftSidebar" class="w-full lg:w-64 xl:w-72 bg-studio-panel border-b lg:border-b-0 lg:border-r border-studio-border flex flex-col max-h-72 lg:max-h-none">
+      <!-- サブタブ -->
+      <div class="flex border-b border-studio-border text-xs font-medium">
+        <button onclick="switchLeftTab('assets')" id="tabLeftAssets" class="flex-1 py-2.5 text-center border-b-2 border-indigo-500 text-indigo-300 bg-indigo-500/5">
+          <i class="fa-solid fa-layer-group mr-1"></i>素材管理
+        </button>
+        <button onclick="switchLeftTab('labels')" id="tabLeftLabels" class="flex-1 py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+          <i class="fa-solid fa-bookmark mr-1"></i>ラベル・章
+        </button>
+      </div>
+
+      <!-- 素材管理パネル -->
+      <div id="panelLeftAssets" class="flex-1 overflow-y-auto p-3 space-y-4">
+        <!-- 素材インポートボタン -->
+        <div class="flex items-center justify-between gap-2">
+          <label class="flex-1 py-1.5 px-2.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-xs font-medium text-center cursor-pointer transition">
+            <i class="fa-solid fa-plus mr-1"></i>画像/音声インポート
+            <input type="file" accept="image/*,audio/*" multiple onchange="handleAssetUpload(event)" class="hidden">
+          </label>
+          <button onclick="detectUnusedAssets()" class="py-1.5 px-2.5 rounded-lg bg-studio-card hover:bg-slate-700 border border-studio-border text-slate-300 text-xs" title="未使用素材を検出">
+            <i class="fa-solid fa-broom text-amber-400"></i>
+          </button>
+        </div>
+
+        <!-- 背景アセット -->
+        <div>
+          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 flex items-center justify-between">
+            <span><i class="fa-solid fa-image mr-1 text-sky-400"></i>背景 (BG)</span>
+            <span class="text-[10px] text-slate-500">クリックで挿入</span>
+          </h3>
+          <div id="assetListBg" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- 立ち絵キャラクター -->
+        <div>
+          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 flex items-center justify-between">
+            <span><i class="fa-solid fa-user-astronaut mr-1 text-pink-400"></i>立ち絵 (Chara)</span>
+            <span class="text-[10px] text-slate-500">クリックで挿入</span>
+          </h3>
+          <div id="assetListChara" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- イベントCG -->
+        <div>
+          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+            <i class="fa-solid fa-star mr-1 text-amber-400"></i>イベントCG (Still)
+          </h3>
+          <div id="assetListCg" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- サウンド (BGM / SE) -->
+        <div>
+          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+            <i class="fa-solid fa-music mr-1 text-emerald-400"></i>サウンド (BGM / SE)
+          </h3>
+          <div id="assetListAudio" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <!-- ラベル・章アウトラインパネル -->
+      <div id="panelLeftLabels" class="hidden flex-1 overflow-y-auto p-3 space-y-2">
+        <p class="text-[11px] text-slate-400 mb-2">シナリオ内のラベルをクリックすると、その地点から即座にテスト再生できます。</p>
+        <div id="labelOutlineList" class="space-y-1.5"></div>
+      </div>
+    </aside>
+
+    <!-- 【中央ペイン】ゲーム実行ステージ＆コントロール -->
+    <section id="centerStageWrapper" class="flex-1 bg-studio-bg flex flex-col items-center justify-between p-2 sm:p-4 overflow-y-auto relative">
+
+      <!-- 上部デバッグ・クイック操作バー -->
+      <div id="stageTopControls" class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 mb-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span id="stageChapterBadge" class="px-2.5 py-1 rounded-lg bg-studio-panel border border-studio-border text-indigo-300 font-medium">
+            <i class="fa-solid fa-book-open mr-1.5"></i>第1章 放課後のチャイム
+          </span>
+          <span id="stageLineBadge" class="px-2 py-1 rounded-lg bg-studio-panel border border-studio-border font-mono text-slate-400">
+            Line: 1
+          </span>
+        </div>
+
+        <!-- クイック演出テストボタン群 -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="toggleWindowMode()" id="btnToggleAdvNvl" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-studio-card border border-studio-border text-slate-200 transition" title="ADV / NVL ウィンドウ形式切替">
+            <i class="fa-solid fa-window-maximize mr-1 text-indigo-400"></i>ADV形式
+          </button>
+          <button onclick="cycleTimeOfDay()" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-studio-card border border-studio-border text-slate-200 transition" title="背景の時間帯を切り替え">
+            <i class="fa-solid fa-sun mr-1 text-amber-400"></i>時間帯切替
+          </button>
+          <button onclick="cycleParticleEffect()" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-studio-card border border-studio-border text-slate-200 transition" title="パーティクル演出切替">
+            <i class="fa-solid fa-sparkles mr-1 text-pink-400"></i>粒子演出
+          </button>
+          <button onclick="triggerCameraShake()" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-studio-card border border-studio-border text-slate-200 transition" title="画面シェイクテスト">
+            <i class="fa-solid fa-bolt mr-1 text-yellow-400"></i>揺れ
+          </button>
+        </div>
+      </div>
+
+      <!-- ★ ノベルゲーム本体キャンバス (16:9 レスポンシブステージ) ★ -->
+      <div id="novelViewport" onclick="handleStageClick(event)" class="relative w-full max-w-5xl aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-slate-700/80 cursor-pointer group">
+
+        <!-- レイヤー1: 背景 (BG) & トランジション -->
+        <div id="bgLayerOld" class="absolute inset-0 bg-cover bg-center transition-all duration-700"></div>
+        <div id="bgLayerCurrent" class="absolute inset-0 bg-cover bg-center transition-all duration-700"></div>
+        <!-- 時間帯オーバーレイ (昼・夕・夜) -->
+        <div id="timeOverlay" class="absolute inset-0 pointer-events-none transition-colors duration-700"></div>
+
+        <!-- レイヤー2: 立ち絵 (キャラクタースプライト) -->
+        <div id="characterLayer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+        <!-- レイヤー3: イベントCG (スチル) -->
+        <div id="cgLayer" class="absolute inset-0 bg-cover bg-center opacity-0 pointer-events-none transition-all duration-700 transform scale-100"></div>
+
+        <!-- レイヤー4: パーティクルキャンバス (雨・雪・桜吹雪・光の粒子) -->
+        <canvas id="particleCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+        <!-- レイヤー5: 色調・フラッシュエフェクト -->
+        <div id="toneFilterOverlay" class="absolute inset-0 pointer-events-none transition-all duration-500"></div>
+        <div id="flashOverlay" class="absolute inset-0 bg-white opacity-0 pointer-events-none"></div>
+
+        <!-- レイヤー6: ステータスバー HUD (ゲーム内変数表示) -->
+        <div id="inGameHud" class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-20">
+          <div class="flex items-center gap-2">
+            <div class="px-3 py-1 rounded-full bg-slate-950/75 backdrop-blur-md border border-white/15 text-xs flex items-center gap-2 text-slate-200 shadow">
+              <i class="fa-solid fa-heart text-pink-500"></i>
+              <span>凛の好感度: <strong id="hudAffection" class="text-pink-300 font-mono">10</strong></span>
+            </div>
+            <div class="hidden sm:flex px-3 py-1 rounded-full bg-slate-950/75 backdrop-blur-md border border-white/15 text-xs items-center gap-1.5 text-slate-200 shadow">
+              <i class="fa-solid fa-user text-indigo-400"></i>
+              <span id="hudPlayerName">ユウト</span>
+            </div>
+          </div>
+
+          <!-- タイトル画面ボタン＆インジケータ -->
+          <div class="flex items-center gap-2 pointer-events-auto">
+            <span id="autoStatusPill" class="hidden px-2.5 py-1 rounded-full bg-emerald-500/80 text-white text-[11px] font-bold animate-pulse">
+              <i class="fa-solid fa-forward mr-1"></i>AUTO
+            </span>
+            <span id="skipStatusPill" class="hidden px-2.5 py-1 rounded-full bg-amber-500/80 text-white text-[11px] font-bold animate-pulse">
+              <i class="fa-solid fa-angles-right mr-1"></i>SKIP
+            </span>
+            <button onclick="event.stopPropagation(); showTitleScreen()" class="px-2.5 py-1 rounded-full bg-slate-950/75 hover:bg-slate-800 backdrop-blur-md border border-white/15 text-[11px] text-slate-300 hover:text-white transition">
+              <i class="fa-solid fa-house mr-1"></i>タイトル
+            </button>
+          </div>
+        </div>
+
+        <!-- レイヤー7: メッセージウィンドウ (ADV / NVL 切り替え対応) -->
+        <div id="messageWindowContainer" class="absolute inset-x-3 bottom-3 sm:inset-x-6 sm:bottom-5 z-20 transition-all duration-300">
+          <!-- ネームプレート -->
+          <div id="namePlate" class="inline-flex items-center gap-2 px-4 py-1.5 mb-1.5 rounded-xl bg-indigo-600/90 border border-indigo-300/40 text-white font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md transition-colors">
+            <span id="speakerDot" class="w-2 h-2 rounded-full bg-white"></span>
+            <span id="speakerName">星野 凛</span>
+            <button id="replayVoiceBtn" onclick="event.stopPropagation(); replayCurrentVoice()" class="hidden ml-1 text-white/80 hover:text-white text-xs" title="ボイスをもう一度聞く">
+              <i class="fa-solid fa-volume-high"></i>
+            </button>
+          </div>
+
+          <!-- テキストボックス本体 -->
+          <div id="messageBox" class="skin-glass rounded-2xl p-4 sm:p-5 min-h-[105px] sm:min-h-[125px] flex flex-col justify-between relative transition-all">
+            <div id="messageText" class="msg-body-text text-sm sm:text-base md:text-lg leading-relaxed tracking-wide text-slate-100 font-normal break-words">
+              放課後の教室に、オレンジ色の夕日が差し込んでいる。
+            </div>
+
+            <!-- 改行・改ページ待ちアイコン -->
+            <div class="flex items-center justify-end mt-1 h-4">
+              <span id="waitIndicator" class="hidden text-indigo-400 text-xs sm:text-sm cursor-blink">
+                <i class="fa-solid fa-caret-down"></i>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- レイヤー8: 選択肢オーバーレイ (タイムリミット対応) -->
+        <div id="choiceOverlay" onclick="event.stopPropagation()" class="hidden absolute inset-0 bg-slate-950/60 backdrop-blur-sm z-30 flex flex-col items-center justify-center p-4">
+          <div id="choiceTimerWrapper" class="hidden w-full max-w-md mb-4">
+            <div class="flex justify-between text-xs text-amber-300 font-bold mb-1">
+              <span><i class="fa-solid fa-hourglass-half mr-1"></i>選択制限時間</span>
+              <span id="choiceTimerText">10.0s</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="choiceTimerBar" class="h-full bg-gradient-to-r from-amber-400 to-rose-500 transition-all duration-100" style="width: 100%"></div>
+            </div>
+          </div>
+          <div id="choiceButtonsList" class="w-full max-w-lg space-y-3"></div>
+        </div>
+
+        <!-- レイヤー9: 独自UI / ミニゲームオーバーレイ (名前入力・マップ移動・ステータス画面) -->
+        <div id="customUiOverlay" onclick="event.stopPropagation()" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-md z-30 flex items-center justify-center p-4">
+          <div id="customUiContent" class="w-full max-w-xl bg-studio-panel border border-studio-border rounded-2xl p-5 shadow-2xl"></div>
+        </div>
+
+        <!-- レイヤー10: ゲーム内タイトル画面オーバーレイ -->
+        <div id="titleScreenOverlay" onclick="event.stopPropagation()" class="hidden absolute inset-0 z-40 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-slate-950/60 via-indigo-950/70 to-slate-950/90 backdrop-blur-sm">
+          <div class="mb-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs tracking-widest uppercase">
+            Visual Novel Experience
+          </div>
+          <h1 id="titleScreenHeading" class="text-2xl sm:text-4xl md:text-5xl font-serif font-bold text-white drop-shadow-lg mb-3 tracking-wider">
+            星屑の放課後メモリィ
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300 max-w-md mb-8">
+            KOTOBA STUDIO エンジンで構築されたインタラクティブ・ノベルデモ
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button onclick="startNewGameFromTitle()" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 text-white font-bold text-sm shadow-lg shadow-indigo-500/30 transition transform hover:-translate-y-0.5">
+              <i class="fa-solid fa-play mr-2"></i>はじめから
+            </button>
+            <button onclick="openSystemModal('load')" class="px-5 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-white font-medium text-sm transition">
+              <i class="fa-solid fa-folder-open mr-2 text-indigo-400"></i>つづきから
+            </button>
+            <button onclick="switchWorkspaceMode('extra')" class="px-5 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-white font-medium text-sm transition">
+              <i class="fa-solid fa-images mr-2 text-pink-400"></i>エクストラ鑑賞
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下部システムコマンドバー (セーブ/ロード/ログ/オート/スキップ/コンフィグ) -->
+      <div class="w-full max-w-5xl mt-3 bg-studio-panel border border-studio-border rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="openSystemModal('save')" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-slate-700 text-slate-200 transition flex items-center gap-1">
+            <i class="fa-solid fa-floppy-disk text-indigo-400"></i><span>セーブ</span>
+          </button>
+          <button onclick="openSystemModal('load')" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-slate-700 text-slate-200 transition flex items-center gap-1">
+            <i class="fa-solid fa-folder-open text-sky-400"></i><span>ロード</span>
+          </button>
+          <button onclick="quickSave()" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-slate-700 text-slate-200 transition" title="クイックセーブ">
+            Q.Save
+          </button>
+          <button onclick="quickLoad()" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-slate-700 text-slate-200 transition" title="クイックロード">
+            Q.Load
+          </button>
+          <button onclick="openSystemModal('backlog')" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-slate-700 text-slate-200 transition flex items-center gap-1">
+            <i class="fa-solid fa-clock-rotate-left text-amber-400"></i><span>バックログ</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="toggleAutoMode()" id="btnAutoMode" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-slate-700 text-slate-200 transition flex items-center gap-1">
+            <i class="fa-solid fa-play-circle text-emerald-400"></i><span>オート</span>
+          </button>
+          <button onclick="toggleSkipMode()" id="btnSkipMode" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-slate-700 text-slate-200 transition flex items-center gap-1">
+            <i class="fa-solid fa-forward-fast text-amber-400"></i><span>スキップ</span>
+          </button>
+          <button onclick="openSystemModal('status')" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-slate-700 text-slate-200 transition flex items-center gap-1">
+            <i class="fa-solid fa-address-card text-pink-400"></i><span>ステータス</span>
+          </button>
+          <button onclick="openSystemModal('config')" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-slate-700 text-slate-200 transition flex items-center gap-1">
+            <i class="fa-solid fa-sliders text-purple-400"></i><span>コンフィグ</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 【右ペイン】シナリオエディタ＆ビジュアルノード＆デバッガ (エディタモード時のみ表示) -->
+    <aside id="rightSidebar" class="w-full lg:w-96 xl:w-[440px] bg-studio-panel border-t lg:border-t-0 lg:border-l border-studio-border flex flex-col max-h-[520px] lg:max-h-none">
+      <!-- 右ペインタブ -->
+      <div class="flex border-b border-studio-border text-xs font-medium">
+        <button onclick="switchRightTab('script')" id="tabRightScript" class="flex-1 py-2.5 text-center border-b-2 border-indigo-500 text-indigo-300 bg-indigo-500/5">
+          <i class="fa-solid fa-terminal mr-1"></i>スクリプト
+        </button>
+        <button onclick="switchRightTab('nodes')" id="tabRightNodes" class="flex-1 py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+          <i class="fa-solid fa-diagram-project mr-1"></i>GUIノード
+        </button>
+        <button onclick="switchRightTab('debug')" id="tabRightDebug" class="flex-1 py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+          <i class="fa-solid fa-bug mr-1"></i>変数監視
+        </button>
+      </div>
+
+      <!-- 1. スクリプトエディタパネル -->
+      <div id="panelRightScript" class="flex-1 flex flex-col overflow-hidden">
+        <!-- タグ挿入ツールバー -->
+        <div class="p-2 bg-studio-bg border-b border-studio-border flex flex-wrap gap-1 text-[11px]">
+          <button onclick="insertSnippet('#星野 凛 [voice=rin_happy]\n「新しいセリフをここに入力！」[p]\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-pink-300" title="セリフ挿入">+セリフ</button>
+          <button onclick="insertSnippet('@bg id=&quot;rooftop&quot; time=&quot;evening&quot; trans=&quot;crossfade&quot;\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-sky-300" title="背景変更">+背景</button>
+          <button onclick="insertSnippet('@chara id=&quot;rin&quot; name=&quot;星野 凛&quot; expr=&quot;smile&quot; pos=&quot;center&quot;\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-indigo-300" title="立ち絵変更">+立ち絵</button>
+          <button onclick="insertSnippet('@choice text=&quot;選択肢A&quot; jump=&quot;*label_a&quot;\n@choice text=&quot;選択肢B&quot; jump=&quot;*label_b&quot;\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-amber-300" title="選択肢挿入">+選択肢</button>
+          <button onclick="insertSnippet('[ruby text=&quot;ふりがな&quot;]漢字[/ruby]')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-emerald-300" title="ルビ挿入">+ルビ</button>
+          <button onclick="runFromCursorLine()" class="ml-auto px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1" title="カーソル行から途中再生">
+            <i class="fa-solid fa-play"></i>行から再生
+          </button>
+        </div>
+
+        <!-- テキストエリア -->
+        <div class="flex-1 relative flex overflow-hidden font-mono text-xs">
+          <div id="lineNumbers" class="w-9 py-3 bg-slate-950 text-slate-600 text-right pr-2 select-none overflow-hidden leading-5">1</div>
+          <textarea id="scenarioEditor" spellcheck="false" oninput="onScriptEdited()" onscroll="syncLineNumbersScroll()" class="flex-1 bg-slate-950/80 text-slate-100 p-3 leading-5 resize-none focus:outline-none overflow-auto whitespace-pre"></textarea>
+        </div>
+      </div>
+
+      <!-- 2. GUI・ビジュアルノードエディタパネル -->
+      <div id="panelRightNodes" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="p-2.5 bg-studio-bg border-b border-studio-border flex items-center justify-between text-xs">
+          <span class="text-slate-400">フローブロック構成 (スクリプト自動同期)</span>
+          <button onclick="addVisualNodeBlock()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium">
+            <i class="fa-solid fa-plus mr-1"></i>ブロック追加
+          </button>
+        </div>
+        <div id="visualNodeCanvas" class="flex-1 overflow-y-auto p-3 space-y-2 bg-slate-950/60"></div>
+      </div>
+
+      <!-- 3. リアルタイム変数・フラグ監視デバッガ -->
+      <div id="panelRightDebug" class="hidden flex-1 overflow-y-auto p-3 space-y-4 text-xs">
+        <div class="p-3 rounded-xl bg-studio-bg border border-studio-border">
+          <h4 class="font-bold text-indigo-300 mb-2 flex items-center justify-between">
+            <span><i class="fa-solid fa-database mr-1.5"></i>数値・文字列変数 (リアルタイム書換)</span>
+            <button onclick="addCustomVariablePrompt()" class="text-[11px] px-2 py-0.5 rounded bg-indigo-600/30 text-indigo-300 hover:bg-indigo-600/50">+新規変数</button>
+          </h4>
+          <div id="debugVariablesList" class="space-y-2"></div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-studio-bg border border-studio-border">
+          <h4 class="font-bold text-pink-300 mb-2">
+            <i class="fa-solid fa-flag mr-1.5"></i>真偽値フラグ (Flags)
+          </h4>
+          <div id="debugFlagsList" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 【エクストラモード画面】CGギャラリー・サウンドテスト・エンディング鑑賞 -->
+    <section id="extraGalleryView" class="hidden flex-1 bg-studio-bg overflow-y-auto p-4 sm:p-8">
+      <div class="max-w-5xl mx-auto space-y-8">
+        <div class="flex items-center justify-between border-b border-studio-border pb-4">
+          <div>
+            <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-crown text-amber-400"></i>エクストラ・アーカイブ
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">解放済みのイベントCG、BGMサウンドテスト、到達エンディング＆シーン回想</p>
+          </div>
+          <button onclick="unlockAllExtrasForPreview()" class="px-3 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/40 border border-indigo-500/40 text-indigo-300 text-xs">
+            <i class="fa-solid fa-unlock-keyhole mr-1"></i>全要素をデバッグ解放
+          </button>
+        </div>
+
+        <!-- イベントCGギャラリー -->
+        <div>
+          <h3 class="text-base font-bold text-slate-200 mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-image text-pink-400"></i>イベントCGギャラリー
+          </h3>
+          <div id="extraCgGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- BGMサウンドテスト -->
+        <div>
+          <h3 class="text-base font-bold text-slate-200 mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-headphones text-emerald-400"></i>サウンドテスト (BGMプレイヤー)
+          </h3>
+          <div id="extraBgmList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- エンディング＆シーン回想リスト -->
+        <div>
+          <h3 class="text-base font-bold text-slate-200 mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-film text-amber-400"></i>到達済みエンディング・シーン回想
+          </h3>
+          <div id="extraEndingList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== システム汎用モーダル (セーブ/ロード/バックログ/コンフィグ/エラー) ==================== -->
+  <div id="systemModalBackdrop" onclick="closeSystemModal()" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-studio-panel border border-studio-border rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-studio-border flex items-center justify-between">
+        <h3 id="systemModalTitle" class="font-bold text-base text-white flex items-center gap-2"></h3>
+        <button onclick="closeSystemModal()" class="w-8 h-8 rounded-lg bg-studio-card hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="systemModalBody" class="p-5 overflow-y-auto flex-1 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- ==================== トースト通知コンテナ ==================== -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- ==================== JavaScript エンジン＆スタジオ統合ロジック ==================== -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. 内蔵ビジュアル＆オーディオアセット生成モジュール
+     * 外部ファイルなしでも美麗な背景・立ち絵・スチル・BGM・SE・ボイスが即座に動作する
+     * =========================================================================
+     */
+    function svgToDataUri(svgString) {
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgString.trim());
+    }
+
+    // 美麗なSVG背景アセット生成
+    const BUILTIN_BACKGROUNDS = {
+      classroom: {
+        id: 'classroom',
+        name: '学園の教室',
+        url: svgToDataUri(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#bae6fd"/>
+              </linearGradient>
+              <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f8fafc"/>
+                <stop offset="100%" stop-color="#cbd5e1"/>
+              </linearGradient>
+              <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#92400e"/>
+                <stop offset="100%" stop-color="#451a03"/>
+              </linearGradient>
+            </defs>
+            <rect width="1280" height="520" fill="url(#wall)"/>
+            <rect y="520" width="1280" height="200" fill="url(#floor)"/>
+            <!-- 窓枠と外の青空 -->
+            <rect x="80" y="90" width="460" height="310" rx="8" fill="url(#sky)" stroke="#64748b" stroke-width="10"/>
+            <line x1="233" y1="90" x2="233" y2="400" stroke="#64748b" stroke-width="8"/>
+            <line x1="386" y1="90" x2="386" y2="400" stroke="#64748b" stroke-width="8"/>
+            <line x1="80" y1="245" x2="540" y2="245" stroke="#64748b" stroke-width="8"/>
+            <!-- 雲 -->
+            <circle cx="170" cy="170" r="35" fill="#fff" opacity="0.85"/>
+            <circle cx="205" cy="165" r="42" fill="#fff" opacity="0.85"/>
+            <circle cx="240" cy="175" r="30" fill="#fff" opacity="0.85"/>
+            <!-- 黒板 -->
+            <rect x="640" y="110" width="540" height="270" rx="6" fill="#064e3b" stroke="#78350f" stroke-width="14"/>
+            <text x="910" y="180" fill="#a7f3d0" font-family="sans-serif" font-size="24" text-anchor="middle" opacity="0.8">日直: 星野 凛</text>
+            <path d="M 700 240 Q 850 210 1080 250" stroke="#ffffff" stroke-width="2" fill="none" opacity="0.35"/>
+            <!-- 机 -->
+            <rect x="180" y="480" width="240" height="18" rx="4" fill="#d97706"/>
+            <rect x="200" y="498" width="14" height="140" fill="#475569"/>
+            <rect x="385" y="498" width="14" height="140" fill="#475569"/>
+            <rect x="560" y="495" width="260" height="18" rx="4" fill="#b45309"/>
+            <rect x="585" y="513" width="14" height="140" fill="#334155"/>
+            <rect x="785" y="513" width="14" height="140" fill="#334155"/>
+          </svg>
+        `)
+      },
+      rooftop: {
+        id: 'rooftop',
+        name: '放課後の屋上',
+        url: svgToDataUri(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+            <defs>
+              <linearGradient id="skyRoof" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1d4ed8"/>
+                <stop offset="60%" stop-color="#60a5fa"/>
+                <stop offset="100%" stop-color="#dbeafe"/>
+              </linearGradient>
+            </defs>
+            <rect width="1280" height="540" fill="url(#skyRoof)"/>
+            <!-- 遠くの街並み -->
+            <rect x="60" y="390" width="90" height="150" fill="#64748b" opacity="0.5"/>
+            <rect x="180" y="340" width="110" height="200" fill="#475569" opacity="0.5"/>
+            <rect x="340" y="410" width="140" height="130" fill="#64748b" opacity="0.45"/>
+            <rect x="850" y="360" width="120" height="180" fill="#475569" opacity="0.5"/>
+            <rect x="1020" y="395" width="160" height="145" fill="#64748b" opacity="0.45"/>
+            <!-- 屋上の床 -->
+            <rect y="540" width="1280" height="180" fill="#94a3b8"/>
+            <line x1="0" y1="540" x2="1280" y2="540" stroke="#475569" stroke-width="6"/>
+            <!-- フェンス網 -->
+            <g stroke="#e2e8f0" stroke-width="3" opacity="0.75">
+              <line x1="0" y1="330" x2="1280" y2="330" stroke-width="6"/>
+              <line x1="0" y1="435" x2="1280" y2="435" stroke-width="4"/>
+              <line x1="160" y1="330" x2="160" y2="540" stroke-width="6"/>
+              <line x1="480" y1="330" x2="480" y2="540" stroke-width="6"/>
+              <line x1="800" y1="330" x2="800" y2="540" stroke-width="6"/>
+              <line x1="1120" y1="330" x2="1120" y2="540" stroke-width="6"/>
+            </g>
+          </svg>
+        `)
+      },
+      observatory: {
+        id: 'observatory',
+        name: '星空の展望台',
+        url: svgToDataUri(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+            <defs>
+              <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#020617"/>
+                <stop offset="55%" stop-color="#1e1b4b"/>
+                <stop offset="100%" stop-color="#312e81"/>
+              </linearGradient>
+              <radialGradient id="nebula" cx="50%" cy="35%" r="50%">
+                <stop offset="0%" stop-color="#818cf8" stop-opacity="0.35"/>
+                <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="1280" height="720" fill="url(#nightSky)"/>
+            <rect width="1280" height="720" fill="url(#nebula)"/>
+            <!-- 星々 -->
+            <g fill="#ffffff">
+              <circle cx="150" cy="110" r="2.5"/><circle cx="320" cy="80" r="1.8"/><circle cx="490" cy="150" r="3"/>
+              <circle cx="640" cy="95" r="2"/><circle cx="820" cy="130" r="2.8"/><circle cx="1050" cy="85" r="2.2"/>
+              <circle cx="1160" cy="190" r="1.8"/><circle cx="240" cy="240" r="2"/><circle cx="940" cy="230" r="2.5"/>
+            </g>
+            <!-- 流れ星 -->
+            <line x1="920" y1="90" x2="760" y2="185" stroke="#e0e7ff" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- 展望デッキ -->
+            <path d="M 0 580 Q 640 500 1280 580 L 1280 720 L 0 720 Z" fill="#0f172a"/>
+            <path d="M 0 550 Q 640 470 1280 550" stroke="#6366f1" stroke-width="4" fill="none"/>
+          </svg>
+        `)
+      }
+    };
+
+    // 立ち絵キャラクターSVG生成関数（キャラIDと表情に応じた差分を生成）
+    function generateCharacterSvg(charId, expr = 'normal') {
+      const isRin = charId === 'rin';
+      const hairColor = isRin ? '#f472b6' : '#38bdf8';
+      const hairShadow = isRin ? '#db2777' : '#0284c7';
+      const eyeColor = isRin ? '#4f46e5' : '#059669';
+      const uniformColor = isRin ? '#1e293b' : '#0f172a';
+      const ribbonColor = isRin ? '#ec4899' : '#3b82f6';
+
+      // 表情別パーツ
+      let mouthPath = 'M 188 215 Q 200 222 212 215'; // normal
+      let browLeft = 'M 164 166 Q 176 162 186 166';
+      let browRight = 'M 214 166 Q 224 162 236 166';
+      let blushOpacity = '0.2';
+
+      if (expr === 'smile') {
+        mouthPath = 'M 185 212 Q 200 232 215 212 Z';
+        blushOpacity = '0.45';
+      } else if (expr === 'surprise') {
+        mouthPath = 'M 194 214 A 6 8 0 1 0 206 214 A 6 8 0 1 0 194 214';
+        browLeft = 'M 164 158 Q 176 152 186 158';
+        browRight = 'M 214 158 Q 224 152 236 158';
+      } else if (expr === 'blush') {
+        mouthPath = 'M 190 218 Q 200 224 210 218';
+        blushOpacity = '0.85';
+      } else if (expr === 'sad') {
+        mouthPath = 'M 188 223 Q 200 215 212 223';
+        browLeft = 'M 164 162 Q 176 168 186 170';
+        browRight = 'M 214 170 Q 224 168 236 162';
+      }
+
+      return svgToDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 620">
+          <!-- 後ろ髪 -->
+          ${isRin
+            ? `<path d="M 115 170 Q 95 360 120 470 L 280 470 Q 305 360 285 170 Z" fill="${hairShadow}"/>`
+            : `<path d="M 125 140 Q 115 240 135 280 L 265 280 Q 285 240 275 140 Z" fill="${hairShadow}"/>`
+          }
+          <!-- 首と体（制服） -->
+          <rect x="184" y="235" width="32" height="45" fill="#fed7aa"/>
+          <path d="M 115 280 Q 200 265 285 280 L 310 620 L 90 620 Z" fill="${uniformColor}"/>
+          <!-- 白襟＆リボン -->
+          <polygon points="165,275 200,335 235,275 200,285" fill="#f8fafc"/>
+          <polygon points="184,300 200,312 216,300 212,355 200,342 188,355" fill="${ribbonColor}"/>
+          <!-- 顔輪郭 -->
+          <path d="M 142 155 Q 142 242 200 248 Q 258 242 258 155 Q 258 95 200 95 Q 142 95 142 155 Z" fill="#ffedd5"/>
+          <!-- チーク -->
+          <ellipse cx="166" cy="202" rx="13" ry="7" fill="#fb7185" opacity="${blushOpacity}"/>
+          <ellipse cx="234" cy="202" rx="13" ry="7" fill="#fb7185" opacity="${blushOpacity}"/>
+          <!-- 眉 -->
+          <path d="${browLeft}" stroke="#475569" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="${browRight}" stroke="#475569" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <!-- 目 -->
+          <ellipse cx="174" cy="184" rx="11" ry="13" fill="#ffffff"/>
+          <circle cx="174" cy="185" r="8" fill="${eyeColor}"/>
+          <circle cx="171" cy="181" r="3" fill="#ffffff"/>
+          <ellipse cx="226" cy="184" rx="11" ry="13" fill="#ffffff"/>
+          <circle cx="226" cy="185" r="8" fill="${eyeColor}"/>
+          <circle cx="223" cy="181" r="3" fill="#ffffff"/>
+          <!-- 口 -->
+          <path d="${mouthPath}" stroke="#be123c" stroke-width="3" fill="${expr === 'smile' ? '#fda4af' : 'none'}" stroke-linecap="round"/>
+          <!-- 前髪 -->
+          <path d="M 135 160 Q 140 82 200 82 Q 260 82 265 160 Q 245 125 225 152 Q 205 118 195 155 Q 175 120 155 152 Z" fill="${hairColor}"/>
+        </svg>
+      `);
+    }
+
+    const BUILTIN_CHARACTERS = {
+      rin: {
+        id: 'rin',
+        name: '星野 凛',
+        color: '#ec4899',
+        expressions: {
+          normal: generateCharacterSvg('rin', 'normal'),
+          smile: generateCharacterSvg('rin', 'smile'),
+          surprise: generateCharacterSvg('rin', 'surprise'),
+          blush: generateCharacterSvg('rin', 'blush'),
+          sad: generateCharacterSvg('rin', 'sad')
+        }
+      },
+      ren: {
+        id: 'ren',
+        name: '蒼井 蓮',
+        color: '#0ea5e9',
+        expressions: {
+          normal: generateCharacterSvg('ren', 'normal'),
+          smile: generateCharacterSvg('ren', 'smile'),
+          surprise: generateCharacterSvg('ren', 'surprise'),
+          blush: generateCharacterSvg('ren', 'blush'),
+          sad: generateCharacterSvg('ren', 'sad')
+        }
+      }
+    };
+
+    // イベントCG（スチル）内蔵アセット
+    const BUILTIN_CGS = {
+      cg_starry: {
+        id: 'cg_starry',
+        title: '約束の流星群',
+        url: svgToDataUri(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+            <defs>
+              <linearGradient id="cgGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#090d16"/>
+                <stop offset="50%" stop-color="#1e1b4b"/>
+                <stop offset="100%" stop-color="#4c1d95"/>
+              </linearGradient>
+            </defs>
+            <rect width="1280" height="720" fill="url(#cgGrad)"/>
+            <circle cx="960" cy="180" r="95" fill="#fef08a" opacity="0.18"/>
+            <circle cx="960" cy="180" r="55" fill="#fef9c3" opacity="0.85"/>
+            <line x1="860" y1="80" x2="540" y2="290" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+            <line x1="1080" y1="140" x2="820" y2="310" stroke="#c7d2fe" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="640" cy="430" r="140" fill="#f472b6" opacity="0.25"/>
+            <text x="640" y="650" fill="#e0e7ff" font-family="serif" font-size="32" text-anchor="middle" letter-spacing="6">EVENT CG : 約束の流星群</text>
+          </svg>
+        `)
+      },
+      cg_sunset: {
+        id: 'cg_sunset',
+        title: '茜色の屋上にて',
+        url: svgToDataUri(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+            <defs>
+              <linearGradient id="sunGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#7c2d12"/>
+                <stop offset="50%" stop-color="#ea580c"/>
+                <stop offset="100%" stop-color="#fde047"/>
+              </linearGradient>
+            </defs>
+            <rect width="1280" height="720" fill="url(#sunGrad)"/>
+            <circle cx="640" cy="440" r="130" fill="#fef08a" opacity="0.9"/>
+            <rect y="520" width="1280" height="200" fill="#1e1b4b" opacity="0.85"/>
+            <text x="640" y="650" fill="#fed7aa" font-family="serif" font-size="32" text-anchor="middle" letter-spacing="6">EVENT CG : 茜色の屋上にて</text>
+          </svg>
+        `)
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 2. Web Audio API 内蔵サウンドエンジン (BGMループ・クロスフェード・SE・ボイスダッキング)
+     * =========================================================================
+     */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.currentBgmId = null;
+        this.bgmTimer = null;
+        this.bgmGain = null;
+        this.customAudioBuffers = {}; // アップロードされた音声ファイル用
+        this.activeCustomBgm = null;
+        this.isDucking = false;
+        this.volumes = {
+          bgm: 0.5,
+          se: 0.7,
+          voice: 0.85,
+          system: 0.6
+        };
+      }
+
+      initContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      getEffectiveBgmVolume() {
+        return this.isDucking ? this.volumes.bgm * 0.32 : this.volumes.bgm;
+      }
+
+      updateBgmGain() {
+        if (this.bgmGain && this.ctx) {
+          this.bgmGain.gain.setTargetAtTime(this.getEffectiveBgmVolume() * 0.25, this.ctx.currentTime, 0.15);
+        }
+        if (this.activeCustomBgm) {
+          this.activeCustomBgm.volume = this.getEffectiveBgmVolume();
+        }
+      }
+
+      // BGM再生（内蔵プロシージャル旋律ループ or アップロード音声）
+      playBgm(bgmId) {
+        if (!bgmId || bgmId === 'none') {
+          this.stopBgm();
+          return;
+        }
+        if (this.currentBgmId === bgmId) return;
+        this.stopBgm();
+        this.initContext();
+        this.currentBgmId = bgmId;
+
+        // アップロード音源がある場合
+        if (this.customAudioBuffers[bgmId]) {
+          const audio = new Audio(this.customAudioBuffers[bgmId]);
+          audio.loop = true;
+          audio.volume = this.getEffectiveBgmVolume();
+          audio.play().catch(() => {});
+          this.activeCustomBgm = audio;
+          return;
+        }
+
+        // 内蔵シンセメロディループ
+        const melodies = {
+          bgm_daily: [261.63, 329.63, 392.00, 493.88, 392.00, 329.63, 293.66, 349.23], // Cmaj7 穏やかな日常
+          bgm_sunset: [220.00, 261.63, 329.63, 392.00, 349.23, 329.63, 293.66, 246.94], // Am7 夕暮れ
+          bgm_starry: [293.66, 369.99, 440.00, 554.37, 493.88, 440.00, 369.99, 329.63]  // Dmaj7 星空
+        };
+        const notes = melodies[bgmId] || melodies.bgm_daily;
+        let step = 0;
+
+        this.bgmGain = this.ctx.createGain();
+        this.bgmGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+        this.bgmGain.gain.exponentialRampToValueAtTime(Math.max(0.001, this.getEffectiveBgmVolume() * 0.22), this.ctx.currentTime + 0.8);
+        this.bgmGain.connect(this.ctx.destination);
+
+        const playStep = () => {
+          if (this.currentBgmId !== bgmId || !this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const noteGain = this.ctx.createGain();
+          osc.type = bgmId === 'bgm_starry' ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(notes[step % notes.length], this.ctx.currentTime);
+
+          noteGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+          noteGain.gain.linearRampToValueAtTime(0.6, this.ctx.currentTime + 0.08);
+          noteGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.65);
+
+          osc.connect(noteGain);
+          noteGain.connect(this.bgmGain);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.7);
+          step++;
+        };
+
+        playStep();
+        this.bgmTimer = setInterval(playStep, 720);
+      }
+
+      stopBgm() {
+        this.currentBgmId = null;
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+        if (this.activeCustomBgm) {
+          this.activeCustomBgm.pause();
+          this.activeCustomBgm = null;
+        }
+      }
+
+      // 効果音 (SE) 再生
+      playSe(seId, isSystem = false) {
+        this.initContext();
+        const vol = isSystem ? this.volumes.system : this.volumes.se;
+        if (vol <= 0.01) return;
+
+        if (this.customAudioBuffers[seId]) {
+          const audio = new Audio(this.customAudioBuffers[seId]);
+          audio.volume = vol;
+          audio.play().catch(() => {});
+          return;
+        }
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        if (seId === 'se_chime') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(659.25, now);
+          osc.frequency.setValueAtTime(523.25, now + 0.25);
+          gain.gain.setValueAtTime(vol * 0.3, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.85);
+        } else if (seId === 'se_impact') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.35);
+          gain.gain.setValueAtTime(vol * 0.45, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.42);
+        } else {
+          // 決定・クリック音
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.exponentialRampToValueAtTime(1174.66, now + 0.08);
+          gain.gain.setValueAtTime(vol * 0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.14);
+        }
+      }
+
+      // キャラクターボイス再生＆BGMダッキング制御
+      playVoice(voiceId) {
+        if (!voiceId) return;
+        this.initContext();
+        const vol = this.volumes.voice;
+        if (vol <= 0.01) return;
+
+        // BGM自動減衰（ダッキング）開始
+        this.isDucking = true;
+        this.updateBgmGain();
+
+        if (this.customAudioBuffers[voiceId]) {
+          const audio = new Audio(this.customAudioBuffers[voiceId]);
+          audio.volume = vol;
+          audio.onended = () => {
+            this.isDucking = false;
+            this.updateBgmGain();
+          };
+          audio.play().catch(() => {});
+          return;
+        }
+
+        // キャラクター別の声質シミュレーション音節
+        const isFemale = voiceId.startsWith('rin');
+        const baseFreq = isFemale ? 420 : 195;
+        const now = this.ctx.currentTime;
+        const syllables = 4;
+
+        for (let i = 0; i < syllables; i++) {
+          const t = now + i * 0.11;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = isFemale ? 'sine' : 'triangle';
+          const pitchMod = (i % 2 === 0 ? 1.08 : 0.96);
+          osc.frequency.setValueAtTime(baseFreq * pitchMod, t);
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(vol * 0.22, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.1);
+        }
+
+        setTimeout(() => {
+          this.isDucking = false;
+          this.updateBgmGain();
+        }, syllables * 115 + 120);
+      }
+    }
+
+    const soundEngine = new SoundEngine();
+
+    /**
+     * =========================================================================
+     * 3. デフォルトシナリオ（全機能ショーケース＆マルチエンディング短編）
+     * =========================================================================
+     */
+    const DEFAULT_SCENARIO_JP = `; KOTOBA STUDIO サンプルシナリオ
+; テキスト装飾・背景時間変化・立ち絵・演出・分岐・ミニゲームを網羅
+
+@chapter title="第1章 放課後のチャイム"
+@window mode="adv" skin="glass" opacity="0.88"
+@bg id="classroom" time="evening" trans="crossfade"
+@bgm id="bgm_daily"
+@particle type="sakura"
+@se id="se_chime"
+
+#
+放課後の[ruby text="きょうしつ"]教室[/ruby]に、茜色の夕日が差し込んでいる。[w]
+窓の外では、季節外れの桜の花びらが舞っていた。[p]
+
+@chara id="rin" name="星野 凛" expr="smile" pos="center" z="2"
+#星野 凛 [voice=rin_happy]
+「お待たせ！　今日も[b]天文部[/b]の観測準備、手伝ってくれるんだよね？」[p]
+
+@input var="player_name" prompt="主人公の名前を入力してください" default="ユウト"
+
+@chara id="rin" name="星野 凛" expr="blush" pos="center" z="2"
+#星野 凛 [voice=rin_shy]
+「ありがとう、[color val="#f472b6"]{player_name}[/color]くん！　実は今日、どうしても見せたいものがあるの」[p]
+
+@chara id="ren" name="蒼井 蓮" expr="normal" pos="left" z="1"
+@chara id="rin" name="星野 凛" expr="normal" pos="right" z="2"
+#蒼井 蓮 [voice=ren_cool]
+「おや、二人とももう集まっていたのか。今夜は[outline]百年に一度の流星群[/outline]が観測できるらしいな」[p]
+
+#星野 凛 [voice=rin_happy]
+「そうなんです！　ねえ{player_name}くん、観測の前にどこへ準備しに行く？」[p]
+
+; 制限時間付き選択肢分岐
+@choice text="屋上の天体望遠鏡をセットしに行く（凛の好感度UP）" jump="*route_rooftop" timeout="12" default="true"
+@choice text="校内マップで他の場所も探索する（ミニゲーム）" jump="*route_map"
+
+*route_rooftop
+@set var="affection" op="+=" val="15"
+@flag name="went_rooftop" val="true"
+@bg id="rooftop" time="evening" trans="wipe"
+@bgm id="bgm_sunset"
+@chara_hide id="ren"
+@chara id="rin" name="星野 凛" expr="smile" pos="center" z="2"
+#星野 凛 [voice=rin_happy]
+「わぁ……！　屋上の風、とっても気持ちいいね！」[p]
+@jump target="*climax_scene"
+
+*route_map
+@map title="放課後の校内探索マップ"
+@jump target="*climax_scene"
+
+*climax_scene
+@chapter title="第2章 星屑の約束"
+@bg id="observatory" time="night" trans="blind"
+@bgm id="bgm_starry"
+@particle type="light"
+@effect type="flash"
+@se id="se_impact"
+
+@chara id="rin" name="星野 凛" expr="surprise" pos="center" z="2"
+#星野 凛 [voice=rin_surprise]
+「あっ……見て、{player_name}くん！　夜空に大きな流れ星が――！」[p]
+
+@unlock type="cg" id="cg_starry"
+@cg id="cg_starry" zoom="1.12"
+@window mode="nvl" skin="glass" opacity="0.80"
+
+#
+無数の光の粒が夜空を駆け抜けていく。[w]
+凛の瞳には、満天の星空と淡い期待が映り込んでいた。[p]
+
+@cg off
+@window mode="adv" skin="glass" opacity="0.88"
+@if expr="affection >= 20" jump="*ending_true"
+@jump target="*ending_normal"
+
+*ending_true
+@unlock type="end" id="true_end" title="TRUE END: 星屑の約束"
+@chara id="rin" name="星野 凛" expr="blush" pos="center" z="2"
+#星野 凛 [voice=rin_happy]
+「来年も、その先もずっと……[color val="#f472b6"][b]{player_name}くんと一緒に[/b][/color]この星を見上げたいな！」[p]
+#
+【TRUE END：星屑の約束】を達成しました！[p]
+@jump target="*end_credits"
+
+*ending_normal
+@unlock type="end" id="normal_end" title="NORMAL END: 放課後の観測者"
+@chara id="rin" name="星野 凛" expr="smile" pos="center" z="2"
+#星野 凛 [voice=rin_happy]
+「とっても綺麗な流星群だったね！　明日の部活もよろしくね、{player_name}くん！」[p]
+#
+【NORMAL END：放課後の観測者】を達成しました！[p]
+
+*end_credits
+@effect type="sepia"
+#
+ごプレイありがとうございました。右側のエディタやノード画面から物語を自由に書き換えることができます！[p]
+`;
+
+    // 英語ローカライズ版サンプルシナリオ
+    const DEFAULT_SCENARIO_EN = `; KOTOBA STUDIO English Localized Script
+@chapter title="Chapter 1: After-School Chime"
+@window mode="adv" skin="glass" opacity="0.88"
+@bg id="classroom" time="evening" trans="crossfade"
+@bgm id="bgm_daily"
+@particle type="sakura"
+@se id="se_chime"
+
+#
+Amber sunset light pours into the quiet classroom after school.[w]
+Outside the window, cherry blossom petals dance in the breeze.[p]
+
+@chara id="rin" name="Rin Hoshino" expr="smile" pos="center" z="2"
+#Rin Hoshino [voice=rin_happy]
+"Sorry to keep you waiting! You're still helping me prepare for the [b]Astronomy Club[/b] tonight, right?"[p]
+
+@input var="player_name" prompt="Enter protagonist's name" default="Yuto"
+
+@chara id="rin" name="Rin Hoshino" expr="blush" pos="center" z="2"
+#Rin Hoshino [voice=rin_shy]
+"Thank you, [color val="#f472b6"]{player_name}[/color]! There's something I really want to show you tonight."[p]
+
+@choice text="Head to the rooftop to set up the telescope" jump="*route_rooftop" timeout="12" default="true"
+@choice text="Explore the school map first" jump="*route_map"
+
+*route_rooftop
+@set var="affection" op="+=" val="15"
+@bg id="rooftop" time="evening" trans="wipe"
+@bgm id="bgm_sunset"
+@chara id="rin" name="Rin Hoshino" expr="smile" pos="center" z="2"
+#Rin Hoshino [voice=rin_happy]
+"Whoa... the evening breeze up on the rooftop feels amazing!"[p]
+@jump target="*climax_scene"
+
+*route_map
+@map title="After-School Campus Map"
+@jump target="*climax_scene"
+
+*climax_scene
+@chapter title="Chapter 2: Starlight Promise"
+@bg id="observatory" time="night" trans="blind"
+@bgm id="bgm_starry"
+@particle type="light"
+@effect type="flash"
+@unlock type="cg" id="cg_starry"
+@cg id="cg_starry" zoom="1.12"
+#
+Countless shooting stars streak across the velvet night sky.[p]
+@cg off
+@unlock type="end" id="true_end" title="TRUE END: Starlight Promise"
+#Rin Hoshino [voice=rin_happy]
+"Let's watch this meteor shower together again next year, {player_name}!"[p]
+`;
+
+    /**
+     * =========================================================================
+     * 4. エンジン状態管理 & パーサー
+     * =========================================================================
+     */
+    const engineState = {
+      lang: 'JP',
+      scripts: {
+        JP: DEFAULT_SCENARIO_JP,
+        EN: DEFAULT_SCENARIO_EN
+      },
+      commands: [],
+      labels: {},
+      errors: [],
+      pc: 0, // Program Counter (現在のコマンドインデックス)
+      currentLineNumber: 1,
+      chapter: '第1章 放課後のチャイム',
+
+      // 画面状態
+      bgId: 'classroom',
+      bgTime: 'day', // day | evening | night
+      cgId: null,
+      characters: {}, // { rin: { id, name, expr, pos, z } }
+      activeSpeaker: '',
+      activeVoice: null,
+      particleType: 'none', // none | sakura | rain | snow | light
+      toneEffect: 'none', // none | sepia | mono | dark
+
+      // メッセージウィンドウ状態
+      windowMode: 'adv', // adv | nvl
+      windowSkin: 'glass', // glass | cyber | parchment
+      windowOpacity: 0.88,
+      fullTextHtml: '',
+      fullTextPlain: '',
+      charIndex: 0,
+      isTyping: false,
+      waitMode: 'none', // none | line | page | choice | input
+      typingTimer: null,
+
+      // 進行制御
+      autoMode: false,
+      autoTimer: null,
+      skipMode: false,
+      skipTimer: null,
+      skipUnread: true,
+      readLines: new Set(),
+
+      // 変数・フラグ
+      variables: {
+        player_name: 'ユウト',
+        affection: 10,
+        gold: 500
+      },
+      flags: {
+        went_rooftop: false
+      },
+
+      // システム・履歴・エクストラ
+      backlog: [], // { speaker, text, voice, snapshot }
+      saveSlots: Array(6).fill(null),
+      quickSaveSlot: null,
+      autoSaveSlot: null,
+      startTime: Date.now(),
+      unlockedCgs: new Set(['cg_sunset']),
+      unlockedEndings: {},
+
+      // コンフィグ設定
+      config: {
+        textSpeed: 28, // ms per char
+        autoDelay: 1800
+      },
+
+      // カスタムアセット
+      customAssets: {
+        bg: {},
+        chara: {},
+        cg: {},
+        audio: {}
+      }
+    };
+
+    // スクリプトパーサー（コマンド列・ラベル辞書・構文エラー検出）
+    function parseScenarioScript(scriptText) {
+      const lines = scriptText.split('\n');
+      const commands = [];
+      const labels = {};
+      const errors = [];
+      let currentSpeaker = '';
+      let currentVoice = null;
+
+      for (let i = 0; i < lines.length; i++) {
+        const lineNum = i + 1;
+        const raw = lines[i].trim();
+        if (!raw || raw.startsWith(';')) continue;
+
+        // ラベル定義 (*label)
+        if (raw.startsWith('*')) {
+          const labelName = raw.split(/\s+/)[0];
+          if (labelName.length <= 1) {
+            errors.push({ line: lineNum, msg: '空のラベル名です (*label名 を指定してください)' });
+          } else {
+            labels[labelName] = commands.length;
+            commands.push({ type: 'label', name: labelName, line: lineNum });
+          }
+          continue;
+        }
+
+        // 話者指定 (#キャラ名 [voice=xxx])
+        if (raw.startsWith('#')) {
+          const voiceMatch = raw.match(/\[voice=([^\]]+)\]/);
+          currentVoice = voiceMatch ? voiceMatch[1] : null;
+          currentSpeaker = raw.replace(/^#/, '').replace(/\[voice=[^\]]+\]/, '').trim();
+          continue;
+        }
+
+        // タグコマンド (@command key="val")
+        if (raw.startsWith('@')) {
+          const parts = raw.slice(1).match(/(?:[^\s"]+|"[^"]*")+/g) || [];
+          const cmdName = parts[0];
+          const args = {};
+          for (let j = 1; j < parts.length; j++) {
+            const eqIdx = parts[j].indexOf('=');
+            if (eqIdx > -1) {
+              const k = parts[j].slice(0, eqIdx);
+              const v = parts[j].slice(eqIdx + 1).replace(/^"|"$/g, '');
+              args[k] = v;
+            } else {
+              args[parts[j]] = true;
+            }
+          }
+          commands.push({ type: 'tag', cmd: cmdName, args, line: lineNum });
+          continue;
+        }
+
+        // 通常テキスト（セリフ・地の文）
+        commands.push({
+          type: 'text',
+          speaker: currentSpeaker,
+          voice: currentVoice,
+          rawText: raw,
+          line: lineNum
+        });
+      }
+
+      // ジャンプ先リンク切れチェック
+      commands.forEach(c => {
+        if (c.type === 'tag' && (c.cmd === 'jump' || c.cmd === 'choice' || c.cmd === 'if')) {
+          const target = c.args.target || c.args.jump;
+          if (target && !labels.hasOwnProperty(target)) {
+            errors.push({ line: c.line, msg: `ジャンプ先ラベル "${target}" が見つかりません` });
+          }
+        }
+        if (c.type === 'tag' && c.cmd === 'bg' && c.args.id) {
+          const exists = BUILTIN_BACKGROUNDS[c.args.id] || engineState.customAssets.bg[c.args.id];
+          if (!exists) {
+            errors.push({ line: c.line, msg: `背景ID "${c.args.id}" が存在しません` });
+          }
+        }
+      });
+
+      return { commands, labels, errors };
+    }
+
+    // 独自文字装飾＆変数展開フォーマッタ
+    function formatRichText(raw) {
+      let text = raw
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      // 変数展開 {var_name}
+      text = text.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, varName) => {
+        return engineState.variables.hasOwnProperty(varName) ? engineState.variables[varName] : `{${varName}}`;
+      });
+
+      // 制御タグ除去 ([w], [p])
+      const waitPage = text.includes('[p]');
+      const waitLine = text.includes('[w]');
+      text = text.replace(/\[p\]/g, '').replace(/\[w\]/g, '');
+
+      // ルビ [ruby text="ふりがな"]漢字[/ruby]
+      text = text.replace(/\[ruby text=&quot;([^&]+)&quot;\](.*?)\[\/ruby\]/g, '<ruby>$2<rt>$1</rt></ruby>');
+      text = text.replace(/\[ruby text="([^"]+)"\](.*?)\[\/ruby\]/g, '<ruby>$2<rt>$1</rt></ruby>');
+
+      // 太字・斜体・縁取り・影付き・色
+      text = text.replace(/\[b\](.*?)\[\/b\]/g, '<strong class="font-bold text-white">$1</strong>');
+      text = text.replace(/\[i\](.*?)\[\/i\]/g, '<em class="italic">$1</em>');
+      text = text.replace(/\[outline\](.*?)\[\/outline\]/g, '<span class="text-outline font-bold">$1</span>');
+      text = text.replace(/\[shadow\](.*?)\[\/shadow\]/g, '<span class="text-drop-shadow">$1</span>');
+      text = text.replace(/\[color val=&quot;([^&]+)&quot;\](.*?)\[\/color\]/g, '<span style="color:$1">$2</span>');
+      text = text.replace(/\[color val="([^"]+)"\](.*?)\[\/color\]/g, '<span style="color:$1">$2</span>');
+
+      return { html: text, waitPage, waitLine };
+    }
+
+    /**
+     * =========================================================================
+     * 5. コマンド実行エンジン（インタプリタ）
+     * =========================================================================
+     */
+    function compileCurrentScript() {
+      const script = engineState.scripts[engineState.lang];
+      const parsed = parseScenarioScript(script);
+      engineState.commands = parsed.commands;
+      engineState.labels = parsed.labels;
+      engineState.errors = parsed.errors;
+
+      updateErrorBadge();
+      renderLabelOutline();
+      renderVisualNodes();
+    }
+
+    function runFromBeginning() {
+      compileCurrentScript();
+      engineState.pc = 0;
+      engineState.characters = {};
+      engineState.cgId = null;
+      engineState.toneEffect = 'none';
+      document.getElementById('titleScreenOverlay').classList.add('hidden');
+      document.getElementById('choiceOverlay').classList.add('hidden');
+      document.getElementById('customUiOverlay').classList.add('hidden');
+      document.getElementById('messageText').innerHTML = '';
+      renderCharacters();
+      renderCgLayer();
+      applyToneEffect();
+      stepEngine();
+    }
+
+    function runFromCursorLine() {
+      const editor = document.getElementById('scenarioEditor');
+      const cursorPos = editor.selectionStart;
+      const lineNum = editor.value.substring(0, cursorPos).split('\n').length;
+      jumpToScriptLine(lineNum);
+    }
+
+    function jumpToScriptLine(targetLine) {
+      compileCurrentScript();
+      let foundIdx = engineState.commands.findIndex(c => c.line >= targetLine);
+      if (foundIdx === -1) foundIdx = 0;
+      engineState.pc = foundIdx;
+      document.getElementById('titleScreenOverlay').classList.add('hidden');
+      document.getElementById('choiceOverlay').classList.add('hidden');
+      document.getElementById('customUiOverlay').classList.add('hidden');
+      document.getElementById('messageText').innerHTML = '';
+      showToast(`Line ${targetLine} から再生を開始しました`, 'info');
+      stepEngine();
+    }
+
+    function stepEngine() {
+      if (engineState.pc >= engineState.commands.length) {
+        stopAutoAndSkip();
+        showToast('シナリオの終端に到達しました', 'success');
+        return;
+      }
+
+      const cmd = engineState.commands[engineState.pc];
+      engineState.currentLineNumber = cmd.line;
+      document.getElementById('stageLineBadge').textContent = `Line: ${cmd.line}`;
+
+      // ラベル通過
+      if (cmd.type === 'label') {
+        engineState.pc++;
+        stepEngine();
+        return;
+      }
+
+      // タグコマンド処理
+      if (cmd.type === 'tag') {
+        const shouldContinueImmediately = executeTagCommand(cmd);
+        if (shouldContinueImmediately) {
+          engineState.pc++;
+          stepEngine();
+        }
+        return;
+      }
+
+      // テキスト表示コマンド
+      if (cmd.type === 'text') {
+        engineState.readLines.add(cmd.line);
+        presentDialogue(cmd);
+      }
+    }
+
+    function executeTagCommand(cmd) {
+      const { cmd: name, args } = cmd;
+
+      switch (name) {
+        case 'chapter':
+          engineState.chapter = args.title || '無題の章';
+          document.getElementById('stageChapterBadge').innerHTML = `<i class="fa-solid fa-book-open mr-1.5"></i>${engineState.chapter}`;
+          return true;
+
+        case 'bg':
+          setBackground(args.id, args.time || engineState.bgTime, args.trans || 'crossfade');
+          return true;
+
+        case 'cg':
+          if (args.off || args.id === 'off') {
+            engineState.cgId = null;
+          } else {
+            engineState.cgId = args.id;
+            engineState.unlockedCgs.add(args.id);
+          }
+          renderCgLayer(args.zoom || '1.0');
+          return true;
+
+        case 'chara':
+          engineState.characters[args.id] = {
+            id: args.id,
+            name: args.name || (BUILTIN_CHARACTERS[args.id]?.name || args.id),
+            expr: args.expr || 'normal',
+            pos: args.pos || 'center',
+            z: parseInt(args.z || '1', 10)
+          };
+          renderCharacters();
+          return true;
+
+        case 'chara_hide':
+          if (args.id) delete engineState.characters[args.id];
+          else engineState.characters = {};
+          renderCharacters();
+          return true;
+
+        case 'window':
+          if (args.mode) setWindowMode(args.mode);
+          if (args.skin) setWindowSkin(args.skin);
+          if (args.opacity) setWindowOpacity(parseFloat(args.opacity));
+          return true;
+
+        case 'effect':
+          if (args.type === 'shake') triggerCameraShake();
+          else if (args.type === 'flash') triggerScreenFlash();
+          else {
+            engineState.toneEffect = args.type || 'none';
+            applyToneEffect();
+          }
+          return true;
+
+        case 'particle':
+          setParticleType(args.type || 'none');
+          return true;
+
+        case 'bgm':
+          soundEngine.playBgm(args.id);
+          return true;
+
+        case 'bgm_stop':
+          soundEngine.stopBgm();
+          return true;
+
+        case 'se':
+          soundEngine.playSe(args.id);
+          return true;
+
+        case 'set': {
+          const vName = args.var;
+          const op = args.op || '=';
+          const rawVal = args.val;
+          const numVal = Number(rawVal);
+          const cur = Number(engineState.variables[vName] || 0);
+          if (!isNaN(numVal)) {
+            if (op === '+=') engineState.variables[vName] = cur + numVal;
+            else if (op === '-=') engineState.variables[vName] = cur - numVal;
+            else engineState.variables[vName] = numVal;
+          } else {
+            engineState.variables[vName] = rawVal;
+          }
+          updateHudAndDebugger();
+          return true;
+        }
+
+        case 'flag':
+          engineState.flags[args.name] = (args.val === 'true' || args.val === true);
+          updateHudAndDebugger();
+          return true;
+
+        case 'jump':
+          if (args.target && engineState.labels.hasOwnProperty(args.target)) {
+            engineState.pc = engineState.labels[args.target];
+            stepEngine();
+            return false;
+          }
+          return true;
+
+        case 'if': {
+          const cond = evaluateCondition(args.expr);
+          if (cond && args.jump && engineState.labels.hasOwnProperty(args.jump)) {
+            engineState.pc = engineState.labels[args.jump];
+            stepEngine();
+            return false;
+          }
+          return true;
+        }
+
+        case 'choice': {
+          // 連続する @choice コマンドを収集して表示
+          const choices = [];
+          let scanIdx = engineState.pc;
+          while (scanIdx < engineState.commands.length &&
+                 engineState.commands[scanIdx].type === 'tag' &&
+                 engineState.commands[scanIdx].cmd === 'choice') {
+            choices.push(engineState.commands[scanIdx].args);
+            scanIdx++;
+          }
+          engineState.pc = scanIdx;
+          presentChoices(choices);
+          return false;
+        }
+
+        case 'input':
+          engineState.pc++;
+          presentInputModal(args);
+          return false;
+
+        case 'map':
+          engineState.pc++;
+          presentMapMiniGame(args);
+          return false;
+
+        case 'unlock':
+          if (args.type === 'cg') engineState.unlockedCgs.add(args.id);
+          if (args.type === 'end') engineState.unlockedEndings[args.id] = args.title || args.id;
+          return true;
+
+        default:
+          return true;
+      }
+    }
+
+    // 条件式評価 (例: "affection >= 20")
+    function evaluateCondition(expr) {
+      if (!expr) return false;
+      const match = expr.match(/^([a-zA-Z0-9_]+)\s*(==|!=|>=|<=|>|<)\s*(.+)$/);
+      if (!match) return Boolean(engineState.flags[expr]);
+      const [, key, op, rightRaw] = match;
+      const left = engineState.variables.hasOwnProperty(key) ? engineState.variables[key] : engineState.flags[key];
+      const right = isNaN(Number(rightRaw)) ? rightRaw.replace(/^"|"$/g, '') : Number(rightRaw);
+
+      switch (op) {
+        case '==': return left == right;
+        case '!=': return left != right;
+        case '>=': return Number(left) >= Number(right);
+        case '<=': return Number(left) <= Number(right);
+        case '>': return Number(left) > Number(right);
+        case '<': return Number(left) < Number(right);
+        default: return false;
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 6. テキスト表示・タイピング演出・句読点ウェイト・バックログ
+     * =========================================================================
+     */
+    function presentDialogue(cmd) {
+      engineState.activeSpeaker = cmd.speaker;
+      engineState.activeVoice = cmd.voice;
+
+      // ネームプレート更新
+      const namePlate = document.getElementById('namePlate');
+      const speakerNameEl = document.getElementById('speakerName');
+      const replayBtn = document.getElementById('replayVoiceBtn');
+
+      if (cmd.speaker) {
+        namePlate.classList.remove('hidden');
+        speakerNameEl.textContent = cmd.speaker;
+        // キャラクターテーマカラー適用
+        const charObj = Object.values(BUILTIN_CHARACTERS).find(c => c.name === cmd.speaker);
+        if (charObj) {
+          namePlate.style.backgroundColor = charObj.color + 'dd';
+          namePlate.style.borderColor = charObj.color;
+        } else {
+          namePlate.style.backgroundColor = 'rgba(79, 70, 229, 0.9)';
+          namePlate.style.borderColor = 'rgba(165, 180, 252, 0.4)';
+        }
+      } else {
+        namePlate.classList.add('hidden');
+      }
+
+      // 立ち絵ハイライト更新（発言中キャラ明るく、非発言者暗転）
+      renderCharacters();
+
+      // ボイス再生
+      if (cmd.voice) {
+        replayBtn.classList.remove('hidden');
+        soundEngine.playVoice(cmd.voice);
+      } else {
+        replayBtn.classList.add('hidden');
+      }
+
+      const formatted = formatRichText(cmd.rawText);
+      const msgBoxEl = document.getElementById('messageText');
+      const waitInd = document.getElementById('waitIndicator');
+      waitInd.classList.add('hidden');
+
+      // バックログに現在のスナップショット付きで記録
+      const plainText = formatted.html.replace(/<[^>]+>/g, '');
+      engineState.backlog.push({
+        speaker: cmd.speaker || 'ナレーション',
+        html: formatted.html,
+        plain: plainText,
+        voice: cmd.voice,
+        pc: engineState.pc,
+        snapshot: createStateSnapshot()
+      });
+
+      // NVLモードの場合は追記、ADVモードはクリアして表示
+      const basePrefix = (engineState.windowMode === 'nvl' && msgBoxEl.innerHTML.trim() !== '')
+        ? msgBoxEl.innerHTML + '<br>'
+        : '';
+
+      // プレーンテキスト配列（HTMLタグを一塊として扱うトークナイザ）
+      const tokens = tokenizeHtmlForTyping(formatted.html);
+      let tokenIdx = 0;
+      let builtHtml = '';
+
+      engineState.isTyping = true;
+      engineState.currentTargetHtml = basePrefix + formatted.html;
+      engineState.waitMode = formatted.waitLine ? 'line' : 'page';
+
+      if (engineState.typingTimer) clearTimeout(engineState.typingTimer);
+
+      const typeNextChar = () => {
+        if (!engineState.isTyping) return;
+        if (tokenIdx >= tokens.length) {
+          finishCurrentTyping();
+          return;
+        }
+
+        const token = tokens[tokenIdx++];
+        builtHtml += token;
+        msgBoxEl.innerHTML = basePrefix + builtHtml;
+
+        // 句読点でのウェイト（一時停止）演出
+        let delay = engineState.skipMode ? 5 : engineState.config.textSpeed;
+        if (!engineState.skipMode && /[、。！？!?]/.test(token)) {
+          delay += 160;
+        }
+        engineState.typingTimer = setTimeout(typeNextChar, delay);
+      };
+
+      typeNextChar();
+    }
+
+    // HTMLタグを壊さずに1文字ずつタイプするためのトークナイザ
+    function tokenizeHtmlForTyping(html) {
+      const tokens = [];
+      let i = 0;
+      while (i < html.length) {
+        if (html[i] === '<') {
+          const closeIdx = html.indexOf('>', i);
+          if (closeIdx !== -1) {
+            tokens.push(html.slice(i, closeIdx + 1));
+            i = closeIdx + 1;
+            continue;
+          }
+        }
+        tokens.push(html[i]);
+        i++;
+      }
+      return tokens;
+    }
+
+    function finishCurrentTyping() {
+      engineState.isTyping = false;
+      if (engineState.typingTimer) clearTimeout(engineState.typingTimer);
+      document.getElementById('messageText').innerHTML = engineState.currentTargetHtml;
+      document.getElementById('waitIndicator').classList.remove('hidden');
+
+      // オートセーブ更新
+      engineState.autoSaveSlot = createSaveDataObject('オートセーブ');
+
+      // オートモードまたはスキップモードなら自動で次へ
+      if (engineState.skipMode) {
+        engineState.skipTimer = setTimeout(() => advanceToNextCommand(), 140);
+      } else if (engineState.autoMode) {
+        engineState.autoTimer = setTimeout(() => advanceToNextCommand(), engineState.config.autoDelay);
+      }
+    }
+
+    function advanceToNextCommand() {
+      if (engineState.autoTimer) clearTimeout(engineState.autoTimer);
+      if (engineState.skipTimer) clearTimeout(engineState.skipTimer);
+      document.getElementById('waitIndicator').classList.add('hidden');
+      engineState.pc++;
+      stepEngine();
+    }
+
+    // ステージクリック時の進行操作（一括表示 or 次セリフへ）
+    function handleStageClick(e) {
+      if (!document.getElementById('choiceOverlay').classList.contains('hidden')) return;
+      if (!document.getElementById('customUiOverlay').classList.contains('hidden')) return;
+      if (!document.getElementById('titleScreenOverlay').classList.contains('hidden')) return;
+
+      soundEngine.initContext();
+
+      if (engineState.isTyping) {
+        // 文字送り中なら一括表示
+        finishCurrentTyping();
+      } else {
+        // 待機中なら次のコマンドへ進む
+        soundEngine.playSe('se_click', true);
+        advanceToNextCommand();
+      }
+    }
+
+    function replayCurrentVoice() {
+      if (engineState.activeVoice) {
+        soundEngine.playVoice(engineState.activeVoice);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 7. グラフィックス・演出制御 (背景・立ち絵・CG・パーティクル・シェイク)
+     * =========================================================================
+     */
+    function setBackground(bgId, time = 'day', trans = 'crossfade') {
+      engineState.bgId = bgId;
+      engineState.bgTime = time;
+
+      const bgObj = BUILTIN_BACKGROUNDS[bgId] || engineState.customAssets.bg[bgId];
+      const url = bgObj ? bgObj.url : '';
+
+      const oldLayer = document.getElementById('bgLayerOld');
+      const curLayer = document.getElementById('bgLayerCurrent');
+
+      oldLayer.style.backgroundImage = curLayer.style.backgroundImage;
+      curLayer.classList.remove('trans-wipe', 'trans-blind');
+      void curLayer.offsetWidth; // reflow
+
+      if (trans === 'wipe') curLayer.classList.add('trans-wipe');
+      if (trans === 'blind') curLayer.classList.add('trans-blind');
+
+      curLayer.style.backgroundImage = url ? `url("${url}")` : 'none';
+
+      // 時間帯（昼・夕・夜）フィルタオーバーレイ
+      const timeOverlay = document.getElementById('timeOverlay');
+      if (time === 'evening') {
+        timeOverlay.style.background = 'linear-gradient(180deg, rgba(234, 88, 12, 0.28) 0%, rgba(194, 65, 12, 0.38) 100%)';
+      } else if (time === 'night') {
+        timeOverlay.style.background = 'rgba(15, 23, 42, 0.58)';
+      } else {
+        timeOverlay.style.background = 'transparent';
+      }
+    }
+
+    function cycleTimeOfDay() {
+      const order = ['day', 'evening', 'night'];
+      const next = order[(order.indexOf(engineState.bgTime) + 1) % order.length];
+      setBackground(engineState.bgId, next, 'crossfade');
+      const labels = { day: '昼 (Day)', evening: '夕方 (Evening)', night: '夜 (Night)' };
+      showToast(`背景時間帯を「${labels[next]}」に変更しました`, 'info');
+    }
+
+    function renderCharacters() {
+      const layer = document.getElementById('characterLayer');
+      layer.innerHTML = '';
+
+      Object.values(engineState.characters).forEach(ch => {
+        const builtin = BUILTIN_CHARACTERS[ch.id];
+        const customUrl = engineState.customAssets.chara[ch.id]?.url;
+        const imgUrl = builtin ? (builtin.expressions[ch.expr] || builtin.expressions.normal) : customUrl;
+        if (!imgUrl) return;
+
+        const img = document.createElement('img');
+        img.src = imgUrl;
+        img.alt = ch.name;
+        img.style.zIndex = ch.z || 1;
+
+        // 配置位置
+        let posClass = 'left-1/2 -translate-x-1/2';
+        if (ch.pos === 'left') posClass = 'left-[6%] sm:left-[12%]';
+        if (ch.pos === 'right') posClass = 'right-[6%] sm:right-[12%]';
+
+        // 発言中キャラのハイライト（非発言者の暗転）
+        const isSpeaking = engineState.activeSpeaker && engineState.activeSpeaker === ch.name;
+        const hasSpeaker = Boolean(engineState.activeSpeaker);
+        const filterStyle = (!hasSpeaker || isSpeaking)
+          ? 'brightness(1.04) drop-shadow(0 10px 20px rgba(0,0,0,0.5))'
+          : 'brightness(0.58) saturate(0.8)';
+        const scaleStyle = isSpeaking ? 'scale(1.03)' : 'scale(0.98)';
+
+        img.className = `absolute bottom-0 h-[86%] sm:h-[92%] w-auto object-contain transition-all duration-300 ${posClass}`;
+        img.style.filter = filterStyle;
+        img.style.transform += ` ${scaleStyle}`;
+
+        layer.appendChild(img);
+      });
+    }
+
+    function renderCgLayer(zoom = '1.0') {
+      const cgLayer = document.getElementById('cgLayer');
+      if (!engineState.cgId) {
+        cgLayer.style.opacity = '0';
+        cgLayer.style.transform = 'scale(1)';
+        return;
+      }
+      const cgObj = BUILTIN_CGS[engineState.cgId] || engineState.customAssets.cg[engineState.cgId];
+      if (cgObj) {
+        cgLayer.style.backgroundImage = `url("${cgObj.url}")`;
+        cgLayer.style.opacity = '1';
+        cgLayer.style.transform = `scale(${zoom})`;
+      }
+    }
+
+    function triggerCameraShake() {
+      const vp = document.getElementById('novelViewport');
+      vp.classList.remove('anim-shake');
+      void vp.offsetWidth;
+      vp.classList.add('anim-shake');
+    }
+
+    function triggerScreenFlash() {
+      const fl = document.getElementById('flashOverlay');
+      fl.classList.remove('anim-flash');
+      void fl.offsetWidth;
+      fl.classList.add('anim-flash');
+    }
+
+    function applyToneEffect() {
+      const overlay = document.getElementById('toneFilterOverlay');
+      const bgCur = document.getElementById('bgLayerCurrent');
+      bgCur.style.filter = 'none';
+      overlay.style.background = 'transparent';
+
+      if (engineState.toneEffect === 'sepia') {
+        bgCur.style.filter = 'sepia(0.85) contrast(1.05)';
+      } else if (engineState.toneEffect === 'mono') {
+        bgCur.style.filter = 'grayscale(1) contrast(1.1)';
+      } else if (engineState.toneEffect === 'dark') {
+        overlay.style.background = 'rgba(0, 0, 0, 0.72)';
+      }
+    }
+
+    // パーティクルエンジン (桜吹雪・雨・雪・光の粒子)
+    const particles = [];
+    function setParticleType(type) {
+      engineState.particleType = type;
+      particles.length = 0;
+      if (type === 'none') return;
+
+      const count = type === 'rain' ? 75 : 38;
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * 1280,
+          y: Math.random() * 720,
+          r: type === 'rain' ? 1.5 : (Math.random() * 4 + 2.5),
+          vx: type === 'rain' ? -2.5 : (Math.random() * 1.6 - 0.8),
+          vy: type === 'rain' ? (Math.random() * 12 + 14) : (type === 'light' ? -(Math.random() * 1.2 + 0.4) : (Math.random() * 1.8 + 0.8)),
+          angle: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function cycleParticleEffect() {
+      const types = ['none', 'sakura', 'light', 'rain', 'snow'];
+      const next = types[(types.indexOf(engineState.particleType) + 1) % types.length];
+      setParticleType(next);
+      const names = { none: 'なし', sakura: '桜吹雪', light: '光の粒子', rain: '雨', snow: '雪' };
+      showToast(`パーティクル演出: ${names[next]}`, 'info');
+    }
+
+    function startParticleLoop() {
+      const canvas = document.getElementById('particleCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function loop() {
+        const rect = canvas.getBoundingClientRect();
+        if (canvas.width !== rect.width || canvas.height !== rect.height) {
+          canvas.width = rect.width || 1280;
+          canvas.height = rect.height || 720;
+        }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const type = engineState.particleType;
+        if (type !== 'none') {
+          particles.forEach(p => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.angle += 0.04;
+
+            if (p.y > canvas.height + 10) { p.y = -10; p.x = Math.random() * canvas.width; }
+            if (p.y < -15) { p.y = canvas.height + 10; p.x = Math.random() * canvas.width; }
+            if (p.x > canvas.width + 10) p.x = 0;
+            if (p.x < -10) p.x = canvas.width;
+
+            ctx.save();
+            if (type === 'sakura') {
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.angle);
+              ctx.fillStyle = 'rgba(251, 207, 232, 0.85)';
+              ctx.beginPath();
+              ctx.ellipse(0, 0, p.r * 1.5, p.r * 0.8, 0, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (type === 'rain') {
+              ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(p.x - 3, p.y + 16);
+              ctx.stroke();
+            } else if (type === 'snow') {
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (type === 'light') {
+              const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.5);
+              grad.addColorStop(0, 'rgba(254, 240, 138, 0.9)');
+              grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r * 2.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          });
+        }
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    /**
+     * =========================================================================
+     * 8. 分岐・選択肢（制限時間付き）・ミニゲーム（マップ移動・名前入力）
+     * =========================================================================
+     */
+    let choiceCountdownInterval = null;
+
+    function presentChoices(choices) {
+      stopAutoAndSkip();
+      const overlay = document.getElementById('choiceOverlay');
+      const listEl = document.getElementById('choiceButtonsList');
+      const timerWrap = document.getElementById('choiceTimerWrapper');
+      listEl.innerHTML = '';
+      overlay.classList.remove('hidden');
+
+      if (choiceCountdownInterval) clearInterval(choiceCountdownInterval);
+
+      // 制限時間チェック
+      const timedChoice = choices.find(c => c.timeout);
+      if (timedChoice) {
+        const totalSec = parseFloat(timedChoice.timeout);
+        let remainSec = totalSec;
+        timerWrap.classList.remove('hidden');
+        document.getElementById('choiceTimerText').textContent = `${remainSec.toFixed(1)}s`;
+        document.getElementById('choiceTimerBar').style.width = '100%';
+
+        choiceCountdownInterval = setInterval(() => {
+          remainSec -= 0.1;
+          if (remainSec <= 0) {
+            clearInterval(choiceCountdownInterval);
+            overlay.classList.add('hidden');
+            const fallback = choices.find(c => c.default) || choices[0];
+            showToast('時間切れのためデフォルト選択肢が選ばれました', 'info');
+            if (fallback.jump && engineState.labels.hasOwnProperty(fallback.jump)) {
+              engineState.pc = engineState.labels[fallback.jump];
+            }
+            stepEngine();
+            return;
+          }
+          document.getElementById('choiceTimerText').textContent = `${remainSec.toFixed(1)}s`;
+          document.getElementById('choiceTimerBar').style.width = `${(remainSec / totalSec) * 100}%`;
+        }, 100);
+      } else {
+        timerWrap.classList.add('hidden');
+      }
+
+      choices.forEach(ch => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full py-3.5 px-5 rounded-xl bg-slate-900/90 hover:bg-indigo-600 border border-indigo-400/50 text-white font-medium text-sm sm:text-base shadow-xl transition transform hover:scale-[1.02] flex items-center justify-between';
+        btn.innerHTML = `<span>${ch.text}</span><i class="fa-solid fa-chevron-right text-indigo-300"></i>`;
+        btn.onclick = () => {
+          if (choiceCountdownInterval) clearInterval(choiceCountdownInterval);
+          soundEngine.playSe('se_click');
+          overlay.classList.add('hidden');
+          if (ch.jump && engineState.labels.hasOwnProperty(ch.jump)) {
+            engineState.pc = engineState.labels[ch.jump];
+          }
+          stepEngine();
+        };
+        listEl.appendChild(btn);
+      });
+    }
+
+    // 文字列変数入力UI（主人公名など）
+    function presentInputModal(args) {
+      stopAutoAndSkip();
+      const overlay = document.getElementById('customUiOverlay');
+      const content = document.getElementById('customUiContent');
+      const varName = args.var || 'player_name';
+      const defaultVal = args.default || 'ユウト';
+
+      content.innerHTML = `
+        <h3 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
+          <i class="fa-solid fa-pen-to-square text-indigo-400"></i>${args.prompt || 'テキスト入力'}
+        </h3>
+        <p class="text-xs text-slate-400 mb-4">入力した名前はシナリオ内の会話にリアルタイムで反映されます。</p>
+        <input id="customVarInputBox" type="text" value="${defaultVal}" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-indigo-500/50 text-white text-base focus:outline-none focus:border-indigo-400 mb-4">
+        <div class="flex justify-end">
+          <button onclick="submitCustomInput('${varName}')" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg">
+            決定する
+          </button>
+        </div>
+      `;
+      overlay.classList.remove('hidden');
+    }
+
+    function submitCustomInput(varName) {
+      const val = document.getElementById('customVarInputBox').value.trim() || 'ユウト';
+      engineState.variables[varName] = val;
+      soundEngine.playSe('se_click');
+      document.getElementById('customUiOverlay').classList.add('hidden');
+      updateHudAndDebugger();
+      stepEngine();
+    }
+
+    // ミニゲーム：校内マップ移動選択UI
+    function presentMapMiniGame(args) {
+      stopAutoAndSkip();
+      const overlay = document.getElementById('customUiOverlay');
+      const content = document.getElementById('customUiContent');
+
+      content.innerHTML = `
+        <h3 class="text-lg font-bold text-white mb-1 flex items-center gap-2">
+          <i class="fa-solid fa-map-location-dot text-emerald-400"></i>${args.title || 'マップ移動'}
+        </h3>
+        <p class="text-xs text-slate-400 mb-4">探索するスポットを選択してください（イベント＆好感度ボーナス獲得）</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+          <button onclick="selectMapSpot('rooftop', 15, '屋上で星野凛と天体望遠鏡を調整した！')" class="p-3.5 rounded-xl bg-slate-900 hover:bg-indigo-600/30 border border-slate-700 hover:border-indigo-400 text-left transition">
+            <div class="text-amber-400 text-lg mb-1"><i class="fa-solid fa-star"></i></div>
+            <div class="font-bold text-white text-sm">校舎の屋上</div>
+            <div class="text-[11px] text-slate-400 mt-1">凛の好感度 +15</div>
+          </button>
+          <button onclick="selectMapSpot('classroom', 5, '教室で蒼井蓮から星座早見盤を借りた！')" class="p-3.5 rounded-xl bg-slate-900 hover:bg-sky-600/30 border border-slate-700 hover:border-sky-400 text-left transition">
+            <div class="text-sky-400 text-lg mb-1"><i class="fa-solid fa-book"></i></div>
+            <div class="font-bold text-white text-sm">2年A組教室</div>
+            <div class="text-[11px] text-slate-400 mt-1">凛の好感度 +5</div>
+          </button>
+          <button onclick="selectMapSpot('observatory', 20, '展望台への近道を発見した！')" class="p-3.5 rounded-xl bg-slate-900 hover:bg-pink-600/30 border border-slate-700 hover:border-pink-400 text-left transition">
+            <div class="text-pink-400 text-lg mb-1"><i class="fa-solid fa-compass"></i></div>
+            <div class="font-bold text-white text-sm">裏山の展望台</div>
+            <div class="text-[11px] text-slate-400 mt-1">凛の好感度 +20</div>
+          </button>
+        </div>
+      `;
+      overlay.classList.remove('hidden');
+    }
+
+    function selectMapSpot(bgId, bonus, msg) {
+      soundEngine.playSe('se_click');
+      engineState.variables.affection = Number(engineState.variables.affection || 0) + bonus;
+      setBackground(bgId, 'evening', 'crossfade');
+      updateHudAndDebugger();
+      document.getElementById('customUiOverlay').classList.add('hidden');
+      showToast(msg, 'success');
+      stepEngine();
+    }
+
+    /**
+     * =========================================================================
+     * 9. ADV / NVL ウィンドウ切り替え＆スキン・透過度カスタマイズ
+     * =========================================================================
+     */
+    function setWindowMode(mode) {
+      engineState.windowMode = mode;
+      const container = document.getElementById('messageWindowContainer');
+      const box = document.getElementById('messageBox');
+      const btn = document.getElementById('btnToggleAdvNvl');
+
+      if (mode === 'nvl') {
+        container.className = 'absolute inset-4 sm:inset-8 z-20 flex flex-col justify-center transition-all duration-300';
+        box.classList.add('h-full', 'overflow-y-auto');
+        btn.innerHTML = '<i class="fa-solid fa-book-open mr-1 text-pink-400"></i>NVL形式(全画面)';
+      } else {
+        container.className = 'absolute inset-x-3 bottom-3 sm:inset-x-6 sm:bottom-5 z-20 transition-all duration-300';
+        box.classList.remove('h-full', 'overflow-y-auto');
+        btn.innerHTML = '<i class="fa-solid fa-window-maximize mr-1 text-indigo-400"></i>ADV形式';
+      }
+    }
+
+    function toggleWindowMode() {
+      const next = engineState.windowMode === 'adv' ? 'nvl' : 'adv';
+      setWindowMode(next);
+      showToast(`メッセージ表示を「${next.toUpperCase()}形式」に切り替えました`, 'info');
+    }
+
+    function setWindowSkin(skin) {
+      engineState.windowSkin = skin;
+      const box = document.getElementById('messageBox');
+      box.classList.remove('skin-glass', 'skin-cyber', 'skin-parchment');
+      box.classList.add(`skin-${skin}`);
+    }
+
+    function setWindowOpacity(val) {
+      engineState.windowOpacity = val;
+      document.getElementById('messageBox').style.setProperty('--win-opacity', val);
+    }
+
+    /**
+     * =========================================================================
+     * 10. システム機能 (セーブ＆ロード・バックログ巻き戻し・オート/スキップ・コンフィグ)
+     * =========================================================================
+     */
+    function createStateSnapshot() {
+      return {
+        pc: engineState.pc,
+        chapter: engineState.chapter,
+        bgId: engineState.bgId,
+        bgTime: engineState.bgTime,
+        cgId: engineState.cgId,
+        characters: JSON.parse(JSON.stringify(engineState.characters)),
+        particleType: engineState.particleType,
+        toneEffect: engineState.toneEffect,
+        bgmId: soundEngine.currentBgmId,
+        variables: JSON.parse(JSON.stringify(engineState.variables)),
+        flags: JSON.parse(JSON.stringify(engineState.flags))
+      };
+    }
+
+    function restoreStateSnapshot(snap) {
+      if (!snap) return;
+      engineState.pc = snap.pc;
+      engineState.chapter = snap.chapter;
+      engineState.variables = JSON.parse(JSON.stringify(snap.variables));
+      engineState.flags = JSON.parse(JSON.stringify(snap.flags));
+      engineState.characters = JSON.parse(JSON.stringify(snap.characters));
+      engineState.cgId = snap.cgId;
+      engineState.toneEffect = snap.toneEffect;
+
+      document.getElementById('stageChapterBadge').innerHTML = `<i class="fa-solid fa-book-open mr-1.5"></i>${snap.chapter}`;
+      setBackground(snap.bgId, snap.bgTime, 'crossfade');
+      setParticleType(snap.particleType);
+      renderCharacters();
+      renderCgLayer();
+      applyToneEffect();
+      if (snap.bgmId) soundEngine.playBgm(snap.bgmId);
+      updateHudAndDebugger();
+      document.getElementById('titleScreenOverlay').classList.add('hidden');
+      document.getElementById('choiceOverlay').classList.add('hidden');
+      document.getElementById('customUiOverlay').classList.add('hidden');
+      stepEngine();
+    }
+
+    function generateStageThumbnail() {
+      // 現在の背景色とタイトルをミニサムネイルCanvasで描画
+      const cvs = document.createElement('canvas');
+      cvs.width = 240;
+      cvs.height = 135;
+      const ctx = cvs.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 240, 135);
+      if (engineState.bgTime === 'night') {
+        grad.addColorStop(0, '#090d16'); grad.addColorStop(1, '#312e81');
+      } else if (engineState.bgTime === 'evening') {
+        grad.addColorStop(0, '#9a3412'); grad.addColorStop(1, '#f59e0b');
+      } else {
+        grad.addColorStop(0, '#0284c7'); grad.addColorStop(1, '#bae6fd');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 240, 135);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+      ctx.fillRect(12, 85, 216, 38);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(engineState.chapter.slice(0, 18), 20, 102);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px sans-serif';
+      const preview = document.getElementById('messageText').textContent.trim().slice(0, 20);
+      ctx.fillText(preview, 20, 116);
+      return cvs.toDataURL('image/png');
+    }
+
+    function createSaveDataObject(customLabel) {
+      const elapsedSec = Math.floor((Date.now() - engineState.startTime) / 1000);
+      const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+      const secs = String(elapsedSec % 60).padStart(2, '0');
+      const nowStr = new Date().toLocaleString('ja-JP');
+
+      return {
+        label: customLabel || engineState.chapter,
+        date: nowStr,
+        playTime: `${mins}:${secs}`,
+        previewText: document.getElementById('messageText').textContent.trim().slice(0, 42),
+        thumbnail: generateStageThumbnail(),
+        snapshot: createStateSnapshot()
+      };
+    }
+
+    function saveToSlot(slotIdx) {
+      engineState.saveSlots[slotIdx] = createSaveDataObject();
+      soundEngine.playSe('se_click', true);
+      showToast(`スロット ${slotIdx + 1} にセーブしました`, 'success');
+      openSystemModal('save');
+    }
+
+    function loadFromSlot(slotIdx) {
+      const data = engineState.saveSlots[slotIdx];
+      if (!data) return;
+      soundEngine.playSe('se_click', true);
+      closeSystemModal();
+      restoreStateSnapshot(data.snapshot);
+      showToast(`スロット ${slotIdx + 1} をロードしました`, 'success');
+    }
+
+    function quickSave() {
+      engineState.quickSaveSlot = createSaveDataObject('クイックセーブ');
+      soundEngine.playSe('se_click', true);
+      showToast('クイックセーブ完了', 'success');
+    }
+
+    function quickLoad() {
+      if (!engineState.quickSaveSlot) {
+        showToast('クイックセーブデータがありません', 'error');
+        return;
+      }
+      soundEngine.playSe('se_click', true);
+      restoreStateSnapshot(engineState.quickSaveSlot.snapshot);
+      showToast('クイックロードしました', 'info');
+    }
+
+    // オート・スキップ制御
+    function toggleAutoMode() {
+      engineState.autoMode = !engineState.autoMode;
+      if (engineState.autoMode) engineState.skipMode = false;
+      updateAutoSkipIndicators();
+      if (engineState.autoMode && !engineState.isTyping) {
+        advanceToNextCommand();
+      }
+    }
+
+    function toggleSkipMode() {
+      engineState.skipMode = !engineState.skipMode;
+      if (engineState.skipMode) engineState.autoMode = false;
+      updateAutoSkipIndicators();
+      if (engineState.skipMode) {
+        if (engineState.isTyping) finishCurrentTyping();
+        else advanceToNextCommand();
+      }
+    }
+
+    function stopAutoAndSkip() {
+      engineState.autoMode = false;
+      engineState.skipMode = false;
+      if (engineState.autoTimer) clearTimeout(engineState.autoTimer);
+      if (engineState.skipTimer) clearTimeout(engineState.skipTimer);
+      updateAutoSkipIndicators();
+    }
+
+    function updateAutoSkipIndicators() {
+      document.getElementById('autoStatusPill').classList.toggle('hidden', !engineState.autoMode);
+      document.getElementById('skipStatusPill').classList.toggle('hidden', !engineState.skipMode);
+    }
+
+    // システムモーダル描画（セーブ・ロード・バックログ・コンフィグ・ステータス）
+    function openSystemModal(mode) {
+      stopAutoAndSkip();
+      const backdrop = document.getElementById('systemModalBackdrop');
+      const titleEl = document.getElementById('systemModalTitle');
+      const bodyEl = document.getElementById('systemModalBody');
+      backdrop.classList.remove('hidden');
+
+      if (mode === 'save' || mode === 'load') {
+        const isSave = mode === 'save';
+        titleEl.innerHTML = `<i class="fa-solid ${isSave ? 'fa-floppy-disk text-indigo-400' : 'fa-folder-open text-sky-400'}"></i>${isSave ? 'セーブデータ保存' : 'セーブデータ読込'}`;
+        let html = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">';
+        engineState.saveSlots.forEach((slot, idx) => {
+          html += `
+            <div onclick="${isSave ? `saveToSlot(${idx})` : `loadFromSlot(${idx})`}" class="p-3 rounded-xl bg-studio-bg border border-studio-border hover:border-indigo-500 cursor-pointer flex gap-3 transition">
+              <div class="w-28 h-16 rounded-lg bg-slate-900 overflow-hidden flex-shrink-0 flex items-center justify-center border border-slate-700">
+                ${slot ? `<img src="${slot.thumbnail}" class="w-full h-full object-cover">` : '<span class="text-xs text-slate-600">NO DATA</span>'}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between text-xs font-bold text-indigo-300">
+                  <span>SLOT 0${idx + 1}</span>
+                  <span class="text-[10px] text-slate-400">${slot ? slot.playTime : '--:--'}</span>
+                </div>
+                <div class="text-xs font-medium text-white truncate mt-0.5">${slot ? slot.label : '空きスロット'}</div>
+                <div class="text-[11px] text-slate-400 truncate mt-1">${slot ? slot.previewText : 'クリックして保存'}</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">${slot ? slot.date : ''}</div>
+              </div>
+            </div>
+          `;
+        });
+        html += '</div>';
+        bodyEl.innerHTML = html;
+      }
+
+      else if (mode === 'backlog') {
+        titleEl.innerHTML = '<i class="fa-solid fa-clock-rotate-left text-amber-400"></i>バックログ（履歴・ボイス再生・シーン巻き戻し）';
+        if (engineState.backlog.length === 0) {
+          bodyEl.innerHTML = '<p class="text-slate-400 text-center py-8">まだ会話履歴がありません。</p>';
+          return;
+        }
+        let html = '<div class="space-y-3">';
+        engineState.backlog.forEach((entry, idx) => {
+          html += `
+            <div class="p-3 rounded-xl bg-studio-bg border border-studio-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-indigo-300 mb-1">${entry.speaker}</div>
+                <div class="text-sm text-slate-200 leading-relaxed">${entry.html}</div>
+              </div>
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                ${entry.voice ? `<button onclick="soundEngine.playVoice('${entry.voice}')" class="px-2.5 py-1 rounded-lg bg-pink-600/20 hover:bg-pink-600/40 text-pink-300 text-xs" title="ボイス再生"><i class="fa-solid fa-volume-high"></i></button>` : ''}
+                <button onclick="rewindToBacklog(${idx})" class="px-2.5 py-1 rounded-lg bg-amber-600/20 hover:bg-amber-600/40 text-amber-300 text-xs" title="このセリフの場面へ巻き戻す">
+                  <i class="fa-solid fa-backward-step mr-1"></i>巻き戻し
+                </button>
+              </div>
+            </div>
+          `;
+        });
+        html += '</div>';
+        bodyEl.innerHTML = html;
+        bodyEl.scrollTop = bodyEl.scrollHeight;
+      }
+
+      else if (mode === 'config') {
+        titleEl.innerHTML = '<i class="fa-solid fa-sliders text-purple-400"></i>コンフィグ＆UIカスタマイズ';
+        bodyEl.innerHTML = `
+          <div class="space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-3.5 rounded-xl bg-studio-bg border border-studio-border space-y-3">
+                <h4 class="font-bold text-indigo-300 text-xs uppercase">テキスト・進行設定</h4>
+                <div>
+                  <label class="flex justify-between text-xs mb-1"><span>文字表示ウェイト</span><span>${engineState.config.textSpeed}ms</span></label>
+                  <input type="range" min="5" max="80" value="${engineState.config.textSpeed}" oninput="engineState.config.textSpeed = Number(this.value)" class="w-full accent-indigo-500">
+                </div>
+                <div>
+                  <label class="flex justify-between text-xs mb-1"><span>オート待機時間</span><span>${(engineState.config.autoDelay/1000).toFixed(1)}秒</span></label>
+                  <input type="range" min="600" max="4000" step="200" value="${engineState.config.autoDelay}" oninput="engineState.config.autoDelay = Number(this.value)" class="w-full accent-indigo-500">
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-studio-bg border border-studio-border space-y-3">
+                <h4 class="font-bold text-pink-300 text-xs uppercase">UIスキン・透過度カスタマイズ</h4>
+                <div>
+                  <label class="block text-xs mb-1">ウィンドウデザインスキン</label>
+                  <div class="grid grid-cols-3 gap-1.5 text-xs">
+                    <button onclick="setWindowSkin('glass')" class="py-1.5 rounded bg-slate-800 hover:bg-indigo-600 border border-slate-600">グラス</button>
+                    <button onclick="setWindowSkin('cyber')" class="py-1.5 rounded bg-slate-800 hover:bg-indigo-600 border border-slate-600">サイバー</button>
+                    <button onclick="setWindowSkin('parchment')" class="py-1.5 rounded bg-slate-800 hover:bg-indigo-600 border border-slate-600">和紙・羊皮紙</button>
+                  </div>
+                </div>
+                <div>
+                  <label class="flex justify-between text-xs mb-1"><span>ウィンドウ不透明度</span><span>${Math.round(engineState.windowOpacity*100)}%</span></label>
+                  <input type="range" min="0.3" max="1" step="0.05" value="${engineState.windowOpacity}" oninput="setWindowOpacity(Number(this.value))" class="w-full accent-pink-500">
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-studio-bg border border-studio-border space-y-3">
+              <h4 class="font-bold text-emerald-300 text-xs uppercase">サウンド個別ボリューム調整</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label class="flex justify-between mb-1"><span>BGM音量</span><span>${Math.round(soundEngine.volumes.bgm*100)}%</span></label>
+                  <input type="range" min="0" max="1" step="0.05" value="${soundEngine.volumes.bgm}" oninput="soundEngine.volumes.bgm=Number(this.value); soundEngine.updateBgmGain()" class="w-full accent-emerald-500">
+                </div>
+                <div>
+                  <label class="flex justify-between mb-1"><span>SE（効果音）音量</span><span>${Math.round(soundEngine.volumes.se*100)}%</span></label>
+                  <input type="range" min="0" max="1" step="0.05" value="${soundEngine.volumes.se}" oninput="soundEngine.volumes.se=Number(this.value)" class="w-full accent-emerald-500">
+                </div>
+                <div>
+                  <label class="flex justify-between mb-1"><span>キャラクターボイス音量</span><span>${Math.round(soundEngine.volumes.voice*100)}%</span></label>
+                  <input type="range" min="0" max="1" step="0.05" value="${soundEngine.volumes.voice}" oninput="soundEngine.volumes.voice=Number(this.value)" class="w-full accent-emerald-500">
+                </div>
+                <div>
+                  <label class="flex justify-between mb-1"><span>システムUI音</span><span>${Math.round(soundEngine.volumes.system*100)}%</span></label>
+                  <input type="range" min="0" max="1" step="0.05" value="${soundEngine.volumes.system}" oninput="soundEngine.volumes.system=Number(this.value)" class="w-full accent-emerald-500">
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (mode === 'status') {
+        titleEl.innerHTML = '<i class="fa-solid fa-address-card text-pink-400"></i>プレイヤー＆ヒロイン・ステータス画面';
+        bodyEl.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-studio-bg border border-studio-border">
+              <div class="text-xs text-slate-400">主人公プロフィール</div>
+              <div class="text-xl font-bold text-white mt-1">${engineState.variables.player_name}</div>
+              <div class="mt-3 space-y-2 text-xs">
+                <div class="flex justify-between py-1 border-b border-slate-800"><span>所属部活</span><span class="text-indigo-300">星見台学園 天文部</span></div>
+                <div class="flex justify-between py-1 border-b border-slate-800"><span>所持金</span><span class="text-amber-300 font-mono">${engineState.variables.gold} G</span></div>
+                <div class="flex justify-between py-1"><span>現在章</span><span class="text-slate-200">${engineState.chapter}</span></div>
+              </div>
+            </div>
+            <div class="p-4 rounded-xl bg-studio-bg border border-studio-border flex items-center gap-4">
+              <img src="${BUILTIN_CHARACTERS.rin.expressions.smile}" class="w-20 h-28 object-contain bg-slate-900 rounded-xl border border-pink-500/30">
+              <div class="flex-1">
+                <div class="text-base font-bold text-pink-300">星野 凛</div>
+                <div class="text-xs text-slate-400 mb-2">天文部部長・幼馴染</div>
+                <div class="text-xs mb-1 flex justify-between"><span>好感度</span><span class="font-mono text-pink-400">${engineState.variables.affection} / 30</span></div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-pink-500 to-rose-400" style="width: ${Math.min(100, (engineState.variables.affection / 30) * 100)}%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function rewindToBacklog(idx) {
+      const entry = engineState.backlog[idx];
+      if (!entry) return;
+      engineState.backlog = engineState.backlog.slice(0, idx);
+      closeSystemModal();
+      restoreStateSnapshot(entry.snapshot);
+      showToast('選択したログの場面へ巻き戻しました', 'info');
+    }
+
+    function closeSystemModal() {
+      document.getElementById('systemModalBackdrop').classList.add('hidden');
+    }
+
+    function showTitleScreen() {
+      stopAutoAndSkip();
+      document.getElementById('titleScreenHeading').textContent = document.getElementById('projectTitleInput').value;
+      document.getElementById('titleScreenOverlay').classList.remove('hidden');
+    }
+
+    function startNewGameFromTitle() {
+      soundEngine.playSe('se_click');
+      runFromBeginning();
+    }
+
+    /**
+     * =========================================================================
+     * 11. エディタ・ビジュアルノード・デバッガ・素材マネージャー連携
+     * =========================================================================
+     */
+    function switchWorkspaceMode(mode) {
+      const left = document.getElementById('leftSidebar');
+      const center = document.getElementById('centerStageWrapper');
+      const right = document.getElementById('rightSidebar');
+      const extra = document.getElementById('extraGalleryView');
+
+      ['btnModeEditor', 'btnModePlayer', 'btnModeExtra'].forEach(id => {
+        const b = document.getElementById(id);
+        b.className = 'px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 text-slate-400 hover:text-white transition';
+      });
+
+      if (mode === 'editor') {
+        document.getElementById('btnModeEditor').className = 'px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-indigo-600 text-white shadow transition';
+        left.classList.remove('hidden');
+        center.classList.remove('hidden');
+        right.classList.remove('hidden');
+        extra.classList.add('hidden');
+      } else if (mode === 'player') {
+        document.getElementById('btnModePlayer').className = 'px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-indigo-600 text-white shadow transition';
+        left.classList.add('hidden');
+        center.classList.remove('hidden');
+        right.classList.add('hidden');
+        extra.classList.add('hidden');
+      } else if (mode === 'extra') {
+        document.getElementById('btnModeExtra').className = 'px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-indigo-600 text-white shadow transition';
+        left.classList.add('hidden');
+        center.classList.add('hidden');
+        right.classList.add('hidden');
+        extra.classList.remove('hidden');
+        renderExtraGallery();
+      }
+    }
+
+    function switchLeftTab(tab) {
+      document.getElementById('panelLeftAssets').classList.toggle('hidden', tab !== 'assets');
+      document.getElementById('panelLeftLabels').classList.toggle('hidden', tab !== 'labels');
+      document.getElementById('tabLeftAssets').className = tab === 'assets'
+        ? 'flex-1 py-2.5 text-center border-b-2 border-indigo-500 text-indigo-300 bg-indigo-500/5'
+        : 'flex-1 py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200';
+      document.getElementById('tabLeftLabels').className = tab === 'labels'
+        ? 'flex-1 py-2.5 text-center border-b-2 border-indigo-500 text-indigo-300 bg-indigo-500/5'
+        : 'flex-1 py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200';
+    }
+
+    function switchRightTab(tab) {
+      document.getElementById('panelRightScript').classList.toggle('hidden', tab !== 'script');
+      document.getElementById('panelRightNodes').classList.toggle('hidden', tab !== 'nodes');
+      document.getElementById('panelRightDebug').classList.toggle('hidden', tab !== 'debug');
+
+      ['Script', 'Nodes', 'Debug'].forEach(t => {
+        const active = t.toLowerCase() === tab;
+        document.getElementById(`tabRight${t}`).className = active
+          ? 'flex-1 py-2.5 text-center border-b-2 border-indigo-500 text-indigo-300 bg-indigo-500/5'
+          : 'flex-1 py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200';
+      });
+
+      if (tab === 'nodes') renderVisualNodes();
+      if (tab === 'debug') updateHudAndDebugger();
+    }
+
+    function onScriptEdited() {
+      const val = document.getElementById('scenarioEditor').value;
+      engineState.scripts[engineState.lang] = val;
+      updateLineNumbers();
+      compileCurrentScript();
+    }
+
+    function updateLineNumbers() {
+      const editor = document.getElementById('scenarioEditor');
+      const count = editor.value.split('\n').length;
+      const nums = Array.from({ length: count }, (_, i) => i + 1).join('\n');
+      document.getElementById('lineNumbers').textContent = nums;
+    }
+
+    function syncLineNumbersScroll() {
+      document.getElementById('lineNumbers').scrollTop = document.getElementById('scenarioEditor').scrollTop;
+    }
+
+    function insertSnippet(snippet) {
+      const editor = document.getElementById('scenarioEditor');
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      editor.value = editor.value.substring(0, start) + snippet + editor.value.substring(end);
+      editor.selectionStart = editor.selectionEnd = start + snippet.length;
+      editor.focus();
+      onScriptEdited();
+    }
+
+    // GUIビジュアルノード一覧描画（スクリプトと双方向連動）
+    function renderVisualNodes() {
+      const canvas = document.getElementById('visualNodeCanvas');
+      if (!canvas) return;
+      canvas.innerHTML = '';
+
+      engineState.commands.forEach((cmd, idx) => {
+        const card = document.createElement('div');
+        let badgeColor = 'bg-slate-700 text-slate-200';
+        let title = '';
+        let detail = '';
+
+        if (cmd.type === 'label') {
+          badgeColor = 'bg-amber-500/20 text-amber-300 border border-amber-500/40';
+          title = `LABEL: ${cmd.name}`;
+          detail = 'ジャンプ分岐ターゲット';
+        } else if (cmd.type === 'tag') {
+          badgeColor = 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40';
+          title = `@${cmd.cmd.toUpperCase()}`;
+          detail = JSON.stringify(cmd.args);
+        } else {
+          badgeColor = 'bg-pink-500/20 text-pink-300 border border-pink-500/40';
+          title = cmd.speaker ? `セリフ [${cmd.speaker}]` : 'ナレーション';
+          detail = cmd.rawText;
+        }
+
+        card.className = 'p-2.5 rounded-xl bg-studio-panel border border-studio-border hover:border-indigo-500 transition relative';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded ${badgeColor}">${title}</span>
+            <button onclick="jumpToScriptLine(${cmd.line})" class="text-[10px] px-2 py-0.5 rounded bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300">
+              <i class="fa-solid fa-play mr-1"></i>L${cmd.line}から再生
+            </button>
+          </div>
+          <div class="text-xs text-slate-300 truncate">${detail}</div>
+          ${idx < engineState.commands.length - 1 ? '<div class="flex justify-center mt-1.5 text-slate-600 text-[10px]"><i class="fa-solid fa-arrow-down"></i></div>' : ''}
+        `;
+        canvas.appendChild(card);
+      });
+    }
+
+    function addVisualNodeBlock() {
+      insertSnippet('\n#星野 凛 [voice=rin_happy]\n「ビジュアルノードから新しいセリフブロックを追加したよ！」[p]\n');
+      renderVisualNodes();
+      showToast('新しいセリフノードを末尾に追加しました', 'success');
+    }
+
+    // ラベルアウトライン描画
+    function renderLabelOutline() {
+      const list = document.getElementById('labelOutlineList');
+      list.innerHTML = '';
+      Object.entries(engineState.labels).forEach(([label, cmdIdx]) => {
+        const line = engineState.commands[cmdIdx]?.line || 1;
+        const btn = document.createElement('button');
+        btn.className = 'w-full p-2.5 rounded-xl bg-studio-bg hover:bg-indigo-600/20 border border-studio-border hover:border-indigo-500/50 text-left flex items-center justify-between transition';
+        btn.innerHTML = `
+          <span class="font-mono text-xs text-amber-300"><i class="fa-solid fa-bookmark mr-1.5"></i>${label}</span>
+          <span class="text-[10px] text-slate-400">Line ${line}</span>
+        `;
+        btn.onclick = () => jumpToScriptLine(line);
+        list.appendChild(btn);
+      });
+    }
+
+    // 変数＆デバッガ更新
+    function updateHudAndDebugger() {
+      document.getElementById('hudAffection').textContent = engineState.variables.affection ?? 0;
+      document.getElementById('hudPlayerName').textContent = engineState.variables.player_name ?? 'ユウト';
+
+      const varList = document.getElementById('debugVariablesList');
+      if (varList) {
+        varList.innerHTML = '';
+        Object.entries(engineState.variables).forEach(([k, v]) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2';
+          row.innerHTML = `
+            <span class="font-mono text-slate-300">${k}</span>
+            <input type="text" value="${v}" onchange="updateDebugVariable('${k}', this.value)" class="w-28 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-right font-mono text-indigo-300">
+          `;
+          varList.appendChild(row);
+        });
+      }
+
+      const flagList = document.getElementById('debugFlagsList');
+      if (flagList) {
+        flagList.innerHTML = '';
+        Object.entries(engineState.flags).forEach(([k, v]) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between';
+          row.innerHTML = `
+            <span class="font-mono text-slate-300">${k}</span>
+            <button onclick="toggleDebugFlag('${k}')" class="px-2.5 py-0.5 rounded font-mono text-[11px] ${v ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400'}">
+              ${v ? 'TRUE' : 'FALSE'}
+            </button>
+          `;
+          flagList.appendChild(row);
+        });
+      }
+    }
+
+    function updateDebugVariable(key, val) {
+      engineState.variables[key] = isNaN(Number(val)) ? val : Number(val);
+      updateHudAndDebugger();
+      showToast(`変数 ${key} を "${val}" に書き換えました`, 'info');
+    }
+
+    function toggleDebugFlag(key) {
+      engineState.flags[key] = !engineState.flags[key];
+      updateHudAndDebugger();
+    }
+
+    function addCustomVariablePrompt() {
+      const name = `var_${Object.keys(engineState.variables).length + 1}`;
+      engineState.variables[name] = 0;
+      updateHudAndDebugger();
+    }
+
+    // 素材マネージャー描画＆アップロード＆未使用検出
+    function renderAssetManager() {
+      const bgContainer = document.getElementById('assetListBg');
+      bgContainer.innerHTML = '';
+      const allBgs = { ...BUILTIN_BACKGROUNDS, ...engineState.customAssets.bg };
+      Object.values(allBgs).forEach(bg => {
+        const card = document.createElement('div');
+        card.className = 'rounded-xl overflow-hidden bg-studio-bg border border-studio-border hover:border-sky-400 cursor-pointer group transition';
+        card.onclick = () => insertSnippet(`@bg id="${bg.id}" time="day" trans="crossfade"\n`);
+        card.innerHTML = `
+          <div class="h-14 bg-cover bg-center" style="background-image:url('${bg.url}')"></div>
+          <div class="p-1.5 text-[11px] truncate text-slate-300 group-hover:text-white">${bg.name}</div>
+        `;
+        bgContainer.appendChild(card);
+      });
+
+      const charaContainer = document.getElementById('assetListChara');
+      charaContainer.innerHTML = '';
+      Object.values(BUILTIN_CHARACTERS).forEach(ch => {
+        const card = document.createElement('div');
+        card.className = 'rounded-xl overflow-hidden bg-studio-bg border border-studio-border hover:border-pink-400 cursor-pointer flex items-center gap-2 p-1.5 transition';
+        card.onclick = () => insertSnippet(`@chara id="${ch.id}" name="${ch.name}" expr="smile" pos="center"\n`);
+        card.innerHTML = `
+          <img src="${ch.expressions.smile}" class="w-9 h-11 object-contain bg-slate-900 rounded">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-200 truncate">${ch.name}</div>
+            <div class="text-[10px] text-slate-500">5表情差分</div>
+          </div>
+        `;
+        charaContainer.appendChild(card);
+      });
+
+      const cgContainer = document.getElementById('assetListCg');
+      cgContainer.innerHTML = '';
+      Object.values(BUILTIN_CGS).forEach(cg => {
+        const card = document.createElement('div');
+        card.className = 'rounded-xl overflow-hidden bg-studio-bg border border-studio-border hover:border-amber-400 cursor-pointer transition';
+        card.onclick = () => insertSnippet(`@cg id="${cg.id}" zoom="1.1"\n`);
+        card.innerHTML = `
+          <div class="h-12 bg-cover bg-center" style="background-image:url('${cg.url}')"></div>
+          <div class="p-1 text-[10px] truncate text-slate-300">${cg.title}</div>
+        `;
+        cgContainer.appendChild(card);
+      });
+
+      const audioContainer = document.getElementById('assetListAudio');
+      audioContainer.innerHTML = '';
+      const audioItems = [
+        { id: 'bgm_daily', label: 'BGM: 穏やかな放課後', type: 'bgm' },
+        { id: 'bgm_sunset', label: 'BGM: 茜色の約束', type: 'bgm' },
+        { id: 'bgm_starry', label: 'BGM: 星屑の記憶', type: 'bgm' },
+        { id: 'se_chime', label: 'SE: 学校のチャイム', type: 'se' }
+      ];
+      audioItems.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'px-2.5 py-1.5 rounded-lg bg-studio-bg border border-studio-border flex items-center justify-between text-xs';
+        row.innerHTML = `
+          <span class="truncate text-slate-300">${item.label}</span>
+          <div class="flex items-center gap-1">
+            <button onclick="itemPreviewAudio('${item.type}', '${item.id}')" class="p-1 text-emerald-400 hover:text-emerald-300" title="試聴"><i class="fa-solid fa-play"></i></button>
+            <button onclick="insertSnippet('@${item.type} id=&quot;${item.id}&quot;\n')" class="p-1 text-indigo-400 hover:text-indigo-300" title="タグ挿入"><i class="fa-solid fa-plus"></i></button>
+          </div>
+        `;
+        audioContainer.appendChild(row);
+      });
+    }
+
+    function itemPreviewAudio(type, id) {
+      if (type === 'bgm') soundEngine.playBgm(id);
+      else soundEngine.playSe(id);
+    }
+
+    function handleAssetUpload(e) {
+      const files = Array.from(e.target.files);
+      files.forEach(file => {
+        const url = URL.createObjectURL(file);
+        const cleanId = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_]/g, '_');
+        if (file.type.startsWith('image/')) {
+          engineState.customAssets.bg[cleanId] = { id: cleanId, name: file.name, url };
+        } else if (file.type.startsWith('audio/')) {
+          soundEngine.customAudioBuffers[cleanId] = url;
+        }
+      });
+      renderAssetManager();
+      showToast(`${files.length}件の素材をインポートしました`, 'success');
+    }
+
+    function detectUnusedAssets() {
+      const script = engineState.scripts[engineState.lang];
+      const allIds = [...Object.keys(BUILTIN_BACKGROUNDS), ...Object.keys(BUILTIN_CGS), ...Object.keys(engineState.customAssets.bg)];
+      const unused = allIds.filter(id => !script.includes(`"${id}"`));
+      showToast(unused.length ? `未使用アセット検出: ${unused.join(', ')}` : 'すべての画像アセットが使用されています！', 'info');
+    }
+
+    // エラーチェッカー表示
+    function updateErrorBadge() {
+      const btn = document.getElementById('errorBadgeBtn');
+      const txt = document.getElementById('errorCountText');
+      const count = engineState.errors.length;
+      txt.textContent = `エラー ${count}件`;
+      if (count > 0) {
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-500/15 text-rose-400 border border-rose-500/40 flex items-center gap-1.5 hover:bg-rose-500/25 transition';
+      } else {
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5 hover:bg-emerald-500/20 transition';
+      }
+    }
+
+    function showErrorInspector() {
+      const titleEl = document.getElementById('systemModalTitle');
+      const bodyEl = document.getElementById('systemModalBody');
+      titleEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-400"></i>構文・リンク切れリアルタイム診断';
+      if (engineState.errors.length === 0) {
+        bodyEl.innerHTML = '<div class="text-center py-8 text-emerald-400"><i class="fa-solid fa-circle-check text-3xl mb-2"></i><p>構文エラーやジャンプ先リンク切れは検出されませんでした！</p></div>';
+      } else {
+        bodyEl.innerHTML = engineState.errors.map(err => `
+          <div class="p-3 mb-2 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between">
+            <span class="text-rose-300 text-xs"><strong>Line ${err.line}:</strong> ${err.msg}</span>
+            <button onclick="closeSystemModal(); jumpToScriptLine(${err.line})" class="px-2.5 py-1 rounded bg-rose-600 text-white text-xs">該当行へ</button>
+          </div>
+        `).join('');
+      }
+      document.getElementById('systemModalBackdrop').classList.remove('hidden');
+    }
+
+    /**
+     * =========================================================================
+     * 12. エクストラモード（CGギャラリー・サウンドテスト・エンディング鑑賞）
+     * =========================================================================
+     */
+    function renderExtraGallery() {
+      const cgGrid = document.getElementById('extraCgGrid');
+      cgGrid.innerHTML = '';
+      Object.values(BUILTIN_CGS).forEach(cg => {
+        const unlocked = engineState.unlockedCgs.has(cg.id);
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl overflow-hidden bg-studio-panel border border-studio-border shadow-lg';
+        card.innerHTML = unlocked ? `
+          <div class="aspect-video bg-cover bg-center" style="background-image:url('${cg.url}')"></div>
+          <div class="p-3 flex items-center justify-between">
+            <span class="font-bold text-sm text-white">${cg.title}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-pink-500/20 text-pink-300">UNLOCKED</span>
+          </div>
+        ` : `
+          <div class="aspect-video bg-slate-900 flex flex-col items-center justify-center text-slate-600">
+            <i class="fa-solid fa-lock text-2xl mb-1"></i>
+            <span class="text-xs">未解放スチル</span>
+          </div>
+          <div class="p-3 text-xs text-slate-500">？？？</div>
+        `;
+        cgGrid.appendChild(card);
+      });
+
+      const bgmList = document.getElementById('extraBgmList');
+      bgmList.innerHTML = '';
+      [
+        { id: 'bgm_daily', title: 'Track 01: 放課後の陽だまり', desc: '日常シーンメインテーマ' },
+        { id: 'bgm_sunset', title: 'Track 02: 茜色のチャイム', desc: '夕暮れの屋上テーマ' },
+        { id: 'bgm_starry', title: 'Track 03: 星屑のメモリィ', desc: 'クライマックス・流星群テーマ' }
+      ].forEach(track => {
+        const item = document.createElement('div');
+        item.className = 'p-4 rounded-2xl bg-studio-panel border border-studio-border flex items-center justify-between';
+        item.innerHTML = `
+          <div>
+            <div class="font-bold text-sm text-white">${track.title}</div>
+            <div class="text-xs text-slate-400">${track.desc}</div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="soundEngine.playBgm('${track.id}')" class="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center"><i class="fa-solid fa-play"></i></button>
+            <button onclick="soundEngine.stopBgm()" class="w-9 h-9 rounded-xl bg-slate-700 hover:bg-slate-600 text-white flex items-center justify-center"><i class="fa-solid fa-stop"></i></button>
+          </div>
+        `;
+        bgmList.appendChild(item);
+      });
+
+      const endList = document.getElementById('extraEndingList');
+      endList.innerHTML = '';
+      [
+        { id: 'true_end', title: 'TRUE END: 星屑の約束', label: '*ending_true' },
+        { id: 'normal_end', title: 'NORMAL END: 放課後の観測者', label: '*ending_normal' }
+      ].forEach(end => {
+        const reached = Boolean(engineState.unlockedEndings[end.id]);
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-2xl bg-studio-panel border border-studio-border flex items-center justify-between';
+        card.innerHTML = `
+          <div>
+            <div class="font-bold text-sm ${reached ? 'text-amber-300' : 'text-slate-500'}">${reached ? end.title : '未到達エンディング'}</div>
+            <div class="text-xs text-slate-400">${reached ? 'シーン回想再生が可能です' : '本編をプレイして解放しよう'}</div>
+          </div>
+          ${reached ? `<button onclick="switchWorkspaceMode('editor'); jumpToScriptLine(engineState.commands[engineState.labels['${end.label}']]?.line || 1)" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">回想再生</button>` : '<i class="fa-solid fa-lock text-slate-600"></i>'}
+        `;
+        endList.appendChild(card);
+      });
+    }
+
+    function unlockAllExtrasForPreview() {
+      Object.keys(BUILTIN_CGS).forEach(id => engineState.unlockedCgs.add(id));
+      engineState.unlockedEndings['true_end'] = 'TRUE END: 星屑の約束';
+      engineState.unlockedEndings['normal_end'] = 'NORMAL END: 放課後の観測者';
+      renderExtraGallery();
+      showToast('すべてのCG・エンディングを解放しました', 'success');
+    }
+
+    /**
+     * =========================================================================
+     * 13. 外部連携（多言語切替・JSON/CSVエクスポート＆インポート）・トースト
+     * =========================================================================
+     */
+    function toggleLanguage() {
+      engineState.lang = engineState.lang === 'JP' ? 'EN' : 'JP';
+      document.getElementById('currentLangLabel').textContent = engineState.lang;
+      document.getElementById('scenarioEditor').value = engineState.scripts[engineState.lang];
+      updateLineNumbers();
+      runFromBeginning();
+      showToast(`言語モードを「${engineState.lang === 'JP' ? '日本語' : 'English'}」に切り替えました`, 'info');
+    }
+
+    function toggleProjectMenu() {
+      document.getElementById('projectDropdown').classList.toggle('hidden');
+    }
+
+    function exportProjectJSON() {
+      const data = {
+        title: document.getElementById('projectTitleInput').value,
+        scripts: engineState.scripts,
+        variables: engineState.variables
+      };
+      downloadTextFile(JSON.stringify(data, null, 2), 'kotoba_project.json', 'application/json');
+      showToast('プロジェクトJSONを書き出しました', 'success');
+    }
+
+    function importProjectJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.title) document.getElementById('projectTitleInput').value = parsed.title;
+          if (parsed.scripts) engineState.scripts = parsed.scripts;
+          document.getElementById('scenarioEditor').value = engineState.scripts[engineState.lang];
+          updateLineNumbers();
+          runFromBeginning();
+          showToast('プロジェクトJSONを読み込みました', 'success');
+        } catch {
+          showToast('JSONの読み込みに失敗しました', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportLocalizationCSV() {
+      const lines = ['Line,Speaker,Text'];
+      engineState.commands.forEach(c => {
+        if (c.type === 'text') {
+          lines.push(`${c.line},"${c.speaker}","${c.rawText.replace(/"/g, '""')}"`);
+        }
+      });
+      downloadTextFile(lines.join('\n'), 'scenario_localization.csv', 'text/csv;charset=utf-8;');
+      showToast('ローカライズ用CSVを出力しました', 'success');
+    }
+
+    function importScenarioCSV(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const rows = ev.target.result.split('\n').slice(1);
+        let generated = '; Imported from CSV\n@bg id="classroom" time="day"\n';
+        rows.forEach(r => {
+          const cols = r.split(',');
+          if (cols.length >= 3) {
+            const spk = cols[1].replace(/^"|"$/g, '');
+            const txt = cols.slice(2).join(',').replace(/^"|"$/g, '');
+            if (txt.trim()) generated += `#${spk}\n${txt.trim()}[p]\n\n`;
+          }
+        });
+        engineState.scripts[engineState.lang] = generated;
+        document.getElementById('scenarioEditor').value = generated;
+        updateLineNumbers();
+        runFromBeginning();
+        showToast('CSVからシナリオを一括インポートしました', 'success');
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadTextFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 border-indigo-500/60 text-indigo-200',
+        success: 'bg-slate-900 border-emerald-500/60 text-emerald-200',
+        error: 'bg-slate-900 border-rose-500/60 text-rose-200'
+      };
+      toast.className = `px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium backdrop-blur-md transition-all transform translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    /**
+     * =========================================================================
+     * 14. 初期化ブートストラップ
+     * =========================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      const editor = document.getElementById('scenarioEditor');
+      editor.value = engineState.scripts.JP;
+      updateLineNumbers();
+      renderAssetManager();
+      updateHudAndDebugger();
+      startParticleLoop();
+      runFromBeginning();
+    });
+  </script>
+</body>
+</html>
