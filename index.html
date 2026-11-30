@@ -40,7 +40,6 @@
     }
   </script>
   <style>
-    /* カスタムスクロールバーとゲーム演出用アニメーション */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
@@ -53,7 +52,6 @@
       overflow-x: hidden;
     }
 
-    /* カメラシェイクアニメーション */
     @keyframes cameraShake {
       0%, 100% { transform: translate(0, 0) rotate(0deg); }
       15% { transform: translate(-8px, 6px) rotate(-0.8deg); }
@@ -66,7 +64,6 @@
       animation: cameraShake 0.45s cubic-bezier(.36,.07,.19,.97) both;
     }
 
-    /* フラッシュ演出 */
     @keyframes screenFlash {
       0% { opacity: 0.95; }
       100% { opacity: 0; }
@@ -75,7 +72,6 @@
       animation: screenFlash 0.55s ease-out forwards;
     }
 
-    /* トランジション効果 */
     @keyframes wipeIn {
       from { clip-path: inset(0 100% 0 0); }
       to { clip-path: inset(0 0 0 0); }
@@ -92,7 +88,6 @@
       animation: blindIn 0.7s ease-out forwards;
     }
 
-    /* テキスト装飾クラス */
     .text-outline {
       text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0 2px 6px rgba(0,0,0,0.9);
     }
@@ -100,7 +95,6 @@
       text-shadow: 2px 3px 6px rgba(0, 0, 0, 0.85);
     }
 
-    /* クリック待ちカーソル点滅 */
     @keyframes bounceCursor {
       0%, 100% { transform: translateY(0); opacity: 1; }
       50% { transform: translateY(4px); opacity: 0.5; }
@@ -109,7 +103,6 @@
       animation: bounceCursor 0.9s infinite ease-in-out;
     }
 
-    /* メッセージウィンドウスキン */
     .skin-glass {
       background: linear-gradient(180deg, rgba(15, 23, 42, var(--win-opacity, 0.86)) 0%, rgba(9, 13, 24, var(--win-opacity, 0.94)) 100%);
       backdrop-filter: blur(12px);
@@ -131,7 +124,6 @@
       color: #291d12 !important;
     }
 
-    /* ルビ表示調整 */
     ruby rt {
       font-size: 0.55em;
       color: #a5b4fc;
@@ -154,7 +146,7 @@
       <div>
         <div class="flex items-center gap-2">
           <span class="font-bold tracking-wider text-sm sm:text-base bg-clip-text text-transparent bg-gradient-to-r from-indigo-300 via-white to-pink-300">KOTOBA STUDIO</span>
-          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">v2.6 ENGINE</span>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">v2.7 ENGINE</span>
         </div>
         <input id="projectTitleInput" type="text" value="" placeholder="無題のプロジェクト（タイトルを入力）" oninput="onProjectTitleChanged()" class="bg-transparent text-xs text-slate-300 placeholder-slate-500 hover:text-slate-100 focus:text-white focus:outline-none border-b border-transparent focus:border-indigo-500 transition w-48 sm:w-64" title="プロジェクトタイトルを編集">
       </div>
@@ -175,25 +167,21 @@
 
     <!-- 右側クイックアクション -->
     <div class="flex items-center gap-1.5 sm:gap-2">
-      <!-- 自動保存ステータス＆手動保存ボタン -->
       <button onclick="manualSaveWorkspace()" id="saveStatusBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 flex items-center gap-1.5 transition" title="ブラウザに現在の制作データを保存">
         <i class="fa-solid fa-cloud-arrow-up"></i>
         <span id="saveStatusText">保存済み</span>
       </button>
 
-      <!-- エラー検出インジケータ -->
       <button onclick="showErrorInspector()" id="errorBadgeBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5 hover:bg-emerald-500/20 transition" title="構文・リンク切れチェック">
         <i class="fa-solid fa-circle-check"></i>
         <span id="errorCountText">エラー 0件</span>
       </button>
 
-      <!-- 多言語切替 -->
       <button onclick="toggleLanguage()" id="langToggleBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studio-card hover:bg-slate-700 text-slate-200 border border-studio-border flex items-center gap-1.5 transition" title="多言語ローカライズ切替">
         <i class="fa-solid fa-globe text-indigo-400"></i>
         <span id="currentLangLabel">JP</span>
       </button>
 
-      <!-- ファイルメニュー -->
       <div class="relative group">
         <button onclick="toggleProjectMenu()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studio-card hover:bg-slate-700 text-slate-200 border border-studio-border flex items-center gap-1.5 transition">
           <i class="fa-solid fa-folder-open text-amber-400"></i>
@@ -231,12 +219,11 @@
     </div>
   </header>
 
-  <!-- ==================== メインワークスペース (3ペイン独立スクロール＆上ぞろえ) ==================== -->
+  <!-- ==================== メインワークスペース ==================== -->
   <main id="mainWorkspace" class="flex-1 flex flex-col lg:flex-row lg:items-start min-h-0 overflow-hidden">
 
-    <!-- 【左ペイン】素材マネージャー＆シーンアウトライン (独立スクロール) -->
+    <!-- 【左ペイン】素材マネージャー＆シーンアウトライン -->
     <aside id="leftSidebar" class="w-full lg:w-64 xl:w-72 bg-studio-panel border-b lg:border-b-0 lg:border-r border-studio-border flex flex-col max-h-80 lg:max-h-none lg:h-full min-h-0 shrink-0">
-      <!-- サブタブ -->
       <div class="flex border-b border-studio-border text-xs font-medium shrink-0">
         <button onclick="switchLeftTab('assets')" id="tabLeftAssets" class="flex-1 py-2.5 text-center border-b-2 border-indigo-500 text-indigo-300 bg-indigo-500/5">
           <i class="fa-solid fa-layer-group mr-1"></i>素材管理
@@ -248,22 +235,29 @@
 
       <!-- 素材管理パネル -->
       <div id="panelLeftAssets" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-4">
-        <!-- 素材インポートボタン -->
-        <div class="flex items-center justify-between gap-2">
-          <label class="flex-1 py-1.5 px-2.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-xs font-medium text-center cursor-pointer transition">
-            <i class="fa-solid fa-plus mr-1"></i>画像/音声インポート
-            <input type="file" accept="image/*,audio/*" multiple onchange="handleAssetUpload(event)" class="hidden">
-          </label>
+        <!-- 素材新規登録ボタン群 -->
+        <div class="flex items-center justify-between gap-1.5">
+          <button onclick="openAssetRegisterModal('bg')" class="flex-1 py-1.5 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold text-center shadow transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-plus"></i><span>素材新規登録</span>
+          </button>
           <button onclick="detectUnusedAssets()" class="py-1.5 px-2.5 rounded-lg bg-studio-card hover:bg-slate-700 border border-studio-border text-slate-300 text-xs" title="未使用素材を検出">
             <i class="fa-solid fa-broom text-amber-400"></i>
           </button>
+        </div>
+
+        <!-- 内蔵素材が非表示にされている場合の復元バー -->
+        <div id="restoreBuiltinsBar" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-between text-[11px] text-slate-400">
+          <span>非表示の内蔵素材あり</span>
+          <button onclick="restoreHiddenBuiltins()" class="text-indigo-400 hover:text-indigo-300 font-medium underline">すべて復元</button>
         </div>
 
         <!-- 背景アセット -->
         <div>
           <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 flex items-center justify-between">
             <span><i class="fa-solid fa-image mr-1 text-sky-400"></i>背景 (BG)</span>
-            <span class="text-[10px] text-slate-500">クリックで追加</span>
+            <button onclick="openAssetRegisterModal('bg')" class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 transition">
+              +追加
+            </button>
           </h3>
           <div id="assetListBg" class="grid grid-cols-2 gap-2"></div>
         </div>
@@ -272,23 +266,31 @@
         <div>
           <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 flex items-center justify-between">
             <span><i class="fa-solid fa-user-astronaut mr-1 text-pink-400"></i>立ち絵 (Chara)</span>
-            <span class="text-[10px] text-slate-500">クリックで追加</span>
+            <button onclick="openAssetRegisterModal('chara')" class="text-[10px] px-1.5 py-0.5 rounded bg-pink-500/15 hover:bg-pink-500/30 text-pink-300 border border-pink-500/30 transition">
+              +追加
+            </button>
           </h3>
           <div id="assetListChara" class="grid grid-cols-2 gap-2"></div>
         </div>
 
         <!-- イベントCG -->
         <div>
-          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
-            <i class="fa-solid fa-star mr-1 text-amber-400"></i>イベントCG (Still)
+          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 flex items-center justify-between">
+            <span><i class="fa-solid fa-star mr-1 text-amber-400"></i>イベントCG (Still)</span>
+            <button onclick="openAssetRegisterModal('cg')" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 transition">
+              +追加
+            </button>
           </h3>
           <div id="assetListCg" class="grid grid-cols-2 gap-2"></div>
         </div>
 
         <!-- サウンド (BGM / SE) -->
         <div>
-          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
-            <i class="fa-solid fa-music mr-1 text-emerald-400"></i>サウンド (BGM / SE)
+          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 flex items-center justify-between">
+            <span><i class="fa-solid fa-music mr-1 text-emerald-400"></i>サウンド (BGM / SE)</span>
+            <button onclick="openAssetRegisterModal('audio')" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 transition">
+              +追加
+            </button>
           </h3>
           <div id="assetListAudio" class="space-y-1.5"></div>
         </div>
@@ -300,7 +302,7 @@
         <div id="labelOutlineList" class="space-y-1.5"></div>
       </div>
 
-      <!-- ★ 常設サウンド音量＆文字速度リアルタイムミキサー ★ -->
+      <!-- 常設サウンド音量＆文字速度リアルタイムミキサー -->
       <div class="border-t border-studio-border bg-slate-950/85 p-3 space-y-2.5 text-xs shrink-0">
         <div class="flex items-center justify-between">
           <span class="font-bold text-slate-200 flex items-center gap-1.5">
@@ -312,7 +314,6 @@
         </div>
 
         <div class="space-y-2">
-          <!-- BGM音量 -->
           <div>
             <div class="flex items-center justify-between text-[11px] text-slate-400 mb-0.5">
               <span class="flex items-center gap-1"><i class="fa-solid fa-music text-indigo-400 w-3.5"></i>BGM音量</span>
@@ -321,7 +322,6 @@
             <input id="mixerBgmSlider" type="range" min="0" max="1" step="0.05" value="0.5" oninput="updateVolumeSetting('bgm', this.value)" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
           </div>
 
-          <!-- SE音量 -->
           <div>
             <div class="flex items-center justify-between text-[11px] text-slate-400 mb-0.5">
               <button onclick="soundEngine.playSe('se_chime')" class="flex items-center gap-1 hover:text-emerald-300 transition" title="クリックでSE試聴">
@@ -332,7 +332,6 @@
             <input id="mixerSeSlider" type="range" min="0" max="1" step="0.05" value="0.7" oninput="updateVolumeSetting('se', this.value)" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500">
           </div>
 
-          <!-- ボイス音量 -->
           <div>
             <div class="flex items-center justify-between text-[11px] text-slate-400 mb-0.5">
               <button onclick="soundEngine.playVoice('rin_happy')" class="flex items-center gap-1 hover:text-pink-300 transition" title="クリックでボイス試聴">
@@ -343,7 +342,6 @@
             <input id="mixerVoiceSlider" type="range" min="0" max="1" step="0.05" value="0.85" oninput="updateVolumeSetting('voice', this.value)" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-pink-500">
           </div>
 
-          <!-- 文字送り速度 -->
           <div>
             <div class="flex items-center justify-between text-[11px] text-slate-400 mb-0.5">
               <span class="flex items-center gap-1"><i class="fa-solid fa-gauge-high text-sky-400 w-3.5"></i>文字送りウェイト</span>
@@ -355,7 +353,7 @@
       </div>
     </aside>
 
-    <!-- 【中央ペイン】ゲーム実行ステージ＆コントロール (上ぞろえ・独立スクロール) -->
+    <!-- 【中央ペイン】ゲーム実行ステージ＆コントロール -->
     <section id="centerStageWrapper" class="flex-1 bg-studio-bg flex flex-col items-center justify-start p-2 sm:p-4 lg:h-full min-h-0 overflow-y-auto relative">
 
       <!-- 上部デバッグ・クイック操作バー -->
@@ -369,7 +367,6 @@
           </span>
         </div>
 
-        <!-- クイック演出テストボタン群 -->
         <div class="flex flex-wrap items-center gap-1.5">
           <button onclick="toggleWindowMode()" id="btnToggleAdvNvl" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-studio-card border border-studio-border text-slate-200 transition" title="ADV / NVL ウィンドウ形式切替">
             <i class="fa-solid fa-window-maximize mr-1 text-indigo-400"></i>ADV形式
@@ -389,30 +386,22 @@
       <!-- ★ ノベルゲーム本体キャンバス (16:9 レスポンシブステージ) ★ -->
       <div id="novelViewport" onclick="handleStageClick(event)" class="relative w-full max-w-5xl aspect-video bg-slate-950 rounded-2xl overflow-hidden shadow-2xl border border-slate-700/80 cursor-pointer group shrink-0">
 
-        <!-- レイヤー1: 背景 (BG) & トランジション -->
         <div id="bgLayerOld" class="absolute inset-0 bg-cover bg-center transition-all duration-700"></div>
         <div id="bgLayerCurrent" class="absolute inset-0 bg-cover bg-center transition-all duration-700"></div>
-        <!-- 時間帯オーバーレイ (昼・夕・夜) -->
         <div id="timeOverlay" class="absolute inset-0 pointer-events-none transition-colors duration-700"></div>
 
-        <!-- レイヤー2: 立ち絵 (キャラクタースプライト) -->
         <div id="characterLayer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
 
-        <!-- レイヤー3: イベントCG (スチル) -->
         <div id="cgLayer" class="absolute inset-0 bg-cover bg-center opacity-0 pointer-events-none transition-all duration-700 transform scale-100"></div>
 
-        <!-- レイヤー4: パーティクルキャンバス (雨・雪・桜吹雪・光の粒子) -->
         <canvas id="particleCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
 
-        <!-- レイヤー5: 色調・フラッシュエフェクト -->
         <div id="toneFilterOverlay" class="absolute inset-0 pointer-events-none transition-all duration-500"></div>
         <div id="flashOverlay" class="absolute inset-0 bg-white opacity-0 pointer-events-none"></div>
 
-        <!-- レイヤー6: ステータスバー HUD (変数が設定されている時のみ動的表示) -->
         <div id="inGameHud" class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-20">
           <div id="hudVariablesContainer" class="flex flex-wrap items-center gap-2"></div>
 
-          <!-- タイトル画面ボタン＆インジケータ -->
           <div class="flex items-center gap-2 pointer-events-auto ml-auto">
             <span id="autoStatusPill" class="hidden px-2.5 py-1 rounded-full bg-emerald-500/80 text-white text-[11px] font-bold animate-pulse">
               <i class="fa-solid fa-forward mr-1"></i>AUTO
@@ -426,9 +415,7 @@
           </div>
         </div>
 
-        <!-- レイヤー7: メッセージウィンドウ (ADV / NVL 切り替え対応) -->
         <div id="messageWindowContainer" class="absolute inset-x-3 bottom-3 sm:inset-x-6 sm:bottom-5 z-20 transition-all duration-300">
-          <!-- ネームプレート -->
           <div id="namePlate" class="hidden inline-flex items-center gap-2 px-4 py-1.5 mb-1.5 rounded-xl bg-indigo-600/90 border border-indigo-300/40 text-white font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md transition-colors">
             <span id="speakerDot" class="w-2 h-2 rounded-full bg-white"></span>
             <span id="speakerName"></span>
@@ -437,13 +424,11 @@
             </button>
           </div>
 
-          <!-- テキストボックス本体 -->
           <div id="messageBox" class="skin-glass rounded-2xl p-4 sm:p-5 min-h-[105px] sm:min-h-[125px] flex flex-col justify-between relative transition-all">
             <div id="messageText" class="msg-body-text text-sm sm:text-base md:text-lg leading-relaxed tracking-wide text-slate-400 font-normal break-words">
               シナリオは空です。右側のパネルからセリフや背景を追加してください。
             </div>
 
-            <!-- 改行・改ページ待ちアイコン -->
             <div class="flex items-center justify-end mt-1 h-4">
               <span id="waitIndicator" class="hidden text-indigo-400 text-xs sm:text-sm cursor-blink">
                 <i class="fa-solid fa-caret-down"></i>
@@ -452,7 +437,6 @@
           </div>
         </div>
 
-        <!-- レイヤー8: 選択肢オーバーレイ (タイムリミット対応) -->
         <div id="choiceOverlay" onclick="event.stopPropagation()" class="hidden absolute inset-0 bg-slate-950/60 backdrop-blur-sm z-30 flex flex-col items-center justify-center p-4">
           <div id="choiceTimerWrapper" class="hidden w-full max-w-md mb-4">
             <div class="flex justify-between text-xs text-amber-300 font-bold mb-1">
@@ -466,12 +450,10 @@
           <div id="choiceButtonsList" class="w-full max-w-lg space-y-3"></div>
         </div>
 
-        <!-- レイヤー9: 独自UI / ミニゲームオーバーレイ (名前入力・マップ移動・ステータス画面) -->
         <div id="customUiOverlay" onclick="event.stopPropagation()" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-md z-30 flex items-center justify-center p-4">
           <div id="customUiContent" class="w-full max-w-xl bg-studio-panel border border-studio-border rounded-2xl p-5 shadow-2xl"></div>
         </div>
 
-        <!-- レイヤー10: ゲーム内タイトル画面オーバーレイ -->
         <div id="titleScreenOverlay" onclick="event.stopPropagation()" class="hidden absolute inset-0 z-40 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-slate-950/70 via-indigo-950/80 to-slate-950/95 backdrop-blur-sm">
           <div class="mb-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs tracking-widest uppercase">
             Visual Novel Experience
@@ -496,7 +478,7 @@
         </div>
       </div>
 
-      <!-- 下部システムコマンドバー (セーブ/ロード/ログ/オート/スキップ/コンフィグ) -->
+      <!-- 下部システムコマンドバー -->
       <div class="w-full max-w-5xl mt-3 bg-studio-panel border border-studio-border rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
         <div class="flex flex-wrap items-center gap-1.5">
           <button onclick="openSystemModal('save')" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-slate-700 text-slate-200 transition flex items-center gap-1">
@@ -533,9 +515,8 @@
       </div>
     </section>
 
-    <!-- 【右ペイン】シナリオエディタ＆ビジュアルノード＆デバッガ (独立スクロール) -->
+    <!-- 【右ペイン】シナリオエディタ＆ビジュアルノード＆デバッガ -->
     <aside id="rightSidebar" class="w-full lg:w-96 xl:w-[460px] bg-studio-panel border-t lg:border-t-0 lg:border-l border-studio-border flex flex-col h-[580px] lg:h-full min-h-0 shrink-0">
-      <!-- 右ペインタブ -->
       <div class="flex border-b border-studio-border text-xs font-medium shrink-0">
         <button onclick="switchRightTab('nodes')" id="tabRightNodes" class="flex-1 py-2.5 text-center border-b-2 border-indigo-500 text-indigo-300 bg-indigo-500/5">
           <i class="fa-solid fa-cubes mr-1"></i>ビジュアル編集
@@ -548,9 +529,8 @@
         </button>
       </div>
 
-      <!-- 1. ビジュアルブロック編集パネル（ボタン＆フォームでノーコード編集） -->
+      <!-- 1. ビジュアルブロック編集パネル -->
       <div id="panelRightNodes" class="flex-1 min-h-0 flex flex-col overflow-hidden">
-        <!-- ワンクリックブロック追加ボタン群 -->
         <div class="p-2.5 bg-studio-bg border-b border-studio-border space-y-2 shrink-0">
           <div class="flex items-center justify-between text-[11px] text-slate-400">
             <span><i class="fa-solid fa-wand-magic-sparkles text-indigo-400 mr-1"></i>ボタンを押してブロック追加</span>
@@ -586,13 +566,11 @@
           </div>
         </div>
 
-        <!-- インラインGUI編集ブロック一覧 -->
         <div id="visualNodeCanvas" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2.5 bg-slate-950/60"></div>
       </div>
 
       <!-- 2. スクリプトエディタパネル -->
       <div id="panelRightScript" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden">
-        <!-- タグ挿入ツールバー -->
         <div class="p-2 bg-studio-bg border-b border-studio-border flex flex-wrap gap-1 text-[11px] shrink-0">
           <button onclick="insertSnippet('#\n新しいセリフをここに入力。[p]\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-pink-300" title="セリフ挿入">+セリフ</button>
           <button onclick="insertSnippet('@bg id=&quot;classroom&quot; time=&quot;day&quot; trans=&quot;crossfade&quot;\n')" class="px-2 py-1 rounded bg-studio-card hover:bg-slate-700 text-sky-300" title="背景変更">+背景</button>
@@ -604,7 +582,6 @@
           </button>
         </div>
 
-        <!-- テキストエリア -->
         <div class="flex-1 min-h-0 relative flex overflow-hidden font-mono text-xs">
           <div id="lineNumbers" class="w-9 py-3 bg-slate-950 text-slate-600 text-right pr-2 select-none overflow-hidden leading-5">1</div>
           <textarea id="scenarioEditor" spellcheck="false" placeholder="ここにシナリオを記述するか、ビジュアル編集からブロックを追加してください。" oninput="onScriptEdited()" onscroll="syncLineNumbersScroll()" class="flex-1 bg-slate-950/80 text-slate-100 placeholder-slate-600 p-3 leading-5 resize-none focus:outline-none overflow-auto whitespace-pre"></textarea>
@@ -631,7 +608,7 @@
       </div>
     </aside>
 
-    <!-- 【エクストラモード画面】CGギャラリー・サウンドテスト・エンディング鑑賞 -->
+    <!-- 【エクストラモード画面】 -->
     <section id="extraGalleryView" class="hidden flex-1 lg:h-full min-h-0 bg-studio-bg overflow-y-auto p-4 sm:p-8">
       <div class="max-w-5xl mx-auto space-y-8">
         <div class="flex items-center justify-between border-b border-studio-border pb-4">
@@ -646,7 +623,6 @@
           </button>
         </div>
 
-        <!-- イベントCGギャラリー -->
         <div>
           <h3 class="text-base font-bold text-slate-200 mb-3 flex items-center gap-2">
             <i class="fa-solid fa-image text-pink-400"></i>イベントCGギャラリー
@@ -654,7 +630,6 @@
           <div id="extraCgGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
         </div>
 
-        <!-- BGMサウンドテスト -->
         <div>
           <h3 class="text-base font-bold text-slate-200 mb-3 flex items-center gap-2">
             <i class="fa-solid fa-headphones text-emerald-400"></i>サウンドテスト (BGMプレイヤー)
@@ -662,7 +637,6 @@
           <div id="extraBgmList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
         </div>
 
-        <!-- エンディング＆シーン回想リスト -->
         <div>
           <h3 class="text-base font-bold text-slate-200 mb-3 flex items-center gap-2">
             <i class="fa-solid fa-film text-amber-400"></i>到達済みエンディング・シーン回想
@@ -673,7 +647,7 @@
     </section>
   </main>
 
-  <!-- ==================== システム汎用モーダル (セーブ/ロード/バックログ/コンフィグ/エラー) ==================== -->
+  <!-- ==================== システム汎用モーダル ==================== -->
   <div id="systemModalBackdrop" onclick="closeSystemModal()" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div onclick="event.stopPropagation()" class="bg-studio-panel border border-studio-border rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="px-5 py-3.5 border-b border-studio-border flex items-center justify-between">
@@ -693,7 +667,7 @@
   <script>
     /**
      * =========================================================================
-     * 1. 内蔵ビジュアル＆オーディオアセット定義（素材パレット用）
+     * 1. 内蔵ビジュアル＆オーディオアセット定義
      * =========================================================================
      */
     function svgToDataUri(svgString) {
@@ -704,6 +678,7 @@
       classroom: {
         id: 'classroom',
         name: '学園の教室',
+        isBuiltin: true,
         url: svgToDataUri(`
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
             <defs>
@@ -743,6 +718,7 @@
       rooftop: {
         id: 'rooftop',
         name: '放課後の屋上',
+        isBuiltin: true,
         url: svgToDataUri(`
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
             <defs>
@@ -774,6 +750,7 @@
       observatory: {
         id: 'observatory',
         name: '星空の展望台',
+        isBuiltin: true,
         url: svgToDataUri(`
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
             <defs>
@@ -863,6 +840,7 @@
         id: 'rin',
         name: '星野 凛',
         color: '#ec4899',
+        isBuiltin: true,
         expressions: {
           normal: generateCharacterSvg('rin', 'normal'),
           smile: generateCharacterSvg('rin', 'smile'),
@@ -875,6 +853,7 @@
         id: 'ren',
         name: '蒼井 蓮',
         color: '#0ea5e9',
+        isBuiltin: true,
         expressions: {
           normal: generateCharacterSvg('ren', 'normal'),
           smile: generateCharacterSvg('ren', 'smile'),
@@ -889,6 +868,7 @@
       cg_starry: {
         id: 'cg_starry',
         title: '約束の流星群',
+        isBuiltin: true,
         url: svgToDataUri(`
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
             <defs>
@@ -911,6 +891,7 @@
       cg_sunset: {
         id: 'cg_sunset',
         title: '茜色の屋上にて',
+        isBuiltin: true,
         url: svgToDataUri(`
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
             <defs>
@@ -927,6 +908,21 @@
           </svg>
         `)
       }
+    };
+
+    const BUILTIN_AUDIOS = [
+      { id: 'bgm_daily', label: 'BGM: 穏やかな放課後', type: 'bgm', isBuiltin: true },
+      { id: 'bgm_sunset', label: 'BGM: 茜色の約束', type: 'bgm', isBuiltin: true },
+      { id: 'bgm_starry', label: 'BGM: 星屑の記憶', type: 'bgm', isBuiltin: true },
+      { id: 'se_chime', label: 'SE: 学校のチャイム', type: 'se', isBuiltin: true }
+    ];
+
+    const EXPRESSION_LABELS = {
+      normal: '通常 (normal)',
+      smile: '笑顔 (smile)',
+      blush: '照れ (blush)',
+      surprise: '驚き (surprise)',
+      sad: '悲しみ (sad)'
     };
 
     /**
@@ -1137,7 +1133,7 @@
 
     /**
      * =========================================================================
-     * 3. 初期シナリオ（空の状態からスタート）
+     * 3. 初期シナリオ
      * =========================================================================
      */
     const DEFAULT_SCENARIO_JP = '';
@@ -1210,8 +1206,65 @@
         chara: {},
         cg: {},
         audio: {}
+      },
+      hiddenBuiltins: {
+        bg: [],
+        chara: [],
+        cg: [],
+        audio: []
       }
     };
+
+    // 内蔵＋カスタム統合アセット取得ヘルパー
+    function getAllBackgrounds() {
+      const res = {};
+      Object.values(BUILTIN_BACKGROUNDS).forEach(bg => {
+        if (!engineState.hiddenBuiltins.bg.includes(bg.id)) res[bg.id] = bg;
+      });
+      Object.values(engineState.customAssets.bg || {}).forEach(bg => {
+        res[bg.id] = bg;
+      });
+      return res;
+    }
+
+    function getAllCharacters() {
+      const res = {};
+      Object.values(BUILTIN_CHARACTERS).forEach(ch => {
+        if (!engineState.hiddenBuiltins.chara.includes(ch.id)) res[ch.id] = ch;
+      });
+      Object.values(engineState.customAssets.chara || {}).forEach(ch => {
+        res[ch.id] = ch;
+      });
+      return res;
+    }
+
+    function getAllCgs() {
+      const res = {};
+      Object.values(BUILTIN_CGS).forEach(cg => {
+        if (!engineState.hiddenBuiltins.cg.includes(cg.id)) res[cg.id] = cg;
+      });
+      Object.values(engineState.customAssets.cg || {}).forEach(cg => {
+        res[cg.id] = cg;
+      });
+      return res;
+    }
+
+    function getAllAudios() {
+      const list = [];
+      BUILTIN_AUDIOS.forEach(item => {
+        if (!engineState.hiddenBuiltins.audio.includes(item.id)) list.push(item);
+      });
+      Object.values(engineState.customAssets.audio || {}).forEach(item => {
+        list.push(item);
+      });
+      // 旧形式 customAudioBuffers 互換
+      Object.keys(soundEngine.customAudioBuffers).forEach(id => {
+        if (!engineState.customAssets.audio?.[id]) {
+          list.push({ id, label: `音声: ${id}`, type: 'bgm', isBuiltin: false });
+        }
+      });
+      return list;
+    }
 
     let autoSaveDebounceTimer = null;
 
@@ -1219,7 +1272,7 @@
       const doSave = () => {
         try {
           const payload = {
-            version: 1,
+            version: 2,
             savedAt: Date.now(),
             projectTitle: document.getElementById('projectTitleInput')?.value || '',
             lang: engineState.lang,
@@ -1236,6 +1289,7 @@
             windowSkin: engineState.windowSkin,
             windowOpacity: engineState.windowOpacity,
             customAssets: engineState.customAssets,
+            hiddenBuiltins: engineState.hiddenBuiltins,
             customAudioBuffers: soundEngine.customAudioBuffers
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -1243,6 +1297,7 @@
         } catch (err) {
           console.warn('localStorage save failed:', err);
           updateSaveStatusIndicator('error');
+          showToast('保存容量の上限に近づいています。不要な素材を削除してください。', 'error');
         }
       };
 
@@ -1278,7 +1333,22 @@
         if (data.windowMode) setWindowMode(data.windowMode);
         if (data.windowSkin) setWindowSkin(data.windowSkin);
         if (typeof data.windowOpacity === 'number') setWindowOpacity(data.windowOpacity);
-        if (data.customAssets) engineState.customAssets = data.customAssets;
+        if (data.customAssets) {
+          engineState.customAssets = {
+            bg: data.customAssets.bg || {},
+            chara: data.customAssets.chara || {},
+            cg: data.customAssets.cg || {},
+            audio: data.customAssets.audio || {}
+          };
+        }
+        if (data.hiddenBuiltins) {
+          engineState.hiddenBuiltins = {
+            bg: data.hiddenBuiltins.bg || [],
+            chara: data.hiddenBuiltins.chara || [],
+            cg: data.hiddenBuiltins.cg || [],
+            audio: data.hiddenBuiltins.audio || []
+          };
+        }
         if (data.customAudioBuffers) soundEngine.customAudioBuffers = data.customAudioBuffers;
 
         return true;
@@ -1316,7 +1386,7 @@
     }
 
     function resetEntireWorkspace() {
-      if (!confirm('保存されているプロジェクトデータ・シナリオ・変数・セーブスロットをすべて消去して、何もない初期状態に戻しますか？')) {
+      if (!confirm('保存されているプロジェクトデータ・シナリオ・追加素材・セーブスロットをすべて消去して、初期状態に戻しますか？')) {
         return;
       }
       localStorage.removeItem(STORAGE_KEY);
@@ -1335,6 +1405,7 @@
       engineState.unlockedCgs = new Set();
       engineState.unlockedEndings = {};
       engineState.customAssets = { bg: {}, chara: {}, cg: {}, audio: {} };
+      engineState.hiddenBuiltins = { bg: [], chara: [], cg: [], audio: [] };
       soundEngine.customAudioBuffers = {};
 
       document.getElementById('currentLangLabel').textContent = 'JP';
@@ -1345,7 +1416,7 @@
       compileCurrentScript();
       resetStageToBlank();
       updateSaveStatusIndicator('saved');
-      showToast('プロジェクトを真っさらな初期状態にリセットしました', 'info');
+      showToast('プロジェクトを初期状態にリセットしました', 'info');
     }
 
     function resetStageToBlank() {
@@ -1444,6 +1515,9 @@
         });
       }
 
+      const allBgs = { ...BUILTIN_BACKGROUNDS, ...engineState.customAssets.bg };
+      const allCharas = { ...BUILTIN_CHARACTERS, ...engineState.customAssets.chara };
+
       commands.forEach(c => {
         if (c.type === 'tag' && (c.cmd === 'jump' || c.cmd === 'choice' || c.cmd === 'if')) {
           const target = c.args.target || c.args.jump;
@@ -1452,9 +1526,13 @@
           }
         }
         if (c.type === 'tag' && c.cmd === 'bg' && c.args.id) {
-          const exists = BUILTIN_BACKGROUNDS[c.args.id] || engineState.customAssets.bg[c.args.id];
-          if (!exists) {
+          if (!allBgs[c.args.id]) {
             errors.push({ line: c.line, msg: `背景ID "${c.args.id}" が存在しません` });
+          }
+        }
+        if (c.type === 'tag' && c.cmd === 'chara' && c.args.id) {
+          if (!allCharas[c.args.id]) {
+            errors.push({ line: c.line, msg: `立ち絵ID "${c.args.id}" が存在しません` });
           }
         }
       });
@@ -1646,16 +1724,18 @@
           renderCgLayer(args.zoom || '1.0');
           return true;
 
-        case 'chara':
+        case 'chara': {
+          const allCharas = { ...BUILTIN_CHARACTERS, ...engineState.customAssets.chara };
           engineState.characters[args.id] = {
             id: args.id,
-            name: args.name || (BUILTIN_CHARACTERS[args.id]?.name || args.id),
+            name: args.name || (allCharas[args.id]?.name || args.id),
             expr: args.expr || 'normal',
             pos: args.pos || 'center',
             z: parseInt(args.z || '1', 10)
           };
           renderCharacters();
           return true;
+        }
 
         case 'chara_hide':
           if (args.id) delete engineState.characters[args.id];
@@ -1806,8 +1886,9 @@
       if (cmd.speaker) {
         namePlate.classList.remove('hidden');
         speakerNameEl.textContent = cmd.speaker;
-        const charObj = Object.values(BUILTIN_CHARACTERS).find(c => c.name === cmd.speaker);
-        if (charObj) {
+        const allCharas = { ...BUILTIN_CHARACTERS, ...engineState.customAssets.chara };
+        const charObj = Object.values(allCharas).find(c => c.name === cmd.speaker);
+        if (charObj && charObj.color) {
           namePlate.style.backgroundColor = charObj.color + 'dd';
           namePlate.style.borderColor = charObj.color;
         } else {
@@ -1950,7 +2031,8 @@
       engineState.bgId = bgId;
       engineState.bgTime = time;
 
-      const bgObj = BUILTIN_BACKGROUNDS[bgId] || engineState.customAssets.bg[bgId];
+      const allBgs = { ...BUILTIN_BACKGROUNDS, ...engineState.customAssets.bg };
+      const bgObj = allBgs[bgId];
       const url = bgObj ? bgObj.url : '';
 
       const oldLayer = document.getElementById('bgLayerOld');
@@ -1987,10 +2069,13 @@
       const layer = document.getElementById('characterLayer');
       layer.innerHTML = '';
 
+      const allCharas = { ...BUILTIN_CHARACTERS, ...engineState.customAssets.chara };
+
       Object.values(engineState.characters).forEach(ch => {
-        const builtin = BUILTIN_CHARACTERS[ch.id];
-        const customUrl = engineState.customAssets.chara[ch.id]?.url || engineState.customAssets.bg[ch.id]?.url;
-        const imgUrl = builtin ? (builtin.expressions[ch.expr] || builtin.expressions.normal) : customUrl;
+        const charDef = allCharas[ch.id];
+        const imgUrl = charDef
+          ? (charDef.expressions?.[ch.expr] || charDef.expressions?.normal || Object.values(charDef.expressions || {})[0] || charDef.url)
+          : (engineState.customAssets.bg[ch.id]?.url || '');
         if (!imgUrl) return;
 
         const img = document.createElement('img');
@@ -2024,7 +2109,8 @@
         cgLayer.style.transform = 'scale(1)';
         return;
       }
-      const cgObj = BUILTIN_CGS[engineState.cgId] || engineState.customAssets.cg[engineState.cgId] || engineState.customAssets.bg[engineState.cgId];
+      const allCgs = { ...BUILTIN_CGS, ...engineState.customAssets.cg, ...engineState.customAssets.bg };
+      const cgObj = allCgs[engineState.cgId];
       if (cgObj) {
         cgLayer.style.backgroundImage = `url("${cgObj.url}")`;
         cgLayer.style.opacity = '1';
@@ -2247,6 +2333,7 @@
       stopAutoAndSkip();
       const overlay = document.getElementById('customUiOverlay');
       const content = document.getElementById('customUiContent');
+      const bgs = Object.values(getAllBackgrounds());
 
       content.innerHTML = `
         <h3 class="text-lg font-bold text-white mb-1 flex items-center gap-2">
@@ -2254,18 +2341,12 @@
         </h3>
         <p class="text-xs text-slate-400 mb-4">移動先のスポットを選択してください</p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-          <button onclick="selectMapSpot('rooftop', '屋上へ移動しました')" class="p-3.5 rounded-xl bg-slate-900 hover:bg-indigo-600/30 border border-slate-700 hover:border-indigo-400 text-left transition">
-            <div class="text-amber-400 text-lg mb-1"><i class="fa-solid fa-star"></i></div>
-            <div class="font-bold text-white text-sm">校舎の屋上</div>
-          </button>
-          <button onclick="selectMapSpot('classroom', '教室へ移動しました')" class="p-3.5 rounded-xl bg-slate-900 hover:bg-sky-600/30 border border-slate-700 hover:border-sky-400 text-left transition">
-            <div class="text-sky-400 text-lg mb-1"><i class="fa-solid fa-book"></i></div>
-            <div class="font-bold text-white text-sm">教室</div>
-          </button>
-          <button onclick="selectMapSpot('observatory', '展望台へ移動しました')" class="p-3.5 rounded-xl bg-slate-900 hover:bg-pink-600/30 border border-slate-700 hover:border-pink-400 text-left transition">
-            <div class="text-pink-400 text-lg mb-1"><i class="fa-solid fa-compass"></i></div>
-            <div class="font-bold text-white text-sm">展望台</div>
-          </button>
+          ${bgs.map(bg => `
+            <button onclick="selectMapSpot('${escapeHtmlAttr(bg.id)}', '${escapeHtmlAttr(bg.name)}へ移動しました')" class="p-3 rounded-xl bg-slate-900 hover:bg-indigo-600/30 border border-slate-700 hover:border-indigo-400 text-left transition">
+              <div class="h-12 rounded-lg bg-cover bg-center mb-2" style="background-image:url('${bg.url}')"></div>
+              <div class="font-bold text-white text-xs truncate">${escapeHtmlAttr(bg.name)}</div>
+            </button>
+          `).join('')}
         </div>
       `;
       overlay.classList.remove('hidden');
@@ -2655,7 +2736,7 @@
 
     /**
      * =========================================================================
-     * 11. エディタ・ビジュアルノード・デバッガ・素材マネージャー連携
+     * 11. エディタ・ビジュアルノード・デバッガ・素材新規登録＆削除連携
      * =========================================================================
      */
     function switchWorkspaceMode(mode) {
@@ -2834,7 +2915,9 @@
         .map(l => `<option value="${escapeHtmlAttr(l)}">${escapeHtmlAttr(l)}</option>`)
         .join('');
 
-      const bgOptionsList = Object.values({ ...BUILTIN_BACKGROUNDS, ...engineState.customAssets.bg });
+      const bgOptionsList = Object.values(getAllBackgrounds());
+      const charaOptionsList = Object.values(getAllCharacters());
+      const audioOptionsList = getAllAudios();
 
       engineState.commands.forEach((cmd, idx) => {
         if (cmd.type === 'comment') return;
@@ -2847,14 +2930,14 @@
 
         if (cmd.type === 'text') {
           badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-pink-500/20 text-pink-300 border border-pink-500/40"><i class="fa-solid fa-comment-dots mr-1"></i>セリフ / 文章</span>`;
+          const speakerDataListOpts = charaOptionsList.map(c => `<option value="${escapeHtmlAttr(c.name)}">`).join('');
           bodyHtml = `
             <div class="grid grid-cols-2 gap-1.5 text-xs">
               <div>
                 <label class="block text-[10px] text-slate-400 mb-0.5">話者 (空欄でナレーション)</label>
                 <input type="text" list="speakerPresets_${idx}" value="${escapeHtmlAttr(cmd.speaker || '')}" placeholder="ナレーション" onchange="updateTextNode(${idx}, 'speaker', this.value)" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-pink-400">
                 <datalist id="speakerPresets_${idx}">
-                  <option value="星野 凛">
-                  <option value="蒼井 蓮">
+                  ${speakerDataListOpts}
                 </datalist>
               </div>
               <div>
@@ -2892,6 +2975,17 @@
         } else if (cmd.type === 'tag' && (cmd.cmd === 'chara' || cmd.cmd === 'chara_hide')) {
           const isHide = cmd.cmd === 'chara_hide';
           badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/40"><i class="fa-solid fa-user mr-1"></i>立ち絵操作</span>`;
+
+          const selectedChar = charaOptionsList.find(c => c.id === cmd.args.id) || charaOptionsList[0];
+          const charaOptsHtml = charaOptionsList.length > 0
+            ? charaOptionsList.map(c => `<option value="${escapeHtmlAttr(c.id)}" ${cmd.args.id === c.id ? 'selected' : ''}>${escapeHtmlAttr(c.name)}</option>`).join('')
+            : `<option value="${escapeHtmlAttr(cmd.args.id || '')}">${escapeHtmlAttr(cmd.args.name || cmd.args.id || '未登録')}</option>`;
+
+          const exprKeys = selectedChar && selectedChar.expressions
+            ? Object.keys(selectedChar.expressions)
+            : ['normal', 'smile', 'blush', 'surprise', 'sad'];
+          const exprOptsHtml = exprKeys.map(k => `<option value="${escapeHtmlAttr(k)}" ${cmd.args.expr === k ? 'selected' : ''}>${escapeHtmlAttr(EXPRESSION_LABELS[k] || k)}</option>`).join('');
+
           bodyHtml = isHide ? `
             <div class="flex items-center justify-between text-xs bg-slate-900/80 p-2 rounded-lg">
               <span class="text-slate-300">立ち絵を退場させる (${escapeHtmlAttr(cmd.args.id || '全員')})</span>
@@ -2902,18 +2996,13 @@
               <div>
                 <label class="block text-[10px] text-slate-400 mb-0.5">キャラ</label>
                 <select onchange="updateCharaNode(${idx}, 'id', this.value)" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white">
-                  <option value="rin" ${cmd.args.id === 'rin' ? 'selected' : ''}>星野 凛</option>
-                  <option value="ren" ${cmd.args.id === 'ren' ? 'selected' : ''}>蒼井 蓮</option>
+                  ${charaOptsHtml}
                 </select>
               </div>
               <div>
                 <label class="block text-[10px] text-slate-400 mb-0.5">表情</label>
                 <select onchange="updateTagArg(${idx}, 'expr', this.value)" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white">
-                  <option value="normal" ${cmd.args.expr === 'normal' ? 'selected' : ''}>通常</option>
-                  <option value="smile" ${cmd.args.expr === 'smile' ? 'selected' : ''}>笑顔</option>
-                  <option value="blush" ${cmd.args.expr === 'blush' ? 'selected' : ''}>照れ</option>
-                  <option value="surprise" ${cmd.args.expr === 'surprise' ? 'selected' : ''}>驚き</option>
-                  <option value="sad" ${cmd.args.expr === 'sad' ? 'selected' : ''}>悲しみ</option>
+                  ${exprOptsHtml}
                 </select>
               </div>
               <div>
@@ -2928,7 +3017,9 @@
           `;
         } else if (cmd.type === 'tag' && cmd.cmd === 'bg') {
           badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40"><i class="fa-solid fa-image mr-1"></i>背景変更</span>`;
-          const bgOpts = bgOptionsList.map(b => `<option value="${escapeHtmlAttr(b.id)}" ${cmd.args.id === b.id ? 'selected' : ''}>${escapeHtmlAttr(b.name)}</option>`).join('');
+          const bgOpts = bgOptionsList.length > 0
+            ? bgOptionsList.map(b => `<option value="${escapeHtmlAttr(b.id)}" ${cmd.args.id === b.id ? 'selected' : ''}>${escapeHtmlAttr(b.name)}</option>`).join('')
+            : `<option value="${escapeHtmlAttr(cmd.args.id || '')}">${escapeHtmlAttr(cmd.args.id || '背景なし')}</option>`;
           bodyHtml = `
             <div class="grid grid-cols-3 gap-1.5 text-xs">
               <div>
@@ -2970,12 +3061,12 @@
         } else if (cmd.type === 'tag' && (cmd.cmd === 'bgm' || cmd.cmd === 'se')) {
           const isBgm = cmd.cmd === 'bgm';
           badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"><i class="fa-solid fa-music mr-1"></i>${isBgm ? 'BGM再生' : 'SE効果音'}</span>`;
+          const filteredAudios = audioOptionsList.filter(a => a.type === (isBgm ? 'bgm' : 'se'));
+          const audioOptsHtml = filteredAudios.map(a => `<option value="${escapeHtmlAttr(a.id)}" ${cmd.args.id === a.id ? 'selected' : ''}>${escapeHtmlAttr(a.label)}</option>`).join('');
           bodyHtml = isBgm ? `
             <div class="flex items-center gap-2 text-xs">
               <select onchange="updateTagArg(${idx}, 'id', this.value)" class="flex-1 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white">
-                <option value="bgm_daily" ${cmd.args.id === 'bgm_daily' ? 'selected' : ''}>BGM: 穏やかな放課後</option>
-                <option value="bgm_sunset" ${cmd.args.id === 'bgm_sunset' ? 'selected' : ''}>BGM: 茜色の約束</option>
-                <option value="bgm_starry" ${cmd.args.id === 'bgm_starry' ? 'selected' : ''}>BGM: 星屑の記憶</option>
+                ${audioOptsHtml}
                 <option value="none" ${cmd.args.id === 'none' ? 'selected' : ''}>BGM停止</option>
               </select>
               <button onclick="soundEngine.playBgm('${escapeHtmlAttr(cmd.args.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200"><i class="fa-solid fa-play"></i></button>
@@ -2983,7 +3074,7 @@
           ` : `
             <div class="flex items-center gap-2 text-xs">
               <select onchange="updateTagArg(${idx}, 'id', this.value)" class="flex-1 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white">
-                <option value="se_chime" ${cmd.args.id === 'se_chime' ? 'selected' : ''}>SE: 学校のチャイム</option>
+                ${audioOptsHtml}
                 <option value="se_impact" ${cmd.args.id === 'se_impact' ? 'selected' : ''}>SE: 衝撃・閃光音</option>
                 <option value="se_click" ${cmd.args.id === 'se_click' ? 'selected' : ''}>SE: 決定音</option>
               </select>
@@ -3062,9 +3153,21 @@
       if (type === 'text') {
         newCmd = { type: 'text', speaker: '', voice: null, rawText: 'ここにセリフや文章を入力してください。[p]' };
       } else if (type === 'chara') {
-        newCmd = { type: 'tag', cmd: 'chara', args: { id: 'rin', name: '星野 凛', expr: 'normal', pos: 'center', z: '2' } };
+        const firstChar = Object.values(getAllCharacters())[0];
+        if (!firstChar) {
+          showToast('立ち絵素材がありません。先に立ち絵を登録してください。', 'error');
+          openAssetRegisterModal('chara');
+          return;
+        }
+        newCmd = { type: 'tag', cmd: 'chara', args: { id: firstChar.id, name: firstChar.name, expr: 'normal', pos: 'center', z: '2' } };
       } else if (type === 'bg') {
-        newCmd = { type: 'tag', cmd: 'bg', args: { id: 'classroom', time: 'day', trans: 'crossfade' } };
+        const firstBg = Object.values(getAllBackgrounds())[0];
+        if (!firstBg) {
+          showToast('背景素材がありません。先に背景を登録してください。', 'error');
+          openAssetRegisterModal('bg');
+          return;
+        }
+        newCmd = { type: 'tag', cmd: 'bg', args: { id: firstBg.id, time: 'day', trans: 'crossfade' } };
       } else if (type === 'choice') {
         const firstLabel = Object.keys(engineState.labels)[0] || '*label_1';
         newCmd = { type: 'tag', cmd: 'choice', args: { text: '新しい選択肢', jump: firstLabel } };
@@ -3119,16 +3222,19 @@
     function updateCharaNode(idx, _, charId) {
       const cmd = engineState.commands[idx];
       if (!cmd) return;
+      const allCharas = getAllCharacters();
       cmd.args.id = charId;
-      cmd.args.name = BUILTIN_CHARACTERS[charId]?.name || charId;
+      cmd.args.name = allCharas[charId]?.name || charId;
+      cmd.args.expr = 'normal';
       syncVisualToScript(true);
     }
 
     function switchCharaHideToShow(idx) {
       const cmd = engineState.commands[idx];
       if (!cmd) return;
+      const firstChar = Object.values(getAllCharacters())[0] || { id: 'rin', name: '星野 凛' };
       cmd.cmd = 'chara';
-      cmd.args = { id: 'rin', name: '星野 凛', expr: 'normal', pos: 'center' };
+      cmd.args = { id: firstChar.id, name: firstChar.name, expr: 'normal', pos: 'center' };
       syncVisualToScript(true);
     }
 
@@ -3290,74 +3396,448 @@
       showToast('シナリオ末尾にブロックを追加しました', 'success');
     }
 
+    /**
+     * =========================================================================
+     * 素材マネージャー（一覧描画・カテゴリー別新規登録モーダル・削除機能）
+     * =========================================================================
+     */
     function renderAssetManager() {
+      const hasHidden = (engineState.hiddenBuiltins.bg.length + engineState.hiddenBuiltins.chara.length + engineState.hiddenBuiltins.cg.length + engineState.hiddenBuiltins.audio.length) > 0;
+      const restoreBar = document.getElementById('restoreBuiltinsBar');
+      if (restoreBar) restoreBar.classList.toggle('hidden', !hasHidden);
+
+      // 背景一覧
       const bgContainer = document.getElementById('assetListBg');
       bgContainer.innerHTML = '';
-      const allBgs = { ...BUILTIN_BACKGROUNDS, ...engineState.customAssets.bg };
-      Object.values(allBgs).forEach(bg => {
-        const card = document.createElement('div');
-        card.className = 'rounded-xl overflow-hidden bg-studio-bg border border-studio-border hover:border-sky-400 cursor-pointer group transition';
-        card.onclick = () => appendTagFromAsset({ type: 'tag', cmd: 'bg', args: { id: bg.id, time: 'day', trans: 'crossfade' } });
-        card.innerHTML = `
-          <div class="h-14 bg-cover bg-center" style="background-image:url('${bg.url}')"></div>
-          <div class="p-1.5 text-[11px] truncate text-slate-300 group-hover:text-white">${escapeHtmlAttr(bg.name)}</div>
-        `;
-        bgContainer.appendChild(card);
-      });
+      const allBgs = Object.values(getAllBackgrounds());
+      if (allBgs.length === 0) {
+        bgContainer.innerHTML = '<div class="col-span-2 text-[11px] text-slate-500 py-2 text-center bg-studio-bg rounded-lg border border-dashed border-slate-700">背景なし（+追加から登録）</div>';
+      } else {
+        allBgs.forEach(bg => {
+          const card = document.createElement('div');
+          card.className = 'relative rounded-xl overflow-hidden bg-studio-bg border border-studio-border hover:border-sky-400 cursor-pointer group transition';
+          card.onclick = () => appendTagFromAsset({ type: 'tag', cmd: 'bg', args: { id: bg.id, time: 'day', trans: 'crossfade' } });
+          card.innerHTML = `
+            <div class="h-14 bg-cover bg-center" style="background-image:url('${bg.url}')"></div>
+            <div class="p-1.5 text-[11px] truncate text-slate-300 group-hover:text-white pr-6">${escapeHtmlAttr(bg.name)}</div>
+            <button onclick="deleteAsset('bg', '${escapeHtmlAttr(bg.id)}', event)" class="absolute top-1 right-1 w-6 h-6 rounded-lg bg-slate-950/80 hover:bg-rose-600 text-slate-300 hover:text-white flex items-center justify-center text-[10px] opacity-85 hover:opacity-100 transition shadow" title="この背景を削除">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          `;
+          bgContainer.appendChild(card);
+        });
+      }
 
+      // 立ち絵一覧
       const charaContainer = document.getElementById('assetListChara');
       charaContainer.innerHTML = '';
-      Object.values(BUILTIN_CHARACTERS).forEach(ch => {
-        const card = document.createElement('div');
-        card.className = 'rounded-xl overflow-hidden bg-studio-bg border border-studio-border hover:border-pink-400 cursor-pointer flex items-center gap-2 p-1.5 transition';
-        card.onclick = () => appendTagFromAsset({ type: 'tag', cmd: 'chara', args: { id: ch.id, name: ch.name, expr: 'normal', pos: 'center', z: '2' } });
-        card.innerHTML = `
-          <img src="${ch.expressions.normal}" class="w-9 h-11 object-contain bg-slate-900 rounded">
-          <div class="min-w-0">
-            <div class="text-xs font-bold text-slate-200 truncate">${ch.name}</div>
-            <div class="text-[10px] text-slate-500">5表情差分</div>
-          </div>
-        `;
-        charaContainer.appendChild(card);
-      });
+      const allCharas = Object.values(getAllCharacters());
+      if (allCharas.length === 0) {
+        charaContainer.innerHTML = '<div class="col-span-2 text-[11px] text-slate-500 py-2 text-center bg-studio-bg rounded-lg border border-dashed border-slate-700">立ち絵なし（+追加から登録）</div>';
+      } else {
+        allCharas.forEach(ch => {
+          const thumb = ch.expressions?.normal || Object.values(ch.expressions || {})[0] || ch.url;
+          const exprCount = ch.expressions ? Object.keys(ch.expressions).length : 1;
+          const card = document.createElement('div');
+          card.className = 'relative rounded-xl overflow-hidden bg-studio-bg border border-studio-border hover:border-pink-400 cursor-pointer flex items-center gap-2 p-1.5 group transition';
+          card.onclick = () => appendTagFromAsset({ type: 'tag', cmd: 'chara', args: { id: ch.id, name: ch.name, expr: 'normal', pos: 'center', z: '2' } });
+          card.innerHTML = `
+            <img src="${thumb}" class="w-9 h-11 object-contain bg-slate-900 rounded shrink-0">
+            <div class="min-w-0 pr-5">
+              <div class="text-xs font-bold text-slate-200 truncate">${escapeHtmlAttr(ch.name)}</div>
+              <div class="text-[10px] text-slate-500">${exprCount}表情差分</div>
+            </div>
+            <button onclick="deleteAsset('chara', '${escapeHtmlAttr(ch.id)}', event)" class="absolute top-1 right-1 w-6 h-6 rounded-lg bg-slate-950/80 hover:bg-rose-600 text-slate-300 hover:text-white flex items-center justify-center text-[10px] opacity-85 hover:opacity-100 transition shadow" title="この立ち絵を削除">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          `;
+          charaContainer.appendChild(card);
+        });
+      }
 
+      // イベントCG一覧
       const cgContainer = document.getElementById('assetListCg');
       cgContainer.innerHTML = '';
-      Object.values(BUILTIN_CGS).forEach(cg => {
-        const card = document.createElement('div');
-        card.className = 'rounded-xl overflow-hidden bg-studio-bg border border-studio-border hover:border-amber-400 cursor-pointer transition';
-        card.onclick = () => appendTagFromAsset({ type: 'tag', cmd: 'cg', args: { id: cg.id, zoom: '1.0' } });
-        card.innerHTML = `
-          <div class="h-12 bg-cover bg-center" style="background-image:url('${cg.url}')"></div>
-          <div class="p-1 text-[10px] truncate text-slate-300">${cg.title}</div>
-        `;
-        cgContainer.appendChild(card);
-      });
+      const allCgs = Object.values(getAllCgs());
+      if (allCgs.length === 0) {
+        cgContainer.innerHTML = '<div class="col-span-2 text-[11px] text-slate-500 py-2 text-center bg-studio-bg rounded-lg border border-dashed border-slate-700">CGなし（+追加から登録）</div>';
+      } else {
+        allCgs.forEach(cg => {
+          const card = document.createElement('div');
+          card.className = 'relative rounded-xl overflow-hidden bg-studio-bg border border-studio-border hover:border-amber-400 cursor-pointer group transition';
+          card.onclick = () => appendTagFromAsset({ type: 'tag', cmd: 'cg', args: { id: cg.id, zoom: '1.0' } });
+          card.innerHTML = `
+            <div class="h-12 bg-cover bg-center" style="background-image:url('${cg.url}')"></div>
+            <div class="p-1 text-[10px] truncate text-slate-300 pr-6">${escapeHtmlAttr(cg.title)}</div>
+            <button onclick="deleteAsset('cg', '${escapeHtmlAttr(cg.id)}', event)" class="absolute top-1 right-1 w-6 h-6 rounded-lg bg-slate-950/80 hover:bg-rose-600 text-slate-300 hover:text-white flex items-center justify-center text-[10px] opacity-85 hover:opacity-100 transition shadow" title="このCGを削除">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          `;
+          cgContainer.appendChild(card);
+        });
+      }
 
+      // サウンド一覧
       const audioContainer = document.getElementById('assetListAudio');
       audioContainer.innerHTML = '';
-      const audioItems = [
-        { id: 'bgm_daily', label: 'BGM: 穏やかな放課後', type: 'bgm' },
-        { id: 'bgm_sunset', label: 'BGM: 茜色の約束', type: 'bgm' },
-        { id: 'bgm_starry', label: 'BGM: 星屑の記憶', type: 'bgm' },
-        { id: 'se_chime', label: 'SE: 学校のチャイム', type: 'se' }
-      ];
-      Object.keys(soundEngine.customAudioBuffers).forEach(customId => {
-        audioItems.push({ id: customId, label: `Custom: ${customId}`, type: 'bgm' });
-      });
+      const audioItems = getAllAudios();
+      if (audioItems.length === 0) {
+        audioContainer.innerHTML = '<div class="text-[11px] text-slate-500 py-2 text-center bg-studio-bg rounded-lg border border-dashed border-slate-700">音声なし（+追加から登録）</div>';
+      } else {
+        audioItems.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'px-2.5 py-1.5 rounded-lg bg-studio-bg border border-studio-border flex items-center justify-between text-xs gap-1';
+          row.innerHTML = `
+            <span class="truncate text-slate-300 flex-1">${escapeHtmlAttr(item.label)}</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="itemPreviewAudio('${item.type}', '${escapeHtmlAttr(item.id)}')" class="w-6 h-6 rounded bg-slate-800 hover:bg-emerald-600/40 text-emerald-400 flex items-center justify-center" title="試聴"><i class="fa-solid fa-play text-[10px]"></i></button>
+              <button onclick="appendTagFromAsset({ type: 'tag', cmd: '${item.type}', args: { id: '${escapeHtmlAttr(item.id)}' } })" class="w-6 h-6 rounded bg-slate-800 hover:bg-indigo-600/40 text-indigo-400 flex items-center justify-center" title="ブロック追加"><i class="fa-solid fa-plus text-[10px]"></i></button>
+              <button onclick="deleteAsset('audio', '${escapeHtmlAttr(item.id)}', event)" class="w-6 h-6 rounded bg-slate-800 hover:bg-rose-600 text-slate-400 hover:text-white flex items-center justify-center" title="この音声を削除"><i class="fa-solid fa-trash-can text-[10px]"></i></button>
+            </div>
+          `;
+          audioContainer.appendChild(row);
+        });
+      }
+    }
 
-      audioItems.forEach(item => {
-        const row = document.createElement('div');
-        row.className = 'px-2.5 py-1.5 rounded-lg bg-studio-bg border border-studio-border flex items-center justify-between text-xs';
-        row.innerHTML = `
-          <span class="truncate text-slate-300">${escapeHtmlAttr(item.label)}</span>
-          <div class="flex items-center gap-1">
-            <button onclick="itemPreviewAudio('${item.type}', '${escapeHtmlAttr(item.id)}')" class="p-1 text-emerald-400 hover:text-emerald-300" title="試聴"><i class="fa-solid fa-play"></i></button>
-            <button onclick="appendTagFromAsset({ type: 'tag', cmd: '${item.type}', args: { id: '${escapeHtmlAttr(item.id)}' } })" class="p-1 text-indigo-400 hover:text-indigo-300" title="ブロック追加"><i class="fa-solid fa-plus"></i></button>
+    function deleteAsset(category, id, event) {
+      if (event) event.stopPropagation();
+      if (!confirm('この素材を一覧から削除しますか？')) return;
+
+      if (category === 'bg') {
+        if (engineState.customAssets.bg[id]) {
+          delete engineState.customAssets.bg[id];
+        } else if (BUILTIN_BACKGROUNDS[id] && !engineState.hiddenBuiltins.bg.includes(id)) {
+          engineState.hiddenBuiltins.bg.push(id);
+        }
+        if (engineState.bgId === id) {
+          setBackground('', engineState.bgTime, 'crossfade');
+        }
+      } else if (category === 'chara') {
+        if (engineState.customAssets.chara[id]) {
+          delete engineState.customAssets.chara[id];
+        } else if (BUILTIN_CHARACTERS[id] && !engineState.hiddenBuiltins.chara.includes(id)) {
+          engineState.hiddenBuiltins.chara.push(id);
+        }
+        if (engineState.characters[id]) {
+          delete engineState.characters[id];
+          renderCharacters();
+        }
+      } else if (category === 'cg') {
+        if (engineState.customAssets.cg[id]) {
+          delete engineState.customAssets.cg[id];
+        } else if (BUILTIN_CGS[id] && !engineState.hiddenBuiltins.cg.includes(id)) {
+          engineState.hiddenBuiltins.cg.push(id);
+        }
+        if (engineState.cgId === id) {
+          engineState.cgId = null;
+          renderCgLayer();
+        }
+      } else if (category === 'audio') {
+        if (engineState.customAssets.audio?.[id]) {
+          delete engineState.customAssets.audio[id];
+        }
+        if (soundEngine.customAudioBuffers[id]) {
+          delete soundEngine.customAudioBuffers[id];
+        }
+        if (BUILTIN_AUDIOS.some(a => a.id === id) && !engineState.hiddenBuiltins.audio.includes(id)) {
+          engineState.hiddenBuiltins.audio.push(id);
+        }
+        if (soundEngine.currentBgmId === id) {
+          soundEngine.stopBgm();
+        }
+      }
+
+      renderAssetManager();
+      compileCurrentScript();
+      saveWorkspaceToStorage(true);
+      showToast('素材を削除しました', 'info');
+    }
+
+    function restoreHiddenBuiltins() {
+      engineState.hiddenBuiltins = { bg: [], chara: [], cg: [], audio: [] };
+      renderAssetManager();
+      compileCurrentScript();
+      saveWorkspaceToStorage(true);
+      showToast('非表示にしていた内蔵素材をすべて復元しました', 'success');
+    }
+
+    // 画像ファイル読み込み＆容量最適化ヘルパー
+    function readAndOptimizeImage(file, maxW, maxH, keepAlpha = false) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = ev => {
+          const img = new Image();
+          img.onerror = () => resolve(ev.target.result);
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxW || h > maxH) {
+              const ratio = Math.min(maxW / w, maxH / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const mime = keepAlpha ? 'image/png' : 'image/webp';
+            resolve(canvas.toDataURL(mime, 0.85));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function readAudioAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = ev => resolve(ev.target.result);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    let activeAssetModalCategory = 'bg';
+
+    function openAssetRegisterModal(category = 'bg') {
+      stopAutoAndSkip();
+      activeAssetModalCategory = category;
+      const backdrop = document.getElementById('systemModalBackdrop');
+      const titleEl = document.getElementById('systemModalTitle');
+      titleEl.innerHTML = '<i class="fa-solid fa-folder-plus text-indigo-400"></i>素材の新規登録（背景・立ち絵・CG・音声）';
+      backdrop.classList.remove('hidden');
+      renderAssetRegisterModalBody(category);
+    }
+
+    function renderAssetRegisterModalBody(category) {
+      activeAssetModalCategory = category;
+      const bodyEl = document.getElementById('systemModalBody');
+
+      const tabBtn = (cat, icon, label, activeColor) => {
+        const isActive = category === cat;
+        return `
+          <button onclick="renderAssetRegisterModalBody('${cat}')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${
+            isActive
+              ? `${activeColor} text-white shadow`
+              : 'bg-studio-bg border-studio-border text-slate-400 hover:text-slate-200'
+          }">
+            <i class="fa-solid ${icon}"></i><span>${label}</span>
+          </button>
+        `;
+      };
+
+      let formHtml = `
+        <div class="space-y-4">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${tabBtn('bg', 'fa-image', '背景 (BG)', 'bg-sky-600 border-sky-400')}
+            ${tabBtn('chara', 'fa-user-astronaut', '立ち絵 (Chara)', 'bg-pink-600 border-pink-400')}
+            ${tabBtn('cg', 'fa-star', 'イベントCG', 'bg-amber-600 border-amber-400')}
+            ${tabBtn('audio', 'fa-music', '音声 (BGM/SE)', 'bg-emerald-600 border-emerald-400')}
+          </div>
+      `;
+
+      if (category === 'bg' || category === 'cg') {
+        const isBg = category === 'bg';
+        formHtml += `
+          <div class="p-4 rounded-xl bg-studio-bg border border-studio-border space-y-3 text-xs">
+            <div>
+              <label class="block text-slate-300 font-bold mb-1">${isBg ? '背景の名前（例：駅のホーム、夜の公園）' : 'イベントCGタイトル'}</label>
+              <input id="regAssetName" type="text" placeholder="未入力の場合はファイル名が自動で設定されます" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-indigo-400">
+            </div>
+            <div>
+              <label class="block text-slate-300 font-bold mb-1">画像ファイルを選択（複数選択で一括登録も可）</label>
+              <input id="regImageFiles" type="file" accept="image/*" multiple class="w-full text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 cursor-pointer bg-slate-900 p-2 rounded-lg border border-slate-700">
+            </div>
+            <div class="flex justify-end pt-2">
+              <button onclick="submitNewImageAsset('${category}')" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow-lg transition flex items-center gap-2">
+                <i class="fa-solid fa-check"></i>${isBg ? '背景を登録する' : 'イベントCGを登録する'}
+              </button>
+            </div>
           </div>
         `;
-        audioContainer.appendChild(row);
-      });
+      } else if (category === 'chara') {
+        formHtml += `
+          <div class="p-4 rounded-xl bg-studio-bg border border-studio-border space-y-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-slate-300 font-bold mb-1">キャラクター名 <span class="text-rose-400">*</span></label>
+                <input id="regCharaName" type="text" placeholder="例：天野 陽菜" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-pink-400">
+              </div>
+              <div>
+                <label class="block text-slate-300 font-bold mb-1">ネームプレート色</label>
+                <input id="regCharaColor" type="color" value="#ec4899" class="w-full h-9 rounded-lg bg-slate-900 border border-slate-700 cursor-pointer p-1">
+              </div>
+            </div>
+
+            <div class="space-y-2 pt-1">
+              <div class="text-slate-300 font-bold">立ち絵画像（透過PNG推奨・通常立ち絵は必須）</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="p-2.5 rounded-lg bg-slate-900 border border-pink-500/40">
+                  <label class="block text-pink-300 font-bold mb-1">1. 通常 (normal) <span class="text-rose-400">*必須</span></label>
+                  <input id="regCharaExpr_normal" type="file" accept="image/*" class="w-full text-[11px] text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-pink-600 file:text-white">
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-700">
+                  <label class="block text-slate-300 font-medium mb-1">2. 笑顔 (smile) <span class="text-slate-500">任意</span></label>
+                  <input id="regCharaExpr_smile" type="file" accept="image/*" class="w-full text-[11px] text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-slate-700 file:text-white">
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-700">
+                  <label class="block text-slate-300 font-medium mb-1">3. 照れ (blush) <span class="text-slate-500">任意</span></label>
+                  <input id="regCharaExpr_blush" type="file" accept="image/*" class="w-full text-[11px] text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-slate-700 file:text-white">
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-700">
+                  <label class="block text-slate-300 font-medium mb-1">4. 驚き (surprise) <span class="text-slate-500">任意</span></label>
+                  <input id="regCharaExpr_surprise" type="file" accept="image/*" class="w-full text-[11px] text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-slate-700 file:text-white">
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-700 sm:col-span-2">
+                  <label class="block text-slate-300 font-medium mb-1">5. 悲しみ (sad) <span class="text-slate-500">任意</span></label>
+                  <input id="regCharaExpr_sad" type="file" accept="image/*" class="w-full text-[11px] text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-slate-700 file:text-white">
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-end pt-2">
+              <button onclick="submitNewCharacterAsset()" class="px-5 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-bold shadow-lg transition flex items-center gap-2">
+                <i class="fa-solid fa-user-plus"></i>立ち絵キャラクターを登録する
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (category === 'audio') {
+        formHtml += `
+          <div class="p-4 rounded-xl bg-studio-bg border border-studio-border space-y-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-slate-300 font-bold mb-1">種別</label>
+                <select id="regAudioType" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white">
+                  <option value="bgm">BGM（ループ音楽）</option>
+                  <option value="se">SE（効果音）</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-slate-300 font-bold mb-1">トラック名（任意）</label>
+                <input id="regAudioName" type="text" placeholder="未入力の場合はファイル名を使用" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white">
+              </div>
+            </div>
+            <div>
+              <label class="block text-slate-300 font-bold mb-1">音声ファイルを選択 (MP3 / WAV / OGG)</label>
+              <input id="regAudioFile" type="file" accept="audio/*" class="w-full text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-500 cursor-pointer bg-slate-900 p-2 rounded-lg border border-slate-700">
+            </div>
+            <div class="flex justify-end pt-2">
+              <button onclick="submitNewAudioAsset()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-lg transition flex items-center gap-2">
+                <i class="fa-solid fa-music"></i>音声を登録する
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      formHtml += '</div>';
+      bodyEl.innerHTML = formHtml;
+    }
+
+    async function submitNewImageAsset(category) {
+      const fileInput = document.getElementById('regImageFiles');
+      const nameInput = document.getElementById('regAssetName').value.trim();
+      const files = Array.from(fileInput.files || []);
+      if (files.length === 0) {
+        showToast('画像ファイルを選択してください', 'error');
+        return;
+      }
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const baseName = file.name.replace(/\.[^/.]+$/, '');
+        const displayName = (files.length === 1 && nameInput)
+          ? nameInput
+          : (nameInput ? `${nameInput}_${i + 1}` : baseName);
+        const safeId = `${category}_${Date.now()}_${i}`;
+        const optimizedUrl = await readAndOptimizeImage(file, 1280, 720, false);
+
+        if (category === 'bg') {
+          engineState.customAssets.bg[safeId] = { id: safeId, name: displayName, url: optimizedUrl };
+        } else {
+          engineState.customAssets.cg[safeId] = { id: safeId, title: displayName, url: optimizedUrl };
+        }
+      }
+
+      renderAssetManager();
+      compileCurrentScript();
+      saveWorkspaceToStorage(true);
+      closeSystemModal();
+      showToast(`${files.length}件の${category === 'bg' ? '背景' : 'イベントCG'}を登録しました`, 'success');
+    }
+
+    async function submitNewCharacterAsset() {
+      const charaName = document.getElementById('regCharaName').value.trim();
+      const charaColor = document.getElementById('regCharaColor').value || '#ec4899';
+      const normalFile = document.getElementById('regCharaExpr_normal').files?.[0];
+
+      if (!charaName) {
+        showToast('キャラクター名を入力してください', 'error');
+        return;
+      }
+      if (!normalFile) {
+        showToast('「1. 通常 (normal)」の立ち絵画像を選択してください', 'error');
+        return;
+      }
+
+      const expressions = {};
+      const exprKeys = ['normal', 'smile', 'blush', 'surprise', 'sad'];
+
+      for (const key of exprKeys) {
+        const f = document.getElementById(`regCharaExpr_${key}`).files?.[0];
+        if (f) {
+          expressions[key] = await readAndOptimizeImage(f, 720, 960, true);
+        }
+      }
+
+      const safeId = `chara_${Date.now()}`;
+      engineState.customAssets.chara[safeId] = {
+        id: safeId,
+        name: charaName,
+        color: charaColor,
+        expressions
+      };
+
+      renderAssetManager();
+      compileCurrentScript();
+      saveWorkspaceToStorage(true);
+      closeSystemModal();
+      showToast(`立ち絵「${charaName}」を登録しました`, 'success');
+    }
+
+    async function submitNewAudioAsset() {
+      const audioType = document.getElementById('regAudioType').value;
+      const customName = document.getElementById('regAudioName').value.trim();
+      const file = document.getElementById('regAudioFile').files?.[0];
+
+      if (!file) {
+        showToast('音声ファイルを選択してください', 'error');
+        return;
+      }
+
+      const baseName = file.name.replace(/\.[^/.]+$/, '');
+      const displayName = customName || baseName;
+      const safeId = `${audioType}_${Date.now()}`;
+      const dataUrl = await readAudioAsDataUrl(file);
+
+      soundEngine.customAudioBuffers[safeId] = dataUrl;
+      engineState.customAssets.audio[safeId] = {
+        id: safeId,
+        label: `${audioType.toUpperCase()}: ${displayName}`,
+        type: audioType,
+        isBuiltin: false
+      };
+
+      renderAssetManager();
+      compileCurrentScript();
+      saveWorkspaceToStorage(true);
+      closeSystemModal();
+      showToast(`音声「${displayName}」を登録しました`, 'success');
     }
 
     function itemPreviewAudio(type, id) {
@@ -3365,35 +3845,13 @@
       else soundEngine.playSe(id);
     }
 
-    function handleAssetUpload(e) {
-      const files = Array.from(e.target.files);
-      if (files.length === 0) return;
-
-      let loadedCount = 0;
-      files.forEach(file => {
-        const reader = new FileReader();
-        reader.onload = ev => {
-          const dataUrl = ev.target.result;
-          const cleanId = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_]/g, '_');
-          if (file.type.startsWith('image/')) {
-            engineState.customAssets.bg[cleanId] = { id: cleanId, name: file.name, url: dataUrl };
-          } else if (file.type.startsWith('audio/')) {
-            soundEngine.customAudioBuffers[cleanId] = dataUrl;
-          }
-          loadedCount++;
-          if (loadedCount === files.length) {
-            renderAssetManager();
-            saveWorkspaceToStorage(true);
-            showToast(`${files.length}件の素材をインポート＆保存しました`, 'success');
-          }
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
     function detectUnusedAssets() {
       const script = engineState.scripts[engineState.lang];
-      const allIds = [...Object.keys(BUILTIN_BACKGROUNDS), ...Object.keys(BUILTIN_CGS), ...Object.keys(engineState.customAssets.bg)];
+      const allIds = [
+        ...Object.keys(getAllBackgrounds()),
+        ...Object.keys(getAllCharacters()),
+        ...Object.keys(getAllCgs())
+      ];
       const unused = allIds.filter(id => !script.includes(`"${id}"`));
       showToast(unused.length ? `未使用アセット: ${unused.join(', ')}` : 'すべての画像アセットが使用されています', 'info');
     }
@@ -3435,14 +3893,14 @@
     function renderExtraGallery() {
       const cgGrid = document.getElementById('extraCgGrid');
       cgGrid.innerHTML = '';
-      Object.values(BUILTIN_CGS).forEach(cg => {
+      Object.values(getAllCgs()).forEach(cg => {
         const unlocked = engineState.unlockedCgs.has(cg.id);
         const card = document.createElement('div');
         card.className = 'rounded-2xl overflow-hidden bg-studio-panel border border-studio-border shadow-lg';
         card.innerHTML = unlocked ? `
           <div class="aspect-video bg-cover bg-center" style="background-image:url('${cg.url}')"></div>
           <div class="p-3 flex items-center justify-between">
-            <span class="font-bold text-sm text-white">${cg.title}</span>
+            <span class="font-bold text-sm text-white">${escapeHtmlAttr(cg.title)}</span>
             <span class="text-[10px] px-2 py-0.5 rounded bg-pink-500/20 text-pink-300">UNLOCKED</span>
           </div>
         ` : `
@@ -3457,20 +3915,16 @@
 
       const bgmList = document.getElementById('extraBgmList');
       bgmList.innerHTML = '';
-      [
-        { id: 'bgm_daily', title: 'Track 01: 放課後の陽だまり', desc: '日常シーンテーマ' },
-        { id: 'bgm_sunset', title: 'Track 02: 茜色のチャイム', desc: '夕暮れシーンテーマ' },
-        { id: 'bgm_starry', title: 'Track 03: 星屑のメモリィ', desc: '夜景・クライマックステーマ' }
-      ].forEach(track => {
+      getAllAudios().filter(a => a.type === 'bgm').forEach(track => {
         const item = document.createElement('div');
         item.className = 'p-4 rounded-2xl bg-studio-panel border border-studio-border flex items-center justify-between';
         item.innerHTML = `
           <div>
-            <div class="font-bold text-sm text-white">${track.title}</div>
-            <div class="text-xs text-slate-400">${track.desc}</div>
+            <div class="font-bold text-sm text-white">${escapeHtmlAttr(track.label)}</div>
+            <div class="text-xs text-slate-400">ID: ${escapeHtmlAttr(track.id)}</div>
           </div>
           <div class="flex gap-2">
-            <button onclick="soundEngine.playBgm('${track.id}')" class="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center"><i class="fa-solid fa-play"></i></button>
+            <button onclick="soundEngine.playBgm('${escapeHtmlAttr(track.id)}')" class="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center"><i class="fa-solid fa-play"></i></button>
             <button onclick="soundEngine.stopBgm()" class="w-9 h-9 rounded-xl bg-slate-700 hover:bg-slate-600 text-white flex items-center justify-center"><i class="fa-solid fa-stop"></i></button>
           </div>
         `;
@@ -3499,10 +3953,10 @@
     }
 
     function unlockAllExtrasForPreview() {
-      Object.keys(BUILTIN_CGS).forEach(id => engineState.unlockedCgs.add(id));
+      Object.keys(getAllCgs()).forEach(id => engineState.unlockedCgs.add(id));
       saveWorkspaceToStorage();
       renderExtraGallery();
-      showToast('組み込みCGをすべて解放しました', 'success');
+      showToast('登録済みCGをすべて解放しました', 'success');
     }
 
     /**
@@ -3529,7 +3983,10 @@
         title: document.getElementById('projectTitleInput').value,
         scripts: engineState.scripts,
         variables: engineState.variables,
-        flags: engineState.flags
+        flags: engineState.flags,
+        customAssets: engineState.customAssets,
+        hiddenBuiltins: engineState.hiddenBuiltins,
+        customAudioBuffers: soundEngine.customAudioBuffers
       };
       downloadTextFile(JSON.stringify(data, null, 2), 'kotoba_project.json', 'application/json');
       showToast('プロジェクトJSONを書き出しました', 'success');
@@ -3546,8 +4003,28 @@
           if (parsed.scripts) engineState.scripts = parsed.scripts;
           if (parsed.variables) engineState.variables = parsed.variables;
           if (parsed.flags) engineState.flags = parsed.flags;
+          if (parsed.customAssets) {
+            engineState.customAssets = {
+              bg: parsed.customAssets.bg || {},
+              chara: parsed.customAssets.chara || {},
+              cg: parsed.customAssets.cg || {},
+              audio: parsed.customAssets.audio || {}
+            };
+          }
+          if (parsed.hiddenBuiltins) {
+            engineState.hiddenBuiltins = {
+              bg: parsed.hiddenBuiltins.bg || [],
+              chara: parsed.hiddenBuiltins.chara || [],
+              cg: parsed.hiddenBuiltins.cg || [],
+              audio: parsed.hiddenBuiltins.audio || []
+            };
+          }
+          if (parsed.customAudioBuffers) {
+            soundEngine.customAudioBuffers = parsed.customAudioBuffers;
+          }
           document.getElementById('scenarioEditor').value = engineState.scripts[engineState.lang];
           updateLineNumbers();
+          renderAssetManager();
           updateHudAndDebugger();
           saveWorkspaceToStorage(true);
           runFromBeginning();
@@ -3628,7 +4105,6 @@
     window.addEventListener('DOMContentLoaded', () => {
       const hasSavedData = loadWorkspaceFromStorage();
 
-      // スライダーUIを復元状態に同期
       document.getElementById('currentLangLabel').textContent = engineState.lang;
       document.getElementById('mixerBgmSlider').value = soundEngine.volumes.bgm;
       document.getElementById('mixerBgmLabel').textContent = `${Math.round(soundEngine.volumes.bgm * 100)}%`;
