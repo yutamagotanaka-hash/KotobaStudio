@@ -48,8 +48,9 @@
   .header-left, .header-right { display: flex; align-items: center; gap: 10px; }
   .app-title { font-weight: bold; color: var(--text-bright); font-size: 16px; letter-spacing: 0.5px; }
   .save-status { font-size: 12px; color: var(--success); }
+  .save-status.warn { color: var(--warning); }
 
-  button {
+  button, .file-label-btn {
     background: var(--bg-card);
     color: var(--text-bright);
     border: 1px solid var(--border);
@@ -60,13 +61,16 @@
     transition: background 0.15s, border-color 0.15s;
     user-select: none;
     white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
-  button:hover { background: #323842; border-color: #5c6370; }
+  button:hover, .file-label-btn:hover { background: #323842; border-color: #5c6370; }
   button.primary { background: var(--accent); color: #121417; border-color: var(--accent); font-weight: bold; }
   button.primary:hover { background: var(--accent-hover); }
   button.danger { color: var(--danger); border-color: rgba(224, 108, 117, 0.4); }
   button.danger:hover { background: rgba(224, 108, 117, 0.15); }
-  button.small { padding: 3px 8px; font-size: 11px; height: 26px; }
+  button.small, .file-label-btn.small { padding: 3px 8px; font-size: 11px; height: 26px; }
 
   input[type="text"], input[type="number"], select, textarea {
     background: var(--bg-input);
@@ -116,8 +120,8 @@
 
   /* Left Sidebar: Assets & Settings */
   .sidebar {
-    width: 310px;
-    min-width: 210px;
+    width: 325px;
+    min-width: 220px;
     background: var(--bg-panel);
     display: flex;
     flex-direction: column;
@@ -131,12 +135,13 @@
   .tab {
     flex: 1;
     text-align: center;
-    padding: 10px 4px;
+    padding: 10px 2px;
     cursor: pointer;
     font-size: 12px;
     font-weight: bold;
     border-bottom: 2px solid transparent;
     color: var(--text-main);
+    white-space: nowrap;
   }
   .tab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--bg-panel); }
   .sidebar-content {
@@ -153,9 +158,21 @@
   }
   .asset-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px; }
   .diff-row { display: flex; gap: 4px; align-items: center; margin-top: 6px; }
-  .diff-name-input { width: 76px !important; flex-shrink: 0; font-size: 12px !important; }
-  .file-btn-wrap { position: relative; overflow: hidden; display: inline-block; flex-shrink: 0; }
-  .file-btn-wrap input[type=file] { position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .diff-name-input { width: 72px !important; flex-shrink: 0; font-size: 12px !important; }
+  .data-registered-badge {
+    flex: 1;
+    height: 28px;
+    background: rgba(152, 195, 121, 0.12);
+    border: 1px solid rgba(152, 195, 121, 0.45);
+    color: var(--success);
+    border-radius: 4px;
+    font-size: 11px;
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+  }
 
   .outline-setting-row {
     display: flex;
@@ -245,6 +262,8 @@
   }
   .block-item.type-dialogue { border-left-color: var(--accent); }
   .block-item.type-input { border-left-color: #e5c07b; background: #292824; }
+  .block-item.type-set_var { border-left-color: #d19a66; background: #282522; }
+  .block-item.type-char_name { border-left-color: #c678dd; background: #27222b; }
   .block-item.type-choice { border-left-color: var(--success); }
   .block-item.type-sprite { border-left-color: var(--cyan); }
   .block-item.type-bg { border-left-color: #d19a66; }
@@ -419,7 +438,7 @@
     font-size: 11px;
     padding: 5px 12px;
     border-radius: 3px;
-    width: 80%;
+    width: 85%;
     text-align: center;
   }
   .preview-badge-overlay {
@@ -668,10 +687,10 @@
   </div>
   <div class="header-right">
     <button type="button" onclick="exportProjectJSON()">JSON保存</button>
-    <div class="file-btn-wrap">
-      <button type="button">JSON読込</button>
-      <input type="file" accept=".json" onchange="importProjectJSON(event)">
-    </div>
+    <label class="file-label-btn">
+      JSON読込
+      <input type="file" accept=".json" style="display:none;" onchange="importProjectJSON(event)">
+    </label>
     <button type="button" onclick="exportStandaloneHTML()">プレイ用HTML書き出し</button>
     <button type="button" class="primary" onclick="startGame()">テストプレイ</button>
   </div>
@@ -684,6 +703,7 @@
       <div class="tab active" onclick="switchTab('sprites', this)">立ち絵</div>
       <div class="tab" onclick="switchTab('bgs', this)">背景</div>
       <div class="tab" onclick="switchTab('audios', this)">BGM/SE</div>
+      <div class="tab" onclick="switchTab('vars', this)">変数</div>
       <div class="tab" onclick="switchTab('settings', this)">基本設定</div>
     </div>
     <div class="sidebar-content" id="sidebar-content"></div>
@@ -703,7 +723,9 @@
       <div class="toolbar-group">
         <span class="toolbar-label">イベント:</span>
         <button type="button" class="small" onclick="addBlock('dialogue')">+ セリフ</button>
+        <button type="button" class="small" onclick="addBlock('char_name')">+ 名前変更</button>
         <button type="button" class="small" onclick="addBlock('input')">+ 名前入力</button>
+        <button type="button" class="small" onclick="addBlock('set_var')">+ 変数操作</button>
         <button type="button" class="small" onclick="addBlock('choice')">+ 選択肢</button>
         <button type="button" class="small" onclick="addBlock('sprite')">+ 立ち絵</button>
         <button type="button" class="small" onclick="addBlock('bg')">+ 背景</button>
@@ -742,13 +764,10 @@
       </div>
     </div>
 
-    <!-- Preview Test Variable Input -->
+    <!-- Preview Test Variable Inputs -->
     <div class="mixer-box">
-      <div style="font-weight:bold; color:var(--text-bright); font-size:12px; margin-bottom:6px;">プレビュー用 変数テスト ({name})</div>
-      <div style="display:flex; align-items:center; gap:8px;">
-        <label style="font-size:12px; width:85px; flex-shrink:0;">仮の入力名前</label>
-        <input type="text" id="pv-test-name" value="ユウタ" autocomplete="off" oninput="previewTestName = this.value; updateLivePreview(false);" placeholder="プレビュー用の名前">
-      </div>
+      <div style="font-weight:bold; color:var(--text-bright); font-size:12px; margin-bottom:6px;">プレビュー用 変数テスト値</div>
+      <div id="pv-vars-container" style="display:flex; flex-direction:column; gap:6px;"></div>
     </div>
 
     <!-- Editor Mixer -->
@@ -779,10 +798,9 @@
     </div>
 
     <div class="asset-card" style="font-size:12px; color:#9da5b4; line-height:1.5;">
-      <div style="font-weight:bold; color:var(--text-bright); margin-bottom:4px;">操作・変数ガイド</div>
-      ・各ブロックをクリックすると上の画面にその時点の状態が反映されます。<br>
-      ・「立ち絵」または「基本設定」タブから、ゲーム全体の立ち絵縁取り（白縁・二重黒縁など）を設定できます。<br>
-      ・「名前入力」ブロックを置くと、セリフ内の <code>{name}</code> がプレイヤーの入力した名前に置き換わります。
+      <div style="font-weight:bold; color:var(--text-bright); margin-bottom:4px;">正体隠し＆変数ガイド</div>
+      ・キャラの初期名を <code>？？？</code> にし、途中で <strong>「+ 名前変更」</strong> ブロックを置くと表示名を切り替えられます。<br>
+      ・「変数」タブで定義した変数は、セリフやキャラ名に <code>{変数名}</code> と書くだけで自動展開されます。
     </div>
   </div>
 </div>
@@ -874,14 +892,14 @@ window.IS_STANDALONE = false;
 </script>
 
 <script>
-const STORAGE_KEY = 'novel_maker_project_v5';
-const LAYOUT_KEY = 'novel_maker_layout_v5';
+const STORAGE_KEY = 'novel_maker_project_v6';
+const LAYOUT_KEY = 'novel_maker_layout_v6';
 
 const DEFAULT_DIFF_LABELS = ['通常', '笑顔', '驚き', '怒り', '悲しみ'];
 
 let currentTab = 'sprites';
 let selectedBlockId = 'blk_7';
-let previewTestName = 'ユウタ';
+let previewTestVars = {};
 let previewTypingTimer = null;
 let previewBgmAudio = new Audio();
 previewBgmAudio.loop = true;
@@ -889,6 +907,14 @@ let currentPreviewState = { bgUrl: '', sprites: { left: '', center: '', right: '
 
 function createDefaultDiffs() {
   return DEFAULT_DIFF_LABELS.map(label => ({ label, url: '' }));
+}
+
+function createDefaultVariables() {
+  return [
+    { id: 'var_1', name: 'name', label: '主人公の名前', defaultValue: 'ユウタ' },
+    { id: 'var_2', name: 'mystery_name', label: '謎の少女の呼び名', defaultValue: '？？？' },
+    { id: 'var_3', name: 'affinity', label: '好感度', defaultValue: '0' }
+  ];
 }
 
 let project = {
@@ -908,10 +934,11 @@ let project = {
     seVolume: 0.7,
     textSpeed: 35
   },
+  variables: createDefaultVariables(),
   sprites: [
     {
       id: 'sp_1',
-      name: 'ヒロイン',
+      name: '？？？',
       diffs: createDefaultDiffs()
     },
     {
@@ -930,18 +957,19 @@ let project = {
     { id: 'blk_1', type: 'label', name: 'プロローグ', collapsed: false },
     { id: 'blk_2', type: 'bg', bgId: 'bg_1' },
     { id: 'blk_3', type: 'sprite', action: 'show', spriteId: 'sp_1', diffIndex: 0, align: 'center' },
-    { id: 'blk_4', type: 'dialogue', speakerId: 'sp_1', text: 'はじめまして！よかったら、あなたの名前を教えてくれませんか？' },
+    { id: 'blk_4', type: 'dialogue', speakerId: 'sp_1', text: 'はじめまして。まずはあなたの名前を教えてもらえますか？' },
     { id: 'blk_5', type: 'input', varName: 'name', promptText: 'あなたの名前を入力してください', defaultValue: 'ユウタ' },
-    { id: 'blk_6', type: 'sprite', action: 'show', spriteId: 'sp_1', diffIndex: 1, align: 'center' },
-    { id: 'blk_7', type: 'dialogue', speakerId: 'sp_1', text: 'あ、{name}さんっていうんですね？ {name}さん、いい名前ー！' },
-    { id: 'blk_8', type: 'choice', options: [
-      { text: 'ありがとう！よろしくね', targetBlockId: 'blk_9' },
-      { text: 'ちょっと照れるな…', targetBlockId: 'blk_11' }
+    { id: 'blk_6', type: 'char_name', spriteId: 'sp_1', newName: 'アリス' },
+    { id: 'blk_7', type: 'sprite', action: 'show', spriteId: 'sp_1', diffIndex: 1, align: 'center' },
+    { id: 'blk_8', type: 'dialogue', speakerId: 'sp_1', text: '{name}さんっていうんですね！私の名前はアリスです。よろしくね！' },
+    { id: 'blk_9', type: 'choice', options: [
+      { text: 'よろしく、アリス！', targetBlockId: 'blk_10' },
+      { text: 'ちょっと驚いたよ…', targetBlockId: 'blk_12' }
     ]},
-    { id: 'blk_9', type: 'ed', name: 'ED1', edTitle: '最高の出会い', collapsed: false },
-    { id: 'blk_10', type: 'dialogue', speakerId: 'sp_1', text: 'これからよろしくね、{name}さん！' },
-    { id: 'blk_11', type: 'ed', name: 'ED2', edTitle: '照れ屋な関係', collapsed: false },
-    { id: 'blk_12', type: 'dialogue', speakerId: 'sp_1', text: 'ふふっ、かわいいところがあるんですね、{name}さん。' }
+    { id: 'blk_10', type: 'ed', name: 'ED1', edTitle: '最高の出会い', collapsed: false },
+    { id: 'blk_11', type: 'dialogue', speakerId: 'sp_1', text: 'これからたくさんお話ししようね、{name}さん！' },
+    { id: 'blk_12', type: 'ed', name: 'ED2', edTitle: '不思議な出会い', collapsed: false },
+    { id: 'blk_13', type: 'dialogue', speakerId: 'sp_1', text: 'ふふっ、びっくりさせちゃいましたか？ {name}さん。' }
   ]
 };
 
@@ -964,6 +992,9 @@ function normalizeProject(data) {
     };
   }
   if (!data.mixer) data.mixer = { bgmVolume: 0.5, seVolume: 0.7, textSpeed: 35 };
+  if (!Array.isArray(data.variables) || data.variables.length === 0) {
+    data.variables = createDefaultVariables();
+  }
   if (!Array.isArray(data.sprites)) data.sprites = [];
   data.sprites.forEach(sp => {
     if (!Array.isArray(sp.diffs) || sp.diffs.length === 0) {
@@ -979,6 +1010,14 @@ function normalizeProject(data) {
   if (!Array.isArray(data.audios)) data.audios = [];
   if (!Array.isArray(data.blocks)) data.blocks = [];
   return data;
+}
+
+function getDefaultVarsMap() {
+  const map = {};
+  (project.variables || []).forEach(v => {
+    if (v.name) map[v.name] = v.defaultValue !== undefined ? String(v.defaultValue) : '';
+  });
+  return map;
 }
 
 function applyVariables(text, vars) {
@@ -1095,10 +1134,12 @@ function init() {
     }
   }
 
+  previewTestVars = getDefaultVarsMap();
   initResizers();
   syncMixerUI();
   applySpriteOutlineToDOM();
   renderSidebar();
+  renderPreviewVarsUI();
   renderBlocks();
   if (!project.blocks.some(b => b.id === selectedBlockId) && project.blocks.length > 0) {
     selectedBlockId = project.blocks[0].id;
@@ -1108,9 +1149,20 @@ function init() {
 
 function saveProject() {
   if (window.IS_STANDALONE) return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
   const statusEl = document.getElementById('save-status');
-  statusEl.textContent = '保存しました (' + new Date().toLocaleTimeString() + ')';
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
+    if (statusEl) {
+      statusEl.classList.remove('warn');
+      statusEl.textContent = '保存しました (' + new Date().toLocaleTimeString() + ')';
+    }
+  } catch (e) {
+    console.warn('localStorage容量超過:', e);
+    if (statusEl) {
+      statusEl.classList.add('warn');
+      statusEl.textContent = '※画像容量上限超過のため自動保存不可 (JSON保存を使用してください)';
+    }
+  }
 }
 
 function uid(prefix) {
@@ -1162,7 +1214,7 @@ function initResizers() {
     const totalWidth = document.getElementById('editor-workspace').getBoundingClientRect().width;
 
     if (activeResizer === 'left') {
-      const newWidth = Math.max(210, Math.min(totalWidth - 560, startWidth + dx));
+      const newWidth = Math.max(220, Math.min(totalWidth - 560, startWidth + dx));
       leftPane.style.width = newWidth + 'px';
     } else if (activeResizer === 'right') {
       const newWidth = Math.max(280, Math.min(totalWidth - 480, startWidth - dx));
@@ -1177,16 +1229,43 @@ function initResizers() {
     document.body.style.cursor = '';
     activeResizer = null;
 
-    localStorage.setItem(LAYOUT_KEY, JSON.stringify({
-      leftWidth: leftPane.getBoundingClientRect().width,
-      rightWidth: rightPane.getBoundingClientRect().width
-    }));
+    try {
+      localStorage.setItem(LAYOUT_KEY, JSON.stringify({
+        leftWidth: leftPane.getBoundingClientRect().width,
+        rightWidth: rightPane.getBoundingClientRect().width
+      }));
+    } catch (e) {}
   });
 }
 
 // ==========================================
 // ライブプレビュー（現在の画面）更新ロジック
 // ==========================================
+function renderPreviewVarsUI() {
+  const container = document.getElementById('pv-vars-container');
+  if (!container) return;
+  container.innerHTML = '';
+
+  const vars = project.variables || [];
+  if (vars.length === 0) {
+    container.innerHTML = '<div style="font-size:11px; color:#7f848e;">変数が登録されていません</div>';
+    return;
+  }
+
+  vars.forEach(v => {
+    if (previewTestVars[v.name] === undefined) {
+      previewTestVars[v.name] = v.defaultValue || '';
+    }
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex; align-items:center; gap:6px;';
+    row.innerHTML = `
+      <span style="font-size:11px; color:#9da5b4; width:95px; flex-shrink:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(v.label || v.name)}">{${escapeHtml(v.name)}}</span>
+      <input type="text" value="${escapeHtml(previewTestVars[v.name])}" oninput="previewTestVars['${escapeHtml(v.name)}'] = this.value; updateLivePreview(false);" placeholder="テスト値">
+    `;
+    container.appendChild(row);
+  });
+}
+
 function selectBlockForPreview(blockId, playEffect = true) {
   selectedBlockId = blockId;
   document.querySelectorAll('.block-item').forEach(el => {
@@ -1217,7 +1296,11 @@ function updateLivePreview(playEffect = false) {
   let bgmTitle = 'なし';
   let bgmUrl = '';
   let seUrl = '';
-  let pvVars = { name: previewTestName || 'ユウタ' };
+
+  // 初期変数値にプレビュー用テスト値をマージ
+  let pvVars = Object.assign({}, getDefaultVarsMap(), previewTestVars);
+  // キャラクター名オーバーライドマップ（途中変更対応）
+  let charNameOverrides = {};
 
   for (let i = 0; i <= targetIdx; i++) {
     const b = project.blocks[i];
@@ -1234,12 +1317,35 @@ function updateLivePreview(playEffect = false) {
         const diffObj = sp && sp.diffs[b.diffIndex];
         sprites[b.align] = (diffObj && diffObj.url) ? diffObj.url : '';
       }
+    } else if (b.type === 'char_name') {
+      if (b.spriteId) {
+        charNameOverrides[b.spriteId] = b.newName !== undefined ? b.newName : '';
+      }
+    } else if (b.type === 'set_var') {
+      if (b.varName) {
+        const cur = pvVars[b.varName] || '';
+        const val = applyVariables(b.value || '', pvVars);
+        if (b.op === 'add') {
+          pvVars[b.varName] = String((parseFloat(cur) || 0) + (parseFloat(val) || 0));
+        } else {
+          pvVars[b.varName] = val;
+        }
+      }
     } else if (b.type === 'input') {
       const vKey = b.varName || 'name';
-      pvVars[vKey] = (vKey === 'name' && previewTestName) ? previewTestName : (b.defaultValue || 'ユウタ');
+      if (previewTestVars[vKey] !== undefined && previewTestVars[vKey] !== '') {
+        pvVars[vKey] = previewTestVars[vKey];
+      } else {
+        pvVars[vKey] = b.defaultValue || 'ユウタ';
+      }
     } else if (b.type === 'dialogue') {
       const sp = project.sprites.find(item => item.id === b.speakerId);
-      speaker = sp ? applyVariables(sp.name, pvVars) : '(話者未設定)';
+      if (sp) {
+        const rawName = (charNameOverrides[sp.id] !== undefined) ? charNameOverrides[sp.id] : sp.name;
+        speaker = applyVariables(rawName, pvVars);
+      } else {
+        speaker = '(話者未設定)';
+      }
       text = applyVariables(b.text || '', pvVars);
     } else if (b.type === 'audio') {
       if (b.audioType === 'stop_bgm') {
@@ -1363,14 +1469,23 @@ function stopPreviewAudio() {
 // ファイル読み込み・サイドバー
 // ==========================================
 function handleFileUpload(event, callback) {
-  const file = event.target.files[0];
+  const input = event.target;
+  const file = input.files && input.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = function(e) {
-    callback(e.target.result);
-    saveProject();
-    renderSidebar();
-    updateLivePreview(false);
+    try {
+      callback(e.target.result);
+    } finally {
+      input.value = '';
+      saveProject();
+      renderSidebar();
+      updateLivePreview(false);
+    }
+  };
+  reader.onerror = function() {
+    input.value = '';
+    alert('ファイルの読み込みに失敗しました。');
   };
   reader.readAsDataURL(file);
 }
@@ -1380,6 +1495,27 @@ function switchTab(tab, el) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   el.classList.add('active');
   renderSidebar();
+}
+
+function renderMediaInputRow(urlValue, placeholder, onUrlChangeCode, onFileUploadCode, onClearCode) {
+  const isDataUrl = typeof urlValue === 'string' && urlValue.startsWith('data:');
+  if (isDataUrl) {
+    return `
+      <div class="data-registered-badge" title="ローカル画像・音声ファイルが登録されています">画像/音声登録済み</div>
+      <label class="file-label-btn small">
+        変更
+        <input type="file" accept="image/*,audio/*" style="display:none;" onchange="${onFileUploadCode}">
+      </label>
+      <button type="button" class="danger small" onclick="${onClearCode}" title="登録データをクリア">解除</button>
+    `;
+  }
+  return `
+    <input type="text" value="${escapeHtml(urlValue)}" placeholder="${placeholder}" onchange="${onUrlChangeCode}">
+    <label class="file-label-btn small">
+      選択
+      <input type="file" accept="image/*,audio/*" style="display:none;" onchange="${onFileUploadCode}">
+    </label>
+  `;
 }
 
 function renderSidebar() {
@@ -1414,7 +1550,7 @@ function renderSidebar() {
       card.className = 'asset-card';
       card.innerHTML = `
         <div class="asset-header">
-          <input type="text" value="${escapeHtml(sp.name)}" placeholder="キャラクター名" onchange="updateSpriteName(${sIdx}, this.value)" style="font-weight:bold;">
+          <input type="text" value="${escapeHtml(sp.name)}" placeholder="初期キャラ名 (例: ？？？)" onchange="updateSpriteName(${sIdx}, this.value)" style="font-weight:bold;">
           <button type="button" class="danger small" onclick="deleteSprite(${sIdx})">削除</button>
         </div>
         <div style="font-size:11px; color:#9da5b4; margin-bottom:4px;">表情・差分スロット (最低1〜最大10個 / 名称変更可)</div>
@@ -1427,14 +1563,24 @@ function renderSidebar() {
       sp.diffs.forEach((diffObj, dIdx) => {
         const row = document.createElement('div');
         row.className = 'diff-row';
+        const isData = typeof diffObj.url === 'string' && diffObj.url.startsWith('data:');
         row.innerHTML = `
           <input type="text" class="diff-name-input" value="${escapeHtml(diffObj.label)}" placeholder="差分名" onchange="updateSpriteDiffLabel(${sIdx}, ${dIdx}, this.value)" title="差分名（例：通常、笑顔、驚き）">
-          <input type="text" value="${escapeHtml(diffObj.url)}" placeholder="画像URL/ファイル" onchange="updateSpriteDiffUrl(${sIdx}, ${dIdx}, this.value)">
-          <div class="file-btn-wrap">
-            <button type="button" class="small">選択</button>
-            <input type="file" accept="image/*" onchange="handleFileUpload(event, (res) => { project.sprites[${sIdx}].diffs[${dIdx}].url = res; })">
-          </div>
-          ${sp.diffs.length > 1 ? `<button type="button" class="danger small" onclick="removeSpriteDiff(${sIdx}, ${dIdx})">x</button>` : ''}
+          ${isData ? `
+            <div class="data-registered-badge">登録済み</div>
+            <label class="file-label-btn small">
+              変更
+              <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.sprites[${sIdx}].diffs[${dIdx}].url = res; })">
+            </label>
+            <button type="button" class="danger small" onclick="updateSpriteDiffUrl(${sIdx}, ${dIdx}, ''); renderSidebar();" title="画像を解除">解除</button>
+          ` : `
+            <input type="text" value="${escapeHtml(diffObj.url)}" placeholder="画像URLまたは選択" onchange="updateSpriteDiffUrl(${sIdx}, ${dIdx}, this.value)">
+            <label class="file-label-btn small">
+              選択
+              <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.sprites[${sIdx}].diffs[${dIdx}].url = res; })">
+            </label>
+          `}
+          ${sp.diffs.length > 1 ? `<button type="button" class="danger small" onclick="removeSpriteDiff(${sIdx}, ${dIdx})" title="スロット削除">x</button>` : ''}
         `;
         diffContainer.appendChild(row);
       });
@@ -1458,17 +1604,27 @@ function renderSidebar() {
     project.bgs.forEach((bg, idx) => {
       const card = document.createElement('div');
       card.className = 'asset-card';
+      const isData = typeof bg.url === 'string' && bg.url.startsWith('data:');
       card.innerHTML = `
         <div class="asset-header">
           <input type="text" value="${escapeHtml(bg.title)}" placeholder="背景タイトル" onchange="project.bgs[${idx}].title=this.value; saveProject(); renderBlocks();">
           <button type="button" class="danger small" onclick="project.bgs.splice(${idx},1); saveProject(); renderSidebar(); renderBlocks(); updateLivePreview(false);">削除</button>
         </div>
         <div class="diff-row">
-          <input type="text" value="${escapeHtml(bg.url)}" placeholder="画像URLまたはファイル" onchange="project.bgs[${idx}].url=this.value; saveProject(); updateLivePreview(false);">
-          <div class="file-btn-wrap">
-            <button type="button" class="small">選択</button>
-            <input type="file" accept="image/*" onchange="handleFileUpload(event, (res) => { project.bgs[${idx}].url = res; })">
-          </div>
+          ${isData ? `
+            <div class="data-registered-badge">登録済み</div>
+            <label class="file-label-btn small">
+              変更
+              <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.bgs[${idx}].url = res; })">
+            </label>
+            <button type="button" class="danger small" onclick="project.bgs[${idx}].url=''; saveProject(); renderSidebar(); updateLivePreview(false);">解除</button>
+          ` : `
+            <input type="text" value="${escapeHtml(bg.url)}" placeholder="画像URLまたは選択" onchange="project.bgs[${idx}].url=this.value; saveProject(); updateLivePreview(false);">
+            <label class="file-label-btn small">
+              選択
+              <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.bgs[${idx}].url = res; })">
+            </label>
+          `}
         </div>
       `;
       container.appendChild(card);
@@ -1492,17 +1648,74 @@ function renderSidebar() {
     project.audios.forEach((au, idx) => {
       const card = document.createElement('div');
       card.className = 'asset-card';
+      const isData = typeof au.url === 'string' && au.url.startsWith('data:');
       card.innerHTML = `
         <div class="asset-header">
           <input type="text" value="${escapeHtml(au.title)}" placeholder="BGM/SEタイトル" onchange="project.audios[${idx}].title=this.value; saveProject(); renderBlocks();">
           <button type="button" class="danger small" onclick="project.audios.splice(${idx},1); saveProject(); renderSidebar(); renderBlocks();">削除</button>
         </div>
         <div class="diff-row">
-          <input type="text" value="${escapeHtml(au.url)}" placeholder="音声URLまたはファイル" onchange="project.audios[${idx}].url=this.value; saveProject(); updateLivePreview(false);">
-          <div class="file-btn-wrap">
-            <button type="button" class="small">選択</button>
-            <input type="file" accept="audio/*" onchange="handleFileUpload(event, (res) => { project.audios[${idx}].url = res; })">
-          </div>
+          ${isData ? `
+            <div class="data-registered-badge">音声登録済み</div>
+            <label class="file-label-btn small">
+              変更
+              <input type="file" accept="audio/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.audios[${idx}].url = res; })">
+            </label>
+            <button type="button" class="danger small" onclick="project.audios[${idx}].url=''; saveProject(); renderSidebar(); updateLivePreview(false);">解除</button>
+          ` : `
+            <input type="text" value="${escapeHtml(au.url)}" placeholder="音声URLまたは選択" onchange="project.audios[${idx}].url=this.value; saveProject(); updateLivePreview(false);">
+            <label class="file-label-btn small">
+              選択
+              <input type="file" accept="audio/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.audios[${idx}].url = res; })">
+            </label>
+          `}
+        </div>
+      `;
+      container.appendChild(card);
+    });
+
+  } else if (currentTab === 'vars') {
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'primary';
+    addBtn.style.width = '100%';
+    addBtn.style.marginBottom = '12px';
+    addBtn.textContent = '+ 変数を追加';
+    addBtn.onclick = () => {
+      const num = project.variables.length + 1;
+      project.variables.push({
+        id: uid('var'),
+        name: 'var' + num,
+        label: '変数' + num,
+        defaultValue: ''
+      });
+      saveProject();
+      renderSidebar();
+      renderPreviewVarsUI();
+      renderBlocks();
+    };
+    container.appendChild(addBtn);
+
+    const infoDiv = document.createElement('div');
+    infoDiv.style.cssText = 'font-size:11px; color:#9da5b4; margin-bottom:10px; line-height:1.45;';
+    infoDiv.innerHTML = 'セリフやキャラ名に <code>{変数名}</code> と書くと、実行時にその値へ置き換わります。';
+    container.appendChild(infoDiv);
+
+    project.variables.forEach((v, idx) => {
+      const card = document.createElement('div');
+      card.className = 'asset-card';
+      card.innerHTML = `
+        <div class="asset-header">
+          <input type="text" value="${escapeHtml(v.label)}" placeholder="管理メモ (例: 主人公名)" onchange="updateVarField(${idx}, 'label', this.value)" style="font-weight:bold;">
+          <button type="button" class="danger small" onclick="deleteVariable(${idx})">削除</button>
+        </div>
+        <div class="diff-row">
+          <span class="inline-label" style="width:52px;">変数名:</span>
+          <input type="text" value="${escapeHtml(v.name)}" placeholder="半角英数 (例: name)" onchange="updateVarField(${idx}, 'name', this.value.replace(/[^a-zA-Z0-9_]/g, '') || 'var')">
+        </div>
+        <div class="diff-row">
+          <span class="inline-label" style="width:52px;">初期値:</span>
+          <input type="text" value="${escapeHtml(v.defaultValue)}" placeholder="初期値 (例: ？？？)" onchange="updateVarField(${idx}, 'defaultValue', this.value)">
         </div>
       `;
       container.appendChild(card);
@@ -1531,6 +1744,32 @@ function renderSidebar() {
       </div>
     `;
   }
+}
+
+function updateVarField(idx, key, val) {
+  const oldName = project.variables[idx].name;
+  project.variables[idx][key] = val;
+  if (key === 'name' && oldName !== val) {
+    previewTestVars[val] = previewTestVars[oldName] !== undefined ? previewTestVars[oldName] : project.variables[idx].defaultValue;
+    delete previewTestVars[oldName];
+  } else if (key === 'defaultValue') {
+    previewTestVars[project.variables[idx].name] = val;
+  }
+  saveProject();
+  if (key === 'name') renderSidebar();
+  renderPreviewVarsUI();
+  renderBlocks();
+  updateLivePreview(false);
+}
+
+function deleteVariable(idx) {
+  const removed = project.variables.splice(idx, 1)[0];
+  if (removed) delete previewTestVars[removed.name];
+  saveProject();
+  renderSidebar();
+  renderPreviewVarsUI();
+  renderBlocks();
+  updateLivePreview(false);
 }
 
 function updateSpriteName(sIdx, val) {
@@ -1626,10 +1865,17 @@ function addBlock(type) {
   } else if (type === 'dialogue') {
     newBlock.speakerId = project.sprites.length > 0 ? project.sprites[0].id : '';
     newBlock.text = '';
+  } else if (type === 'char_name') {
+    newBlock.spriteId = project.sprites.length > 0 ? project.sprites[0].id : '';
+    newBlock.newName = '新しい名前';
   } else if (type === 'input') {
     newBlock.varName = 'name';
     newBlock.promptText = 'あなたの名前を入力してください';
     newBlock.defaultValue = 'ユウタ';
+  } else if (type === 'set_var') {
+    newBlock.varName = project.variables.length > 0 ? project.variables[0].name : 'name';
+    newBlock.op = 'set';
+    newBlock.value = '';
   } else if (type === 'choice') {
     newBlock.options = [{ text: '選択肢1', targetBlockId: '' }];
   } else if (type === 'sprite') {
@@ -1673,6 +1919,7 @@ function addBlock(type) {
 }
 
 function insertVarToDialogue(idx, varName) {
+  if (!varName) return;
   const input = document.getElementById(`dlg-text-${idx}`);
   const tag = `{${varName}}`;
   if (input) {
@@ -1726,6 +1973,7 @@ function renderBlocks() {
   list.innerHTML = '';
 
   const labels = project.blocks.filter(b => b.type === 'label' || b.type === 'ed');
+  const vars = project.variables || [];
   let isFolderCollapsed = false;
 
   project.blocks.forEach((blk, idx) => {
@@ -1744,7 +1992,9 @@ function renderBlocks() {
     if (blk.type === 'label') badgeName = '基本ラベル';
     if (blk.type === 'ed') badgeName = 'EDラベル';
     if (blk.type === 'dialogue') badgeName = 'セリフ';
+    if (blk.type === 'char_name') badgeName = 'キャラ名変更';
     if (blk.type === 'input') badgeName = '名前入力';
+    if (blk.type === 'set_var') badgeName = '変数操作';
     if (blk.type === 'choice') badgeName = '選択肢分岐';
     if (blk.type === 'sprite') badgeName = '立ち絵操作';
     if (blk.type === 'bg') badgeName = '背景変更';
@@ -1767,22 +2017,53 @@ function renderBlocks() {
     } else if (blk.type === 'dialogue') {
       const spOptions = project.sprites.map(s => `<option value="${s.id}" ${blk.speakerId === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
       const hasValidSpeaker = project.sprites.some(s => s.id === blk.speakerId);
+      const varInsertOpts = vars.map(v => `<option value="${escapeHtml(v.name)}">{${escapeHtml(v.name)}} (${escapeHtml(v.label)})</option>`).join('');
       bodyHtml = `
-        <select style="width:120px; flex-shrink:0; ${!hasValidSpeaker ? 'border-color:var(--danger);' : ''}" onchange="project.blocks[${idx}].speakerId=this.value; saveProject(); renderBlocks(); updateLivePreview(false);" title="話者(必須)">
+        <select style="width:115px; flex-shrink:0; ${!hasValidSpeaker ? 'border-color:var(--danger);' : ''}" onchange="project.blocks[${idx}].speakerId=this.value; saveProject(); renderBlocks(); updateLivePreview(false);" title="話者(必須)">
           <option value="">-- 話者必須 --</option>
           ${spOptions}
         </select>
-        <input type="text" id="dlg-text-${idx}" value="${escapeHtml(blk.text)}" placeholder="セリフを入力（{name}で名前挿入）..." oninput="project.blocks[${idx}].text=this.value; saveProject(); if(selectedBlockId==='${blk.id}') updateLivePreview(false);">
-        <button type="button" class="small" style="flex-shrink:0;" onclick="insertVarToDialogue(${idx}, 'name')" title="プレイヤー名を挿入">{name}</button>
+        <input type="text" id="dlg-text-${idx}" value="${escapeHtml(blk.text)}" placeholder="セリフを入力..." oninput="project.blocks[${idx}].text=this.value; saveProject(); if(selectedBlockId==='${blk.id}') updateLivePreview(false);">
+        <select style="width:105px; flex-shrink:0;" onchange="insertVarToDialogue(${idx}, this.value); this.selectedIndex=0;" title="変数をセリフに挿入">
+          <option value="">+ 変数挿入</option>
+          ${varInsertOpts}
+        </select>
+      `;
+    } else if (blk.type === 'char_name') {
+      const spOptions = project.sprites.map(s => `<option value="${s.id}" ${blk.spriteId === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+      bodyHtml = `
+        <span class="inline-label">対象キャラ:</span>
+        <select style="width:125px; flex-shrink:0;" onchange="project.blocks[${idx}].spriteId=this.value; saveProject(); updateLivePreview(false);">
+          ${spOptions}
+        </select>
+        <span class="inline-label">→ 新しい表示名:</span>
+        <input type="text" value="${escapeHtml(blk.newName)}" placeholder="例: アリス (途中から名前を表示)" oninput="project.blocks[${idx}].newName=this.value; saveProject(); if(selectedBlockId==='${blk.id}') updateLivePreview(false);">
+      `;
+    } else if (blk.type === 'set_var') {
+      const varOpts = vars.map(v => `<option value="${escapeHtml(v.name)}" ${blk.varName === v.name ? 'selected' : ''}>{${escapeHtml(v.name)}} (${escapeHtml(v.label)})</option>`).join('');
+      bodyHtml = `
+        <span class="inline-label">変数:</span>
+        <select style="width:145px; flex-shrink:0;" onchange="project.blocks[${idx}].varName=this.value; saveProject(); updateLivePreview(false);">
+          ${varOpts}
+        </select>
+        <select style="width:95px; flex-shrink:0;" onchange="project.blocks[${idx}].op=this.value; saveProject(); updateLivePreview(false);">
+          <option value="set" ${blk.op !== 'add' ? 'selected' : ''}>に代入 (=)</option>
+          <option value="add" ${blk.op === 'add' ? 'selected' : ''}>に加算 (+)</option>
+        </select>
+        <input type="text" value="${escapeHtml(blk.value)}" placeholder="設定する値 (例: アリス, 10)" oninput="project.blocks[${idx}].value=this.value; saveProject(); if(selectedBlockId==='${blk.id}') updateLivePreview(false);">
       `;
     } else if (blk.type === 'input') {
+      const varSelectOpts = vars.map(v => `<option value="${escapeHtml(v.name)}" ${blk.varName === v.name ? 'selected' : ''}>${escapeHtml(v.name)}</option>`).join('');
       bodyHtml = `
         <span class="inline-label">案内文:</span>
         <input type="text" value="${escapeHtml(blk.promptText)}" placeholder="例: 名前を入力してください" oninput="project.blocks[${idx}].promptText=this.value; saveProject(); if(selectedBlockId==='${blk.id}') updateLivePreview(false);">
         <span class="inline-label">初期値:</span>
-        <input type="text" value="${escapeHtml(blk.defaultValue)}" style="width:90px; flex-shrink:0;" placeholder="未入力時" oninput="project.blocks[${idx}].defaultValue=this.value; saveProject();">
-        <span class="inline-label">変数:</span>
-        <input type="text" value="${escapeHtml(blk.varName || 'name')}" style="width:70px; flex-shrink:0;" onchange="project.blocks[${idx}].varName=this.value.trim()||'name'; saveProject(); updateLivePreview(false);">
+        <input type="text" value="${escapeHtml(blk.defaultValue)}" style="width:85px; flex-shrink:0;" placeholder="未入力時" oninput="project.blocks[${idx}].defaultValue=this.value; saveProject();">
+        <span class="inline-label">代入先:</span>
+        <select style="width:95px; flex-shrink:0;" onchange="project.blocks[${idx}].varName=this.value; saveProject(); updateLivePreview(false);">
+          ${varSelectOpts}
+          ${!vars.some(v => v.name === blk.varName) ? `<option value="${escapeHtml(blk.varName || 'name')}" selected>${escapeHtml(blk.varName || 'name')}</option>` : ''}
+        </select>
       `;
     } else if (blk.type === 'choice') {
       const chipsHtml = blk.options.map((opt, oIdx) => {
@@ -1887,6 +2168,7 @@ let typingTimer = null;
 let bgmAudio = new Audio();
 bgmAudio.loop = true;
 let gameVariables = {};
+let gameCharNames = {};
 let activeInputVarName = 'name';
 let activeInputDefault = 'ユウタ';
 
@@ -1941,7 +2223,8 @@ function beginStory() {
     img.style.display = 'none';
     img.src = '';
   });
-  gameVariables = {};
+  gameVariables = getDefaultVarsMap();
+  gameCharNames = {};
   playIndex = 0;
   processCurrentBlock();
 }
@@ -1989,6 +2272,24 @@ function processCurrentBlock() {
     }
     playIndex++;
     processCurrentBlock();
+  } else if (blk.type === 'char_name') {
+    if (blk.spriteId) {
+      gameCharNames[blk.spriteId] = blk.newName !== undefined ? blk.newName : '';
+    }
+    playIndex++;
+    processCurrentBlock();
+  } else if (blk.type === 'set_var') {
+    if (blk.varName) {
+      const cur = gameVariables[blk.varName] || '';
+      const val = applyVariables(blk.value || '', gameVariables);
+      if (blk.op === 'add') {
+        gameVariables[blk.varName] = String((parseFloat(cur) || 0) + (parseFloat(val) || 0));
+      } else {
+        gameVariables[blk.varName] = val;
+      }
+    }
+    playIndex++;
+    processCurrentBlock();
   } else if (blk.type === 'audio') {
     if (blk.audioType === 'stop_bgm') {
       bgmAudio.pause();
@@ -2021,7 +2322,12 @@ function processCurrentBlock() {
     setTimeout(() => field.focus(), 50);
   } else if (blk.type === 'dialogue') {
     const sp = project.sprites.find(s => s.id === blk.speakerId);
-    document.getElementById('game-speaker').textContent = sp ? applyVariables(sp.name, gameVariables) : '';
+    let speakerText = '';
+    if (sp) {
+      const rawName = (gameCharNames[sp.id] !== undefined) ? gameCharNames[sp.id] : sp.name;
+      speakerText = applyVariables(rawName, gameVariables);
+    }
+    document.getElementById('game-speaker').textContent = speakerText;
     startTypewriter(applyVariables(blk.text, gameVariables));
   } else if (blk.type === 'choice') {
     const choiceBox = document.getElementById('game-choices');
@@ -2124,7 +2430,9 @@ function unlockEnding(edBlockId) {
   const unlocked = getUnlockedEds();
   if (!unlocked.includes(edBlockId)) {
     unlocked.push(edBlockId);
-    localStorage.setItem(getEdSaveKey(), JSON.stringify(unlocked));
+    try {
+      localStorage.setItem(getEdSaveKey(), JSON.stringify(unlocked));
+    } catch (e) {}
   }
 }
 
@@ -2186,10 +2494,12 @@ function importProjectJSON(event) {
   reader.onload = function(e) {
     try {
       project = normalizeProject(JSON.parse(e.target.result));
+      previewTestVars = getDefaultVarsMap();
       saveProject();
       syncMixerUI();
       applySpriteOutlineToDOM();
       renderSidebar();
+      renderPreviewVarsUI();
       renderBlocks();
       selectedBlockId = project.blocks[0]?.id || '';
       updateLivePreview(false);
@@ -2215,6 +2525,8 @@ function exportStandaloneHTML() {
   if (sidebarEl) sidebarEl.innerHTML = '';
   const blockListEl = clone.querySelector('#block-list');
   if (blockListEl) blockListEl.innerHTML = '';
+  const pvVarsEl = clone.querySelector('#pv-vars-container');
+  if (pvVarsEl) pvVarsEl.innerHTML = '';
   const pvOverlay = clone.querySelector('#pv-overlay-box');
   if (pvOverlay) { pvOverlay.innerHTML = ''; pvOverlay.classList.remove('active'); }
 
