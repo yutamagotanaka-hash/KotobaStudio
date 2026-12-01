@@ -38,26 +38,27 @@
   header {
     background: #121417;
     border-bottom: 1px solid var(--border);
-    padding: 8px 16px;
+    padding: 8px 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     flex-shrink: 0;
+    flex-wrap: wrap;
   }
-  .header-left, .header-right { display: flex; align-items: center; gap: 8px; }
-  .app-title { font-weight: bold; color: var(--text-bright); font-size: 16px; letter-spacing: 0.5px; }
-  .save-status { font-size: 12px; color: var(--success); }
+  .header-left, .header-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .app-title { font-weight: bold; color: var(--text-bright); font-size: 15px; letter-spacing: 0.5px; }
+  .save-status { font-size: 11px; color: var(--success); }
   .save-status.warn { color: var(--warning); }
 
   button, .file-label-btn {
     background: var(--bg-card);
     color: var(--text-bright);
     border: 1px solid var(--border);
-    padding: 6px 12px;
+    padding: 5px 10px;
     border-radius: 4px;
     cursor: pointer;
-    font-size: 13px;
+    font-size: 12px;
     transition: background 0.15s, border-color 0.15s;
     user-select: none;
     white-space: nowrap;
@@ -66,10 +67,13 @@
     justify-content: center;
   }
   button:hover, .file-label-btn:hover { background: #323842; border-color: #5c6370; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
   button.primary { background: var(--accent); color: #121417; border-color: var(--accent); font-weight: bold; }
   button.primary:hover { background: var(--accent-hover); }
   button.secondary-play { background: rgba(152, 195, 121, 0.18); color: var(--success); border-color: var(--success); font-weight: bold; }
   button.secondary-play:hover { background: rgba(152, 195, 121, 0.3); }
+  button.compress-btn { background: rgba(86, 182, 194, 0.16); color: var(--cyan); border-color: var(--cyan); }
+  button.compress-btn:hover { background: rgba(86, 182, 194, 0.28); }
   button.sync-active { background: rgba(152, 195, 121, 0.2); border-color: var(--success); color: var(--success); }
   button.danger { color: var(--danger); border-color: rgba(224, 108, 117, 0.4); }
   button.danger:hover { background: rgba(224, 108, 117, 0.15); }
@@ -803,6 +807,7 @@
     <span class="save-status" id="save-status">読み込み中...</span>
   </div>
   <div class="header-right">
+    <button type="button" class="compress-btn" id="btn-compress-all" onclick="compressAllExistingImages()" title="登録済みの全画像を透過を保ったままWebP形式へ一括圧縮して軽量化します">画像一括圧縮 (透過保持)</button>
     <button type="button" id="btn-sync-json" onclick="toggleAutoSyncJSON()" title="ローカルのJSONファイルと紐づけて自動上書き保存します">JSON自動同期: OFF</button>
     <button type="button" onclick="exportProjectJSON()">JSON保存</button>
     <label class="file-label-btn">
@@ -918,9 +923,9 @@
     </div>
 
     <div class="asset-card" style="font-size:12px; color:#9da5b4; line-height:1.5;">
-      <div style="font-weight:bold; color:var(--text-bright); margin-bottom:4px;">自動保存・容量省略ガイド</div>
-      ・同じ画像や音声を複数の差分・背景・サウンドに登録した場合、実体データは1つに自動統合（省略）され、容量の肥大化を防ぎます。<br>
-      ・編集内容はブラウザの大容量ストレージ（IndexedDB）へ自動保存されるため、<strong>F5リロード時も自動で復元</strong>されます。
+      <div style="font-weight:bold; color:var(--text-bright); margin-bottom:4px;">高速化・透過保持圧縮ガイド</div>
+      ・<strong>バイナリ分離保存</strong>により、素材が何十MBあってもセリフ入力や編集が一切カクつきません。<br>
+      ・画像は取り込み時に<strong>透過（透明部分）を保ったままWebP形式</strong>へ自動最適化され、同じ素材はSHA-256ハッシュで自動統合されます。
     </div>
   </div>
 </div>
@@ -1017,7 +1022,9 @@ window.IS_STANDALONE = false;
 
 <script>
 const IDB_NAME = 'NovelGameMakerDB';
-const IDB_STORE = 'projects';
+const IDB_VERSION = 2;
+const IDB_STORE_PROJECTS = 'projects';
+const IDB_STORE_MEDIA = 'media';
 const IDB_KEY = 'current_project';
 const LEGACY_STORAGE_KEYS = ['novel_maker_project_v6', 'novel_maker_project_v5'];
 const LAYOUT_KEY = 'novel_maker_layout_v6';
@@ -1034,120 +1041,193 @@ let previewBgmAudio = new Audio();
 previewBgmAudio.loop = true;
 let currentPreviewState = { bgUrl: '', sprites: { left: '', center: '', right: '' }, speaker: '', text: '', bgmUrl: '', seUrl: '' };
 
-// IndexedDB & File System Access API 状態
+// IndexedDB & 高速Blob URLキャッシュ
 let dbInstance = null;
 let saveDebounceTimer = null;
+let autoSyncDebounceTimer = null;
 let autoSyncFileHandle = null;
+const blobUrlCache = new Map(); // medId -> "blob:..."
 
 // ==========================================
-// 同一データの自動省略（メディアプール重複排除・参照解決）
+// 透過保持WebP圧縮＆SHA-256バイナリ重複排除エンジン
 // ==========================================
 function isRegisteredMedia(url) {
   return typeof url === 'string' && (url.startsWith('data:') || url.startsWith(MEDIA_REF_PREFIX));
+}
+
+function getMediaIdFromUrl(url) {
+  if (typeof url === 'string' && url.startsWith(MEDIA_REF_PREFIX)) {
+    return url.slice(MEDIA_REF_PREFIX.length);
+  }
+  return '';
 }
 
 function resolveMediaUrl(url, targetProj = project) {
   if (!url || typeof url !== 'string') return '';
   if (url.startsWith(MEDIA_REF_PREFIX)) {
     const id = url.slice(MEDIA_REF_PREFIX.length);
-    return (targetProj && targetProj.mediaPool && targetProj.mediaPool[id]) ? targetProj.mediaPool[id] : '';
+    if (blobUrlCache.has(id)) {
+      return blobUrlCache.get(id);
+    }
+    if (targetProj && targetProj.mediaPool && targetProj.mediaPool[id]) {
+      return targetProj.mediaPool[id];
+    }
+    return '';
   }
   return url;
 }
 
-function getMediaRefCount(url, targetProj = project) {
-  if (!url || typeof url !== 'string' || !url.startsWith(MEDIA_REF_PREFIX)) return 1;
-  let count = 0;
+function getAllReferencedMediaIds(targetProj = project) {
+  const ids = new Set();
   (targetProj.sprites || []).forEach(sp => {
     (sp.diffs || []).forEach(d => {
-      if (d.url === url) count++;
+      const id = getMediaIdFromUrl(d.url);
+      if (id) ids.add(id);
     });
   });
   (targetProj.bgs || []).forEach(bg => {
-    if (bg.url === url) count++;
+    const id = getMediaIdFromUrl(bg.url);
+    if (id) ids.add(id);
   });
   (targetProj.audios || []).forEach(au => {
-    if (au.url === url) count++;
+    const id = getMediaIdFromUrl(au.url);
+    if (id) ids.add(id);
+  });
+  return ids;
+}
+
+function getMediaRefCount(url, targetProj = project) {
+  const targetId = getMediaIdFromUrl(url);
+  if (!targetId) return 1;
+  let count = 0;
+  (targetProj.sprites || []).forEach(sp => {
+    (sp.diffs || []).forEach(d => {
+      if (getMediaIdFromUrl(d.url) === targetId) count++;
+    });
+  });
+  (targetProj.bgs || []).forEach(bg => {
+    if (getMediaIdFromUrl(bg.url) === targetId) count++;
+  });
+  (targetProj.audios || []).forEach(au => {
+    if (getMediaIdFromUrl(au.url) === targetId) count++;
   });
   return count;
 }
 
-/**
- * プロジェクト内の重複データ（data: URLや長い文字列）を mediaPool に1回だけ格納し、
- * 各アセットスロットを短い参照ID（@media:med_xxx）へ自動変換して容量を節約する。
- * また、どこからも使われなくなったメディアデータも自動削除する。
- */
-function deduplicateMediaAssets(targetProj) {
-  if (!targetProj) return { savedBytes: 0, sharedCount: 0 };
-  if (!targetProj.mediaPool || typeof targetProj.mediaPool !== 'object') {
-    targetProj.mediaPool = {};
+function getMediaTotalBytes(targetProj = project) {
+  if (!targetProj || !targetProj.mediaMeta) return 0;
+  const usedIds = getAllReferencedMediaIds(targetProj);
+  let total = 0;
+  usedIds.forEach(id => {
+    const meta = targetProj.mediaMeta[id];
+    if (meta && meta.size) total += meta.size;
+  });
+  return total;
+}
+
+async function computeBlobHash(blob) {
+  const buffer = await blob.arrayBuffer();
+  if (window.crypto && window.crypto.subtle) {
+    const hashBuf = await crypto.subtle.digest('SHA-256', buffer);
+    const hashArr = Array.from(new Uint8Array(hashBuf));
+    return hashArr.map(b => b.toString(16).padStart(2, '0')).join('');
   }
+  // フォールバック軽量ハッシュ
+  const view = new Uint8Array(buffer);
+  let h = view.length;
+  const step = Math.max(1, Math.floor(view.length / 4096));
+  for (let i = 0; i < view.length; i += step) {
+    h = ((h << 5) - h + view[i]) | 0;
+  }
+  return `${view.length}_${h}`;
+}
 
-  const oldPool = targetProj.mediaPool;
-  const newPool = {};
-  const valueToId = new Map();
-  let savedBytes = 0;
-  let sharedCount = 0;
-  let seq = 1;
+function dataUrlToBlob(dataUrl) {
+  const parts = dataUrl.split(',');
+  const mimeMatch = parts[0].match(/:(.*?);/);
+  const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+  const bstr = atob(parts[1] || '');
+  let n = bstr.length;
+  const u8arr = new Uint8Array(n);
+  while (n--) {
+    u8arr[n] = bstr.charCodeAt(n);
+  }
+  return new Blob([u8arr], { type: mime });
+}
 
-  const generateNextId = () => {
-    while (newPool['med_' + seq] || oldPool['med_' + seq]) {
-      seq++;
-    }
-    return 'med_' + (seq++);
-  };
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
 
-  const compactUrl = (rawUrl) => {
-    if (!rawUrl || typeof rawUrl !== 'string') return '';
+/**
+ * 透過チャンネル（Alpha）を100%保持したまま画像を軽量WebPへ変換する。
+ * ・背景色の塗りつぶしは一切行わない（透明部分は透明のまま維持）。
+ * ・WebP非対応ブラウザでは透過PNGにフォールバックし、絶対にJPEGには変換しない。
+ * ・アニメーションGIFはコマ落ち防止のため元のBlobをそのまま維持する。
+ * ・変換後の方がサイズが大きい場合は元のBlobをそのまま維持する。
+ */
+async function compressImageBlobTransparent(blob, maxDimension = 1920, quality = 0.85) {
+  if (!blob || !blob.type || !blob.type.startsWith('image/')) return blob;
+  // GIFはアニメーション保持のため無加工
+  if (blob.type === 'image/gif') return blob;
 
-    let actualData = rawUrl;
-    let preferredId = '';
-
-    if (rawUrl.startsWith(MEDIA_REF_PREFIX)) {
-      preferredId = rawUrl.slice(MEDIA_REF_PREFIX.length);
-      actualData = oldPool[preferredId] || '';
-      if (!actualData) return '';
-    }
-
-    // DataURLまたは256文字以上の長いデータ文字列のみ自動統合対象にする
-    const shouldPool = actualData.startsWith('data:') || actualData.length >= 256;
-    if (!shouldPool) {
-      return actualData;
-    }
-
-    if (valueToId.has(actualData)) {
-      const existingId = valueToId.get(actualData);
-      savedBytes += Math.max(0, actualData.length - (MEDIA_REF_PREFIX.length + existingId.length));
-      sharedCount++;
-      return MEDIA_REF_PREFIX + existingId;
-    }
-
-    const assignedId = (preferredId && !newPool[preferredId]) ? preferredId : generateNextId();
-    newPool[assignedId] = actualData;
-    valueToId.set(actualData, assignedId);
-    return MEDIA_REF_PREFIX + assignedId;
-  };
-
-  (targetProj.sprites || []).forEach(sp => {
-    (sp.diffs || []).forEach(d => {
-      d.url = compactUrl(d.url);
+  const tempUrl = URL.createObjectURL(blob);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = (err) => reject(err);
+      image.src = tempUrl;
     });
-  });
 
-  (targetProj.bgs || []).forEach(bg => {
-    bg.url = compactUrl(bg.url);
-  });
+    const origW = img.naturalWidth || img.width;
+    const origH = img.naturalHeight || img.height;
+    if (!origW || !origH) return blob;
 
-  (targetProj.audios || []).forEach(au => {
-    au.url = compactUrl(au.url);
-  });
+    let targetW = origW;
+    let targetH = origH;
+    if (origW > maxDimension || origH > maxDimension) {
+      const ratio = Math.min(maxDimension / origW, maxDimension / origH);
+      targetW = Math.max(1, Math.round(origW * ratio));
+      targetH = Math.max(1, Math.round(origH * ratio));
+    }
 
-  targetProj.mediaPool = newPool;
-  return { savedBytes, sharedCount };
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d', { alpha: true });
+    // 背景を一切塗らず透明のままクリア
+    ctx.clearRect(0, 0, targetW, targetH);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    // 透過対応WebPでエンコード
+    let outBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality));
+    // 万が一WebPエンコード非対応のブラウザなら透過PNGで保存（JPEGは使わない）
+    if (!outBlob || outBlob.type !== 'image/webp') {
+      outBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    }
+
+    if (!outBlob) return blob;
+    // 元より大きくなった場合は元のデータを採用
+    if (outBlob.size >= blob.size) return blob;
+    return outBlob;
+  } catch (e) {
+    console.warn('画像最適化スキップ（元データ保持）:', e);
+    return blob;
+  } finally {
+    URL.revokeObjectURL(tempUrl);
+  }
 }
 
 // ==========================================
-// IndexedDB 大容量自動保存・自動復元エンジン
+// IndexedDB バイナリ分離ストレージ操作
 // ==========================================
 function openProjectDB() {
   return new Promise((resolve, reject) => {
@@ -1155,11 +1235,14 @@ function openProjectDB() {
       reject(new Error('IndexedDB not supported'));
       return;
     }
-    const req = indexedDB.open(IDB_NAME, 1);
+    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
     req.onupgradeneeded = (e) => {
       const db = e.target.result;
-      if (!db.objectStoreNames.contains(IDB_STORE)) {
-        db.createObjectStore(IDB_STORE);
+      if (!db.objectStoreNames.contains(IDB_STORE_PROJECTS)) {
+        db.createObjectStore(IDB_STORE_PROJECTS);
+      }
+      if (!db.objectStoreNames.contains(IDB_STORE_MEDIA)) {
+        db.createObjectStore(IDB_STORE_MEDIA);
       }
     };
     req.onsuccess = (e) => resolve(e.target.result);
@@ -1167,12 +1250,56 @@ function openProjectDB() {
   });
 }
 
+async function getMediaBlobFromIDB(medId) {
+  if (!dbInstance) dbInstance = await openProjectDB();
+  return await new Promise((resolve, reject) => {
+    const tx = dbInstance.transaction(IDB_STORE_MEDIA, 'readonly');
+    const store = tx.objectStore(IDB_STORE_MEDIA);
+    const req = store.get(medId);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function putMediaBlobToIDB(medId, blob) {
+  if (!dbInstance) dbInstance = await openProjectDB();
+  return await new Promise((resolve, reject) => {
+    const tx = dbInstance.transaction(IDB_STORE_MEDIA, 'readwrite');
+    const store = tx.objectStore(IDB_STORE_MEDIA);
+    const req = store.put(blob, medId);
+    req.onsuccess = () => resolve(true);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function deleteMediaBlobFromIDB(medId) {
+  if (!dbInstance) dbInstance = await openProjectDB();
+  return await new Promise((resolve, reject) => {
+    const tx = dbInstance.transaction(IDB_STORE_MEDIA, 'readwrite');
+    const store = tx.objectStore(IDB_STORE_MEDIA);
+    const req = store.delete(medId);
+    req.onsuccess = () => resolve(true);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function getAllMediaKeysFromIDB() {
+  if (!dbInstance) dbInstance = await openProjectDB();
+  return await new Promise((resolve, reject) => {
+    const tx = dbInstance.transaction(IDB_STORE_MEDIA, 'readonly');
+    const store = tx.objectStore(IDB_STORE_MEDIA);
+    const req = store.getAllKeys();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
 async function loadProjectFromIDB() {
   try {
     if (!dbInstance) dbInstance = await openProjectDB();
     return await new Promise((resolve, reject) => {
-      const tx = dbInstance.transaction(IDB_STORE, 'readonly');
-      const store = tx.objectStore(IDB_STORE);
+      const tx = dbInstance.transaction(IDB_STORE_PROJECTS, 'readonly');
+      const store = tx.objectStore(IDB_STORE_PROJECTS);
       const req = store.get(IDB_KEY);
       req.onsuccess = () => resolve(req.result || null);
       req.onerror = () => reject(req.error);
@@ -1186,25 +1313,216 @@ async function loadProjectFromIDB() {
 async function saveProjectToIDB(data) {
   if (!dbInstance) dbInstance = await openProjectDB();
   return await new Promise((resolve, reject) => {
-    const tx = dbInstance.transaction(IDB_STORE, 'readwrite');
-    const store = tx.objectStore(IDB_STORE);
+    const tx = dbInstance.transaction(IDB_STORE_PROJECTS, 'readwrite');
+    const store = tx.objectStore(IDB_STORE_PROJECTS);
     const req = store.put(data, IDB_KEY);
     req.onsuccess = () => resolve(true);
     req.onerror = () => reject(req.error);
   });
 }
 
-async function clearProjectIDB() {
+async function clearAllIDB() {
   try {
     if (!dbInstance) dbInstance = await openProjectDB();
     await new Promise((resolve, reject) => {
-      const tx = dbInstance.transaction(IDB_STORE, 'readwrite');
-      const store = tx.objectStore(IDB_STORE);
-      const req = store.delete(IDB_KEY);
-      req.onsuccess = () => resolve(true);
-      req.onerror = () => reject(req.error);
+      const tx = dbInstance.transaction([IDB_STORE_PROJECTS, IDB_STORE_MEDIA], 'readwrite');
+      tx.objectStore(IDB_STORE_PROJECTS).clear();
+      tx.objectStore(IDB_STORE_MEDIA).clear();
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
     });
   } catch (e) {}
+}
+
+/**
+ * Blobを重複チェック付きで登録し、"@media:med_xxx" を返す。
+ * 同じSHA-256ハッシュの素材が既に存在する場合は新規保存せず既存IDを返す。
+ */
+async function registerMediaBlob(blob, targetProj = project) {
+  if (!targetProj.mediaMeta) targetProj.mediaMeta = {};
+  const hash = await computeBlobHash(blob);
+
+  // 既に同じ内容のメディアが存在するか確認
+  for (const [existingId, meta] of Object.entries(targetProj.mediaMeta)) {
+    if (meta && meta.hash === hash) {
+      if (!blobUrlCache.has(existingId)) {
+        const existingBlob = await getMediaBlobFromIDB(existingId);
+        if (existingBlob) {
+          blobUrlCache.set(existingId, URL.createObjectURL(existingBlob));
+          return MEDIA_REF_PREFIX + existingId;
+        }
+      } else {
+        return MEDIA_REF_PREFIX + existingId;
+      }
+    }
+  }
+
+  let seq = Object.keys(targetProj.mediaMeta).length + 1;
+  let newId = 'med_' + seq;
+  while (targetProj.mediaMeta[newId] || blobUrlCache.has(newId)) {
+    seq++;
+    newId = 'med_' + seq;
+  }
+
+  await putMediaBlobToIDB(newId, blob);
+  blobUrlCache.set(newId, URL.createObjectURL(blob));
+  targetProj.mediaMeta[newId] = {
+    hash,
+    size: blob.size,
+    type: blob.type || 'application/octet-stream'
+  };
+
+  return MEDIA_REF_PREFIX + newId;
+}
+
+/**
+ * どこからも使われなくなった不要なBlobをIndexedDBとメモリから解放する
+ */
+async function cleanupUnusedMediaBlobs(targetProj = project) {
+  if (window.IS_STANDALONE) return;
+  const usedIds = getAllReferencedMediaIds(targetProj);
+  if (!targetProj.mediaMeta) targetProj.mediaMeta = {};
+
+  for (const id of Object.keys(targetProj.mediaMeta)) {
+    if (!usedIds.has(id)) {
+      delete targetProj.mediaMeta[id];
+      if (blobUrlCache.has(id)) {
+        URL.revokeObjectURL(blobUrlCache.get(id));
+        blobUrlCache.delete(id);
+      }
+      await deleteMediaBlobFromIDB(id).catch(() => {});
+    }
+  }
+
+  // IDB内の孤立キーも掃除
+  try {
+    const dbKeys = await getAllMediaKeysFromIDB();
+    for (const k of dbKeys) {
+      if (!usedIds.has(k)) {
+        await deleteMediaBlobFromIDB(k).catch(() => {});
+      }
+    }
+  } catch (e) {}
+}
+
+/**
+ * 起動時にIndexedDBから使用中のメディアBlobを読み出してblobUrlCacheを構築する。
+ * また、旧バージョンのBase64データ（mediaPoolやdata:URL）があれば自動でBlob分離ストアへ移行する。
+ */
+async function hydrateAndMigrateMedia(targetProj) {
+  if (!targetProj.mediaMeta) targetProj.mediaMeta = {};
+  let migratedCount = 0;
+
+  // 1. 旧 mediaPool にBase64が残っていれば Blob へ変換して移行
+  const oldPool = targetProj.mediaPool || {};
+  const oldIdToNewRef = new Map();
+  for (const [oldId, dataUrl] of Object.entries(oldPool)) {
+    if (typeof dataUrl === 'string' && dataUrl.startsWith('data:')) {
+      const blob = dataUrlToBlob(dataUrl);
+      const newRef = await registerMediaBlob(blob, targetProj);
+      oldIdToNewRef.set(oldId, newRef);
+      migratedCount++;
+    }
+  }
+  targetProj.mediaPool = {};
+
+  // 2. 各スロットの参照を解決（直接 data: が入っていればそれもBlob化）
+  const normalizeSlotUrl = async (rawUrl) => {
+    if (!rawUrl || typeof rawUrl !== 'string') return '';
+    if (rawUrl.startsWith(MEDIA_REF_PREFIX)) {
+      const oldId = rawUrl.slice(MEDIA_REF_PREFIX.length);
+      if (oldIdToNewRef.has(oldId)) {
+        return oldIdToNewRef.get(oldId);
+      }
+      if (!blobUrlCache.has(oldId)) {
+        const blob = await getMediaBlobFromIDB(oldId);
+        if (blob) {
+          blobUrlCache.set(oldId, URL.createObjectURL(blob));
+          if (!targetProj.mediaMeta[oldId]) {
+            targetProj.mediaMeta[oldId] = {
+              hash: await computeBlobHash(blob),
+              size: blob.size,
+              type: blob.type
+            };
+          }
+          return rawUrl;
+        }
+        return '';
+      }
+      return rawUrl;
+    }
+    if (rawUrl.startsWith('data:')) {
+      const blob = dataUrlToBlob(rawUrl);
+      migratedCount++;
+      return await registerMediaBlob(blob, targetProj);
+    }
+    return rawUrl;
+  };
+
+  for (const sp of (targetProj.sprites || [])) {
+    for (const d of (sp.diffs || [])) {
+      d.url = await normalizeSlotUrl(d.url);
+    }
+  }
+  for (const bg of (targetProj.bgs || [])) {
+    bg.url = await normalizeSlotUrl(bg.url);
+  }
+  for (const au of (targetProj.audios || [])) {
+    au.url = await normalizeSlotUrl(au.url);
+  }
+
+  await cleanupUnusedMediaBlobs(targetProj);
+  return migratedCount;
+}
+
+/**
+ * 書き出し時（JSON保存・HTML書き出し）専用：
+ * IndexedDBのBlobを一時的にBase64のmediaPoolへパッキングしたプロジェクト複製を生成する
+ */
+async function buildPackedProjectForExport(onlyUsedInScenario = false) {
+  const cloneProj = JSON.parse(JSON.stringify(project));
+  cloneProj.mediaPool = {};
+  delete cloneProj.mediaMeta;
+
+  if (onlyUsedInScenario) {
+    const usedBgIds = new Set();
+    const usedAudioIds = new Set();
+    const usedSpriteDiffs = new Map();
+
+    (cloneProj.blocks || []).forEach(b => {
+      if (b.type === 'bg' && b.bgId) {
+        usedBgIds.add(b.bgId);
+      } else if (b.type === 'audio' && b.audioId && b.audioType !== 'stop_bgm') {
+        usedAudioIds.add(b.audioId);
+      } else if (b.type === 'sprite' && b.action === 'show' && b.spriteId) {
+        if (!usedSpriteDiffs.has(b.spriteId)) usedSpriteDiffs.set(b.spriteId, new Set());
+        usedSpriteDiffs.get(b.spriteId).add(Number(b.diffIndex) || 0);
+      }
+    });
+
+    (cloneProj.bgs || []).forEach(bg => {
+      if (!usedBgIds.has(bg.id)) bg.url = '';
+    });
+    (cloneProj.audios || []).forEach(au => {
+      if (!usedAudioIds.has(au.id)) au.url = '';
+    });
+    (cloneProj.sprites || []).forEach(sp => {
+      const usedSet = usedSpriteDiffs.get(sp.id);
+      (sp.diffs || []).forEach((d, idx) => {
+        if (!usedSet || !usedSet.has(idx)) d.url = '';
+      });
+    });
+  }
+
+  const neededIds = getAllReferencedMediaIds(cloneProj);
+  for (const medId of neededIds) {
+    const blob = await getMediaBlobFromIDB(medId);
+    if (blob) {
+      cloneProj.mediaPool[medId] = await blobToDataUrl(blob);
+    }
+  }
+
+  return cloneProj;
 }
 
 function formatByteSize(bytes) {
@@ -1213,6 +1531,9 @@ function formatByteSize(bytes) {
   return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
 }
 
+/**
+ * 超高速保存：シナリオJSON（数KB）のみを保存するため、67MBあっても一切カクつかない
+ */
 function saveProject(immediate = false) {
   if (window.IS_STANDALONE) return;
   const statusEl = document.getElementById('save-status');
@@ -1224,31 +1545,21 @@ function saveProject(immediate = false) {
   clearTimeout(saveDebounceTimer);
   const execSave = async () => {
     try {
-      const dedupStats = deduplicateMediaAssets(project);
-      const jsonStr = JSON.stringify(project);
-      const byteLen = new Blob([jsonStr]).size;
+      // メモリ上のprojectには巨大なBase64が入っていないため一瞬で完了
+      project.mediaPool = {};
       await saveProjectToIDB(project);
 
-      let syncLabel = '';
-      if (autoSyncFileHandle) {
-        try {
-          const writable = await autoSyncFileHandle.createWritable();
-          await writable.write(jsonStr);
-          await writable.close();
-          syncLabel = ' + JSON同期済';
-        } catch (fileErr) {
-          console.warn('JSONファイル自動書き込み失敗:', fileErr);
-          syncLabel = ' (JSON同期エラー)';
-        }
-      }
-
-      const savedInfo = dedupStats.savedBytes > 0
-        ? ` / 重複省略: -${formatByteSize(dedupStats.savedBytes)}`
-        : '';
+      const mediaBytes = getMediaTotalBytes(project);
+      const uniqueCount = Object.keys(project.mediaMeta || {}).length;
 
       if (statusEl) {
         statusEl.classList.remove('warn');
-        statusEl.textContent = `自動保存済み (${formatByteSize(byteLen)}${savedInfo}${syncLabel})`;
+        const syncNote = autoSyncFileHandle ? ' / JSON同期中...' : '';
+        statusEl.textContent = `高速保存済 (素材 ${uniqueCount}件: ${formatByteSize(mediaBytes)}${syncNote})`;
+      }
+
+      if (autoSyncFileHandle) {
+        scheduleAutoSyncJSON();
       }
     } catch (e) {
       console.error('IndexedDB保存エラー:', e);
@@ -1262,14 +1573,40 @@ function saveProject(immediate = false) {
   if (immediate) {
     execSave();
   } else {
-    saveDebounceTimer = setTimeout(execSave, 200);
+    saveDebounceTimer = setTimeout(execSave, 180);
   }
+}
+
+function scheduleAutoSyncJSON() {
+  clearTimeout(autoSyncDebounceTimer);
+  autoSyncDebounceTimer = setTimeout(async () => {
+    if (!autoSyncFileHandle) return;
+    const statusEl = document.getElementById('save-status');
+    try {
+      const packed = await buildPackedProjectForExport(false);
+      const writable = await autoSyncFileHandle.createWritable();
+      await writable.write(JSON.stringify(packed));
+      await writable.close();
+      const mediaBytes = getMediaTotalBytes(project);
+      const uniqueCount = Object.keys(project.mediaMeta || {}).length;
+      if (statusEl) {
+        statusEl.textContent = `高速保存済 (素材 ${uniqueCount}件: ${formatByteSize(mediaBytes)} / JSON同期済)`;
+      }
+    } catch (fileErr) {
+      console.warn('JSONファイル自動書き込み失敗:', fileErr);
+      if (statusEl) {
+        statusEl.classList.add('warn');
+        statusEl.textContent = '※JSON自動同期エラー';
+      }
+    }
+  }, 1500);
 }
 
 async function toggleAutoSyncJSON() {
   const btn = document.getElementById('btn-sync-json');
   if (autoSyncFileHandle) {
     autoSyncFileHandle = null;
+    clearTimeout(autoSyncDebounceTimer);
     btn.classList.remove('sync-active');
     btn.textContent = 'JSON自動同期: OFF';
     saveProject(true);
@@ -1298,6 +1635,88 @@ async function toggleAutoSyncJSON() {
   }
 }
 
+/**
+ * 既存プロジェクト内の全画像を「透過を保ったまま」WebPへ一括圧縮して軽量化する
+ */
+async function compressAllExistingImages() {
+  const imageIds = new Set();
+  (project.sprites || []).forEach(sp => {
+    (sp.diffs || []).forEach(d => {
+      const id = getMediaIdFromUrl(d.url);
+      if (id) imageIds.add(id);
+    });
+  });
+  (project.bgs || []).forEach(bg => {
+    const id = getMediaIdFromUrl(bg.url);
+    if (id) imageIds.add(id);
+  });
+
+  if (imageIds.size === 0) {
+    alert('圧縮対象の画像が登録されていません。');
+    return;
+  }
+
+  if (!confirm(`登録されている全 ${imageIds.size} 種類の画像を、透過（透明部分）を保ったまま軽量WebP形式へ一括圧縮しますか？`)) {
+    return;
+  }
+
+  const btn = document.getElementById('btn-compress-all');
+  const statusEl = document.getElementById('save-status');
+  if (btn) btn.disabled = true;
+
+  let beforeTotal = 0;
+  let afterTotal = 0;
+  let processed = 0;
+  const oldIdToNewRef = new Map();
+
+  try {
+    for (const oldId of imageIds) {
+      processed++;
+      if (statusEl) {
+        statusEl.textContent = `透過保持WebP圧縮中... (${processed} / ${imageIds.size})`;
+      }
+      const origBlob = await getMediaBlobFromIDB(oldId);
+      if (!origBlob) continue;
+      beforeTotal += origBlob.size;
+
+      const compressedBlob = await compressImageBlobTransparent(origBlob, 1920, 0.85);
+      afterTotal += compressedBlob.size;
+
+      if (compressedBlob !== origBlob) {
+        const newRef = await registerMediaBlob(compressedBlob, project);
+        oldIdToNewRef.set(oldId, newRef);
+      }
+    }
+
+    // 参照を新しい圧縮済みメディアに差し替え
+    (project.sprites || []).forEach(sp => {
+      (sp.diffs || []).forEach(d => {
+        const id = getMediaIdFromUrl(d.url);
+        if (id && oldIdToNewRef.has(id)) d.url = oldIdToNewRef.get(id);
+      });
+    });
+    (project.bgs || []).forEach(bg => {
+      const id = getMediaIdFromUrl(bg.url);
+      if (id && oldIdToNewRef.has(id)) bg.url = oldIdToNewRef.get(id);
+    });
+
+    await cleanupUnusedMediaBlobs(project);
+    saveProject(true);
+    renderSidebar();
+    updateLivePreview(false);
+
+    const saved = Math.max(0, beforeTotal - afterTotal);
+    alert(
+      `透過保持WebP一括圧縮が完了しました！\n\n` +
+      `圧縮前: ${formatByteSize(beforeTotal)}\n` +
+      `圧縮後: ${formatByteSize(afterTotal)}\n` +
+      `削減量: -${formatByteSize(saved)}`
+    );
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 // ==========================================
 // 初期データ構造
 // ==========================================
@@ -1319,6 +1738,7 @@ let project = {
   enableEdGallery: true,
   autoPlayEdScenario: true,
   mediaPool: {},
+  mediaMeta: {},
   spriteOutline: {
     enabled: true,
     color: '#ffffff',
@@ -1387,6 +1807,7 @@ function normalizeProject(data) {
   if (!data.projectId) data.projectId = 'proj_' + Math.random().toString(36).substr(2, 9);
   if (data.autoPlayEdScenario === undefined) data.autoPlayEdScenario = true;
   if (!data.mediaPool || typeof data.mediaPool !== 'object') data.mediaPool = {};
+  if (!data.mediaMeta || typeof data.mediaMeta !== 'object') data.mediaMeta = {};
   if (!data.spriteOutline) {
     data.spriteOutline = {
       enabled: true,
@@ -1464,9 +1885,6 @@ function normalizeProject(data) {
       blk.edDesc = '';
     }
   });
-
-  // 既存の重複データも読み込み時に自動で重複排除してスリム化
-  deduplicateMediaAssets(data);
 
   return data;
 }
@@ -1683,7 +2101,7 @@ function renderOutlineSettingsHTML() {
 }
 
 // ==========================================
-// 初期化（IndexedDBから自動復元）
+// 初期化（IndexedDBから自動復元＆Blob分離移行）
 // ==========================================
 async function init() {
   if (window.IS_STANDALONE && window.EMBEDDED_PROJECT) {
@@ -1713,6 +2131,7 @@ async function init() {
 
   if (loadedData) {
     project = normalizeProject(loadedData);
+    await hydrateAndMigrateMedia(project);
     saveProject(true);
   } else {
     saveProject(true);
@@ -2164,37 +2583,45 @@ function changeAudioCategory(audioIdx, newCategory) {
 }
 
 function getRegisteredBadgeText(url, defaultLabel = '登録済み') {
+  const id = getMediaIdFromUrl(url);
+  const meta = id && project.mediaMeta ? project.mediaMeta[id] : null;
+  const sizeStr = meta && meta.size ? ` / ${formatByteSize(meta.size)}` : '';
   const refCount = getMediaRefCount(url);
   if (refCount > 1) {
-    return `${defaultLabel} (${refCount}箇所で共有・省略中)`;
+    return `${defaultLabel} (${refCount}箇所共有${sizeStr})`;
   }
-  return defaultLabel;
+  return `${defaultLabel}${sizeStr ? ' (' + sizeStr.slice(3) + ')' : ''}`;
 }
 
 // ==========================================
-// ファイル読み込み・サイドバー
+// ファイル読み込み（透過保持WebP圧縮＆バイナリ登録）・サイドバー
 // ==========================================
-function handleFileUpload(event, callback) {
+async function handleFileUpload(event, assignRefCallback) {
   const input = event.target;
   const file = input.files && input.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    try {
-      callback(e.target.result);
-      deduplicateMediaAssets(project);
-    } finally {
-      input.value = '';
-      saveProject(true);
-      renderSidebar();
-      updateLivePreview(false);
+
+  const statusEl = document.getElementById('save-status');
+  if (statusEl) statusEl.textContent = '素材最適化＆登録中...';
+
+  try {
+    let targetBlob = file;
+    if (file.type && file.type.startsWith('image/')) {
+      // 透過チャンネルを完全に維持したままWebPへ自動最適化
+      targetBlob = await compressImageBlobTransparent(file, 1920, 0.85);
     }
-  };
-  reader.onerror = function() {
-    input.value = '';
+    const mediaRef = await registerMediaBlob(targetBlob, project);
+    assignRefCallback(mediaRef);
+    await cleanupUnusedMediaBlobs(project);
+    saveProject(true);
+    renderSidebar();
+    updateLivePreview(false);
+  } catch (e) {
+    console.error('ファイル登録エラー:', e);
     alert('ファイルの読み込みに失敗しました。');
-  };
-  reader.readAsDataURL(file);
+  } finally {
+    input.value = '';
+  }
 }
 
 function switchTab(tab, el) {
@@ -2259,21 +2686,21 @@ function renderBgFolderTab(container) {
           card.innerHTML = `
             <div class="asset-header">
               <input type="text" value="${escapeHtml(bg.title)}" placeholder="背景タイトル" onchange="project.bgs[${idx}].title=this.value; saveProject(); renderBlocks();">
-              <button type="button" class="danger small" onclick="project.bgs.splice(${idx},1); saveProject(); renderSidebar(); renderBlocks(); updateLivePreview(false);">削除</button>
+              <button type="button" class="danger small" onclick="removeBgItem(${idx})">削除</button>
             </div>
             <div class="diff-row">
               ${isData ? `
                 <div class="data-registered-badge" title="${escapeHtml(bg.url)}">${escapeHtml(getRegisteredBadgeText(bg.url, '登録済み'))}</div>
                 <label class="file-label-btn small">
                   変更
-                  <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.bgs[${idx}].url = res; })">
+                  <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (ref) => { project.bgs[${idx}].url = ref; })">
                 </label>
-                <button type="button" class="danger small" onclick="project.bgs[${idx}].url=''; saveProject(); renderSidebar(); updateLivePreview(false);">解除</button>
+                <button type="button" class="danger small" onclick="clearBgUrl(${idx})">解除</button>
               ` : `
                 <input type="text" value="${escapeHtml(bg.url)}" placeholder="画像URLまたは選択" onchange="project.bgs[${idx}].url=this.value; saveProject(); renderSidebar(); updateLivePreview(false);">
                 <label class="file-label-btn small">
                   選択
-                  <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.bgs[${idx}].url = res; })">
+                  <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (ref) => { project.bgs[${idx}].url = ref; })">
                 </label>
               `}
             </div>
@@ -2290,6 +2717,23 @@ function renderBgFolderTab(container) {
 
     container.appendChild(groupEl);
   });
+}
+
+async function removeBgItem(idx) {
+  project.bgs.splice(idx, 1);
+  await cleanupUnusedMediaBlobs(project);
+  saveProject();
+  renderSidebar();
+  renderBlocks();
+  updateLivePreview(false);
+}
+
+async function clearBgUrl(idx) {
+  project.bgs[idx].url = '';
+  await cleanupUnusedMediaBlobs(project);
+  saveProject();
+  renderSidebar();
+  updateLivePreview(false);
 }
 
 function renderAudioFolderTab(container, category) {
@@ -2350,21 +2794,21 @@ function renderAudioFolderTab(container, category) {
           card.innerHTML = `
             <div class="asset-header">
               <input type="text" value="${escapeHtml(au.title)}" placeholder="${labelText}タイトル" onchange="project.audios[${idx}].title=this.value; saveProject(); renderBlocks();">
-              <button type="button" class="danger small" onclick="project.audios.splice(${idx},1); saveProject(); renderSidebar(); renderBlocks();">削除</button>
+              <button type="button" class="danger small" onclick="removeAudioItem(${idx})">削除</button>
             </div>
             <div class="diff-row">
               ${isData ? `
                 <div class="data-registered-badge" title="${escapeHtml(au.url)}">${escapeHtml(getRegisteredBadgeText(au.url, '音声登録済み'))}</div>
                 <label class="file-label-btn small">
                   変更
-                  <input type="file" accept="audio/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.audios[${idx}].url = res; })">
+                  <input type="file" accept="audio/*" style="display:none;" onchange="handleFileUpload(event, (ref) => { project.audios[${idx}].url = ref; })">
                 </label>
-                <button type="button" class="danger small" onclick="project.audios[${idx}].url=''; saveProject(); renderSidebar(); updateLivePreview(false);">解除</button>
+                <button type="button" class="danger small" onclick="clearAudioUrl(${idx})">解除</button>
               ` : `
                 <input type="text" value="${escapeHtml(au.url)}" placeholder="音声URLまたは選択" onchange="project.audios[${idx}].url=this.value; saveProject(); renderSidebar(); updateLivePreview(false);">
                 <label class="file-label-btn small">
                   選択
-                  <input type="file" accept="audio/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.audios[${idx}].url = res; })">
+                  <input type="file" accept="audio/*" style="display:none;" onchange="handleFileUpload(event, (ref) => { project.audios[${idx}].url = ref; })">
                 </label>
               `}
             </div>
@@ -2385,6 +2829,22 @@ function renderAudioFolderTab(container, category) {
 
     container.appendChild(groupEl);
   });
+}
+
+async function removeAudioItem(idx) {
+  project.audios.splice(idx, 1);
+  await cleanupUnusedMediaBlobs(project);
+  saveProject();
+  renderSidebar();
+  renderBlocks();
+}
+
+async function clearAudioUrl(idx) {
+  project.audios[idx].url = '';
+  await cleanupUnusedMediaBlobs(project);
+  saveProject();
+  renderSidebar();
+  updateLivePreview(false);
 }
 
 function renderSidebar() {
@@ -2422,7 +2882,7 @@ function renderSidebar() {
           <input type="text" value="${escapeHtml(sp.name)}" placeholder="初期キャラ名 (例: ？？？)" onchange="updateSpriteName(${sIdx}, this.value)" style="font-weight:bold;">
           <button type="button" class="danger small" onclick="deleteSprite(${sIdx})">削除</button>
         </div>
-        <div style="font-size:11px; color:#9da5b4; margin-bottom:4px;">表情・差分スロット (最低1〜最大10個 / 名称変更可)</div>
+        <div style="font-size:11px; color:#9da5b4; margin-bottom:4px;">表情・差分スロット (最低1〜最大10個 / 透過WebP自動最適化)</div>
         <div id="diffs-${sp.id}"></div>
         ${sp.diffs.length < 10 ? `<button type="button" class="small" style="margin-top:8px; width:100%;" onclick="addSpriteDiff(${sIdx})">+ 差分スロットを追加 (${sp.diffs.length}/10)</button>` : ''}
       `;
@@ -2439,14 +2899,14 @@ function renderSidebar() {
             <div class="data-registered-badge" title="${escapeHtml(diffObj.url)}">${escapeHtml(getRegisteredBadgeText(diffObj.url, '登録済み'))}</div>
             <label class="file-label-btn small">
               変更
-              <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.sprites[${sIdx}].diffs[${dIdx}].url = res; })">
+              <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (ref) => { project.sprites[${sIdx}].diffs[${dIdx}].url = ref; })">
             </label>
-            <button type="button" class="danger small" onclick="updateSpriteDiffUrl(${sIdx}, ${dIdx}, ''); renderSidebar();" title="画像を解除">解除</button>
+            <button type="button" class="danger small" onclick="clearSpriteDiffUrl(${sIdx}, ${dIdx})" title="画像を解除">解除</button>
           ` : `
             <input type="text" value="${escapeHtml(diffObj.url)}" placeholder="画像URLまたは選択" onchange="updateSpriteDiffUrl(${sIdx}, ${dIdx}, this.value); renderSidebar();">
             <label class="file-label-btn small">
               選択
-              <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.sprites[${sIdx}].diffs[${dIdx}].url = res; })">
+              <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (ref) => { project.sprites[${sIdx}].diffs[${dIdx}].url = ref; })">
             </label>
           `}
           ${sp.diffs.length > 1 ? `<button type="button" class="danger small" onclick="removeSpriteDiff(${sIdx}, ${dIdx})" title="スロット削除">x</button>` : ''}
@@ -2512,7 +2972,8 @@ function renderSidebar() {
     });
 
   } else if (currentTab === 'settings') {
-    const poolCount = Object.keys(project.mediaPool || {}).length;
+    const poolCount = Object.keys(project.mediaMeta || {}).length;
+    const totalBytes = getMediaTotalBytes(project);
     container.innerHTML = `
       <div class="asset-card">
         <div style="font-weight:bold; margin-bottom:8px; color:var(--text-bright);">ゲーム基本設定</div>
@@ -2536,11 +2997,12 @@ function renderSidebar() {
       ${renderOutlineSettingsHTML()}
 
       <div class="asset-card">
-        <div style="font-weight:bold; margin-bottom:6px; color:var(--text-bright);">データ管理・容量最適化 (IndexedDB)</div>
-        <div style="font-size:11px; color:#9da5b4; margin-bottom:10px; line-height:1.45;">
-          現在登録中のユニーク素材数: <strong>${poolCount}件</strong><br>
-          （同じ画像・音声を複数スロットで使い回しても自動的に1件に統合されます）
+        <div style="font-weight:bold; margin-bottom:6px; color:var(--text-bright);">データ管理・透過保持軽量化</div>
+        <div style="font-size:11px; color:#9da5b4; margin-bottom:10px; line-height:1.5;">
+          登録中のユニーク素材: <strong>${poolCount}件 (合計 ${formatByteSize(totalBytes)})</strong><br>
+          バイナリ分離保存により、編集作業は常に軽量・高速に動作します。
         </div>
+        <button type="button" class="compress-btn" style="width:100%; margin-bottom:8px;" onclick="compressAllExistingImages()">既存画像を一括圧縮 (透過保持WebP)</button>
         <button type="button" class="danger" style="width:100%; margin-bottom:8px;" onclick="resetEdSaveData()">ED図鑑のテスト達成記録をリセット</button>
         <button type="button" class="danger" style="width:100%;" onclick="resetAllProject()">プロジェクトを初期状態に戻す</button>
       </div>
@@ -2600,17 +3062,26 @@ function updateSpriteDiffUrl(sIdx, dIdx, val) {
   saveProject();
   updateLivePreview(false);
 }
-function removeSpriteDiff(sIdx, dIdx) {
+async function clearSpriteDiffUrl(sIdx, dIdx) {
+  project.sprites[sIdx].diffs[dIdx].url = '';
+  await cleanupUnusedMediaBlobs(project);
+  saveProject();
+  renderSidebar();
+  updateLivePreview(false);
+}
+async function removeSpriteDiff(sIdx, dIdx) {
   if (project.sprites[sIdx].diffs.length > 1) {
     project.sprites[sIdx].diffs.splice(dIdx, 1);
+    await cleanupUnusedMediaBlobs(project);
     saveProject();
     renderSidebar();
     renderBlocks();
     updateLivePreview(false);
   }
 }
-function deleteSprite(sIdx) {
+async function deleteSprite(sIdx) {
   project.sprites.splice(sIdx, 1);
+  await cleanupUnusedMediaBlobs(project);
   saveProject();
   renderSidebar();
   renderBlocks();
@@ -3135,7 +3606,7 @@ function startGame() {
   showTitleScreen();
 }
 
-// 選択中のブロックから直接テストプレイを開始（それ以前の背景・立ち絵・BGM・名前変更・変数を復元）
+// 選択中のブロックから直接テストプレイを開始
 function startGameFromSelected() {
   stopPreviewAudio();
   const invalidDialogue = project.blocks.find(b => b.type === 'dialogue' && !project.sprites.some(s => s.id === b.speakerId));
@@ -3551,29 +4022,47 @@ function resetEdSaveData() {
 
 async function resetAllProject() {
   if (confirm('現在のプロジェクトデータをすべて削除し、初期状態に戻しますか？')) {
-    await clearProjectIDB();
+    await clearAllIDB();
     LEGACY_STORAGE_KEYS.forEach(k => localStorage.removeItem(k));
     location.reload();
   }
 }
 
-function exportProjectJSON() {
-  deduplicateMediaAssets(project);
-  const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${project.title || 'novel_project'}.json`;
-  a.click();
+async function exportProjectJSON() {
+  const statusEl = document.getElementById('save-status');
+  if (statusEl) statusEl.textContent = 'JSONファイル生成中...';
+  try {
+    const packed = await buildPackedProjectForExport(false);
+    const blob = new Blob([JSON.stringify(packed)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${project.title || 'novel_project'}.json`;
+    a.click();
+  } finally {
+    saveProject(true);
+  }
 }
 
 function importProjectJSON(event) {
   const input = event.target;
   const file = input.files && input.files[0];
   if (!file) return;
+
+  const statusEl = document.getElementById('save-status');
+  if (statusEl) statusEl.textContent = 'JSON読込＆バイナリ分離中...';
+
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = async function(e) {
     try {
-      project = normalizeProject(JSON.parse(e.target.result));
+      const parsed = normalizeProject(JSON.parse(e.target.result));
+      await clearAllIDB();
+      for (const u of blobUrlCache.values()) {
+        URL.revokeObjectURL(u);
+      }
+      blobUrlCache.clear();
+
+      project = parsed;
+      await hydrateAndMigrateMedia(project);
       previewTestVars = getDefaultVarsMap();
       saveProject(true);
       syncMixerUI();
@@ -3583,8 +4072,15 @@ function importProjectJSON(event) {
       renderBlocks();
       selectedBlockId = project.blocks[0]?.id || '';
       updateLivePreview(false);
-      alert('プロジェクトを読み込みました。');
-    } catch {
+
+      const totalBytes = getMediaTotalBytes(project);
+      alert(
+        `プロジェクトを読み込みました。\n` +
+        `現在登録中の素材合計: ${formatByteSize(totalBytes)}\n\n` +
+        `※さらにファイル容量を軽くしたい場合は、上部バーの「画像一括圧縮 (透過保持)」を押してください。`
+      );
+    } catch (err) {
+      console.error(err);
       alert('JSONファイルの形式が正しくありません。');
     } finally {
       input.value = '';
@@ -3594,93 +4090,67 @@ function importProjectJSON(event) {
 }
 
 // テストプレイの残骸と未使用メディアを完全に除去した軽量HTMLを書き出す
-function exportStandaloneHTML() {
+async function exportStandaloneHTML() {
   const invalidDialogue = project.blocks.find(b => b.type === 'dialogue' && !project.sprites.some(s => s.id === b.speakerId));
   if (invalidDialogue) {
     alert('話者が登録されていないセリフブロックがあります。書き出し前に修正してください。');
     return;
   }
 
-  deduplicateMediaAssets(project);
+  const statusEl = document.getElementById('save-status');
+  if (statusEl) statusEl.textContent = 'プレイ用HTML書き出し中...';
 
-  // 書き出し用にプロジェクトをクローンし、シナリオ内で未使用の画像・音声を省略して軽量化
-  const exportProj = JSON.parse(JSON.stringify(project));
-  const usedBgIds = new Set();
-  const usedAudioIds = new Set();
-  const usedSpriteDiffs = new Map(); // spriteId -> Set(diffIndex)
+  try {
+    const exportProj = await buildPackedProjectForExport(true);
 
-  (exportProj.blocks || []).forEach(b => {
-    if (b.type === 'bg' && b.bgId) {
-      usedBgIds.add(b.bgId);
-    } else if (b.type === 'audio' && b.audioId && b.audioType !== 'stop_bgm') {
-      usedAudioIds.add(b.audioId);
-    } else if (b.type === 'sprite' && b.action === 'show' && b.spriteId) {
-      if (!usedSpriteDiffs.has(b.spriteId)) usedSpriteDiffs.set(b.spriteId, new Set());
-      usedSpriteDiffs.get(b.spriteId).add(Number(b.diffIndex) || 0);
-    }
-  });
+    const clone = document.documentElement.cloneNode(true);
 
-  (exportProj.bgs || []).forEach(bg => {
-    if (!usedBgIds.has(bg.id)) bg.url = '';
-  });
-  (exportProj.audios || []).forEach(au => {
-    if (!usedAudioIds.has(au.id)) au.url = '';
-  });
-  (exportProj.sprites || []).forEach(sp => {
-    const usedSet = usedSpriteDiffs.get(sp.id);
-    (sp.diffs || []).forEach((d, idx) => {
-      if (!usedSet || !usedSet.has(idx)) d.url = '';
+    const sidebarEl = clone.querySelector('#sidebar-content');
+    if (sidebarEl) sidebarEl.innerHTML = '';
+    const blockListEl = clone.querySelector('#block-list');
+    if (blockListEl) blockListEl.innerHTML = '';
+    const pvVarsEl = clone.querySelector('#pv-vars-container');
+    if (pvVarsEl) pvVarsEl.innerHTML = '';
+    const pvOverlay = clone.querySelector('#pv-overlay-box');
+    if (pvOverlay) { pvOverlay.innerHTML = ''; pvOverlay.classList.remove('active'); }
+
+    const gameOverlay = clone.querySelector('#game-overlay');
+    if (gameOverlay) gameOverlay.classList.remove('active');
+    const gameBg = clone.querySelector('#game-bg');
+    if (gameBg) gameBg.style.backgroundImage = '';
+    ['left', 'center', 'right'].forEach(pos => {
+      const sp = clone.querySelector('#sprite-' + pos);
+      if (sp) { sp.style.display = 'none'; sp.removeAttribute('src'); }
     });
-  });
+    const gameSpeaker = clone.querySelector('#game-speaker');
+    if (gameSpeaker) gameSpeaker.textContent = '';
+    const gameText = clone.querySelector('#game-text');
+    if (gameText) gameText.textContent = '';
+    const gameChoices = clone.querySelector('#game-choices');
+    if (gameChoices) { gameChoices.innerHTML = ''; gameChoices.classList.remove('active'); }
+    const gameInputDialog = clone.querySelector('#game-input-dialog');
+    if (gameInputDialog) gameInputDialog.classList.remove('active');
+    const gameInputField = clone.querySelector('#game-input-field');
+    if (gameInputField) gameInputField.setAttribute('value', '');
+    const edBanner = clone.querySelector('#ed-banner');
+    if (edBanner) edBanner.classList.remove('active');
+    const galleryGrid = clone.querySelector('#gallery-grid');
+    if (galleryGrid) galleryGrid.innerHTML = '';
 
-  // 未使用メディアをプールから自動ガベージコレクション
-  deduplicateMediaAssets(exportProj);
+    const safeJson = JSON.stringify(exportProj).replace(/<\/script>/gi, '<\\/script>');
+    const dataScript = clone.querySelector('#project-data-script');
+    if (dataScript) {
+      dataScript.textContent = `\nwindow.EMBEDDED_PROJECT = ${safeJson};\nwindow.IS_STANDALONE = true;\n`;
+    }
 
-  const clone = document.documentElement.cloneNode(true);
-
-  const sidebarEl = clone.querySelector('#sidebar-content');
-  if (sidebarEl) sidebarEl.innerHTML = '';
-  const blockListEl = clone.querySelector('#block-list');
-  if (blockListEl) blockListEl.innerHTML = '';
-  const pvVarsEl = clone.querySelector('#pv-vars-container');
-  if (pvVarsEl) pvVarsEl.innerHTML = '';
-  const pvOverlay = clone.querySelector('#pv-overlay-box');
-  if (pvOverlay) { pvOverlay.innerHTML = ''; pvOverlay.classList.remove('active'); }
-
-  const gameOverlay = clone.querySelector('#game-overlay');
-  if (gameOverlay) gameOverlay.classList.remove('active');
-  const gameBg = clone.querySelector('#game-bg');
-  if (gameBg) gameBg.style.backgroundImage = '';
-  ['left', 'center', 'right'].forEach(pos => {
-    const sp = clone.querySelector('#sprite-' + pos);
-    if (sp) { sp.style.display = 'none'; sp.removeAttribute('src'); }
-  });
-  const gameSpeaker = clone.querySelector('#game-speaker');
-  if (gameSpeaker) gameSpeaker.textContent = '';
-  const gameText = clone.querySelector('#game-text');
-  if (gameText) gameText.textContent = '';
-  const gameChoices = clone.querySelector('#game-choices');
-  if (gameChoices) { gameChoices.innerHTML = ''; gameChoices.classList.remove('active'); }
-  const gameInputDialog = clone.querySelector('#game-input-dialog');
-  if (gameInputDialog) gameInputDialog.classList.remove('active');
-  const gameInputField = clone.querySelector('#game-input-field');
-  if (gameInputField) gameInputField.setAttribute('value', '');
-  const edBanner = clone.querySelector('#ed-banner');
-  if (edBanner) edBanner.classList.remove('active');
-  const galleryGrid = clone.querySelector('#gallery-grid');
-  if (galleryGrid) galleryGrid.innerHTML = '';
-
-  const safeJson = JSON.stringify(exportProj).replace(/<\/script>/gi, '<\\/script>');
-  const dataScript = clone.querySelector('#project-data-script');
-  if (dataScript) {
-    dataScript.textContent = `\nwindow.EMBEDDED_PROJECT = ${safeJson};\nwindow.IS_STANDALONE = true;\n`;
+    const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `index.html`;
+    a.click();
+  } finally {
+    saveProject(true);
   }
-
-  const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `index.html`;
-  a.click();
 }
 
 function escapeHtml(str) {
