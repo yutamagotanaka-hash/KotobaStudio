@@ -176,6 +176,7 @@
     align-items: center;
     overflow: hidden;
     white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   /* Folder UI in Sidebar */
@@ -917,9 +918,9 @@
     </div>
 
     <div class="asset-card" style="font-size:12px; color:#9da5b4; line-height:1.5;">
-      <div style="font-weight:bold; color:var(--text-bright); margin-bottom:4px;">自動保存・テストプレイガイド</div>
-      ・編集内容はブラウザの大容量ストレージ（IndexedDB）へ自動保存されるため、<strong>5MBを超えてもF5リロード時に自動で復元</strong>されます。<br>
-      ・途中の場面をすぐ確認したい場合は、ブロックを選択して上部の <strong>「選択ブロックからテスト」</strong> を押すと、背景や立ち絵・名前変更を復元した状態でその場から再生されます。
+      <div style="font-weight:bold; color:var(--text-bright); margin-bottom:4px;">自動保存・容量省略ガイド</div>
+      ・同じ画像や音声を複数の差分・背景・サウンドに登録した場合、実体データは1つに自動統合（省略）され、容量の肥大化を防ぎます。<br>
+      ・編集内容はブラウザの大容量ストレージ（IndexedDB）へ自動保存されるため、<strong>F5リロード時も自動で復元</strong>されます。
     </div>
   </div>
 </div>
@@ -1023,6 +1024,7 @@ const LAYOUT_KEY = 'novel_maker_layout_v6';
 
 const DEFAULT_DIFF_LABELS = ['通常', '笑顔', '驚き', '怒り', '悲しみ'];
 const DEFAULT_FOLDER_NAME = '未分類';
+const MEDIA_REF_PREFIX = '@media:';
 
 let currentTab = 'sprites';
 let selectedBlockId = 'blk_7';
@@ -1036,6 +1038,113 @@ let currentPreviewState = { bgUrl: '', sprites: { left: '', center: '', right: '
 let dbInstance = null;
 let saveDebounceTimer = null;
 let autoSyncFileHandle = null;
+
+// ==========================================
+// 同一データの自動省略（メディアプール重複排除・参照解決）
+// ==========================================
+function isRegisteredMedia(url) {
+  return typeof url === 'string' && (url.startsWith('data:') || url.startsWith(MEDIA_REF_PREFIX));
+}
+
+function resolveMediaUrl(url, targetProj = project) {
+  if (!url || typeof url !== 'string') return '';
+  if (url.startsWith(MEDIA_REF_PREFIX)) {
+    const id = url.slice(MEDIA_REF_PREFIX.length);
+    return (targetProj && targetProj.mediaPool && targetProj.mediaPool[id]) ? targetProj.mediaPool[id] : '';
+  }
+  return url;
+}
+
+function getMediaRefCount(url, targetProj = project) {
+  if (!url || typeof url !== 'string' || !url.startsWith(MEDIA_REF_PREFIX)) return 1;
+  let count = 0;
+  (targetProj.sprites || []).forEach(sp => {
+    (sp.diffs || []).forEach(d => {
+      if (d.url === url) count++;
+    });
+  });
+  (targetProj.bgs || []).forEach(bg => {
+    if (bg.url === url) count++;
+  });
+  (targetProj.audios || []).forEach(au => {
+    if (au.url === url) count++;
+  });
+  return count;
+}
+
+/**
+ * プロジェクト内の重複データ（data: URLや長い文字列）を mediaPool に1回だけ格納し、
+ * 各アセットスロットを短い参照ID（@media:med_xxx）へ自動変換して容量を節約する。
+ * また、どこからも使われなくなったメディアデータも自動削除する。
+ */
+function deduplicateMediaAssets(targetProj) {
+  if (!targetProj) return { savedBytes: 0, sharedCount: 0 };
+  if (!targetProj.mediaPool || typeof targetProj.mediaPool !== 'object') {
+    targetProj.mediaPool = {};
+  }
+
+  const oldPool = targetProj.mediaPool;
+  const newPool = {};
+  const valueToId = new Map();
+  let savedBytes = 0;
+  let sharedCount = 0;
+  let seq = 1;
+
+  const generateNextId = () => {
+    while (newPool['med_' + seq] || oldPool['med_' + seq]) {
+      seq++;
+    }
+    return 'med_' + (seq++);
+  };
+
+  const compactUrl = (rawUrl) => {
+    if (!rawUrl || typeof rawUrl !== 'string') return '';
+
+    let actualData = rawUrl;
+    let preferredId = '';
+
+    if (rawUrl.startsWith(MEDIA_REF_PREFIX)) {
+      preferredId = rawUrl.slice(MEDIA_REF_PREFIX.length);
+      actualData = oldPool[preferredId] || '';
+      if (!actualData) return '';
+    }
+
+    // DataURLまたは256文字以上の長いデータ文字列のみ自動統合対象にする
+    const shouldPool = actualData.startsWith('data:') || actualData.length >= 256;
+    if (!shouldPool) {
+      return actualData;
+    }
+
+    if (valueToId.has(actualData)) {
+      const existingId = valueToId.get(actualData);
+      savedBytes += Math.max(0, actualData.length - (MEDIA_REF_PREFIX.length + existingId.length));
+      sharedCount++;
+      return MEDIA_REF_PREFIX + existingId;
+    }
+
+    const assignedId = (preferredId && !newPool[preferredId]) ? preferredId : generateNextId();
+    newPool[assignedId] = actualData;
+    valueToId.set(actualData, assignedId);
+    return MEDIA_REF_PREFIX + assignedId;
+  };
+
+  (targetProj.sprites || []).forEach(sp => {
+    (sp.diffs || []).forEach(d => {
+      d.url = compactUrl(d.url);
+    });
+  });
+
+  (targetProj.bgs || []).forEach(bg => {
+    bg.url = compactUrl(bg.url);
+  });
+
+  (targetProj.audios || []).forEach(au => {
+    au.url = compactUrl(au.url);
+  });
+
+  targetProj.mediaPool = newPool;
+  return { savedBytes, sharedCount };
+}
 
 // ==========================================
 // IndexedDB 大容量自動保存・自動復元エンジン
@@ -1115,6 +1224,7 @@ function saveProject(immediate = false) {
   clearTimeout(saveDebounceTimer);
   const execSave = async () => {
     try {
+      const dedupStats = deduplicateMediaAssets(project);
       const jsonStr = JSON.stringify(project);
       const byteLen = new Blob([jsonStr]).size;
       await saveProjectToIDB(project);
@@ -1132,9 +1242,13 @@ function saveProject(immediate = false) {
         }
       }
 
+      const savedInfo = dedupStats.savedBytes > 0
+        ? ` / 重複省略: -${formatByteSize(dedupStats.savedBytes)}`
+        : '';
+
       if (statusEl) {
         statusEl.classList.remove('warn');
-        statusEl.textContent = `自動保存済み (${formatByteSize(byteLen)}${syncLabel})`;
+        statusEl.textContent = `自動保存済み (${formatByteSize(byteLen)}${savedInfo}${syncLabel})`;
       }
     } catch (e) {
       console.error('IndexedDB保存エラー:', e);
@@ -1204,6 +1318,7 @@ let project = {
   title: '新規ノベルゲーム',
   enableEdGallery: true,
   autoPlayEdScenario: true,
+  mediaPool: {},
   spriteOutline: {
     enabled: true,
     color: '#ffffff',
@@ -1271,6 +1386,7 @@ function getEdSaveKey() {
 function normalizeProject(data) {
   if (!data.projectId) data.projectId = 'proj_' + Math.random().toString(36).substr(2, 9);
   if (data.autoPlayEdScenario === undefined) data.autoPlayEdScenario = true;
+  if (!data.mediaPool || typeof data.mediaPool !== 'object') data.mediaPool = {};
   if (!data.spriteOutline) {
     data.spriteOutline = {
       enabled: true,
@@ -1348,6 +1464,9 @@ function normalizeProject(data) {
       blk.edDesc = '';
     }
   });
+
+  // 既存の重複データも読み込み時に自動で重複排除してスリム化
+  deduplicateMediaAssets(data);
 
   return data;
 }
@@ -1756,7 +1875,7 @@ function updateLivePreview(playEffect = false) {
     const b = project.blocks[i];
     if (b.type === 'bg') {
       const bg = project.bgs.find(item => item.id === b.bgId);
-      bgUrl = (bg && bg.url) ? bg.url : '';
+      bgUrl = bg ? resolveMediaUrl(bg.url) : '';
     } else if (b.type === 'sprite') {
       if (b.action === 'hide_all') {
         sprites = { left: '', center: '', right: '' };
@@ -1765,7 +1884,7 @@ function updateLivePreview(playEffect = false) {
       } else if (b.action === 'show') {
         const sp = project.sprites.find(item => item.id === b.spriteId);
         const diffObj = sp && sp.diffs[b.diffIndex];
-        sprites[b.align] = (diffObj && diffObj.url) ? diffObj.url : '';
+        sprites[b.align] = diffObj ? resolveMediaUrl(diffObj.url) : '';
       }
     } else if (b.type === 'char_name') {
       if (b.spriteId) {
@@ -1804,10 +1923,10 @@ function updateLivePreview(playEffect = false) {
       } else if (b.audioType === 'bgm') {
         const au = project.audios.find(item => item.id === b.audioId);
         bgmTitle = au ? au.title : '不明';
-        bgmUrl = (au && au.url) ? au.url : '';
+        bgmUrl = au ? resolveMediaUrl(au.url) : '';
       } else if (b.audioType === 'se' && i === targetIdx) {
         const au = project.audios.find(item => item.id === b.audioId);
-        seUrl = (au && au.url) ? au.url : '';
+        seUrl = au ? resolveMediaUrl(au.url) : '';
       }
     } else if (b.type === 'ed' && i === targetIdx) {
       speaker = 'ENDING';
@@ -1897,7 +2016,8 @@ function testPreviewSe() {
     for (let i = targetIdx; i >= 0; i--) {
       if (project.blocks[i].type === 'audio' && project.blocks[i].audioType === 'se') {
         const au = project.audios.find(a => a.id === project.blocks[i].audioId);
-        if (au && au.url) { seUrl = au.url; break; }
+        const resolved = au ? resolveMediaUrl(au.url) : '';
+        if (resolved) { seUrl = resolved; break; }
       }
     }
   }
@@ -1952,7 +2072,6 @@ function renameAssetFolder(kind, oldName, newNameRaw) {
   const list = getFolderListByKind(kind);
   if (list.includes(newName)) {
     alert('同じ名前のフォルダがすでに存在します。');
-    renderSidebar();
     return;
   }
   const idx = list.indexOf(oldName);
@@ -2044,6 +2163,14 @@ function changeAudioCategory(audioIdx, newCategory) {
   renderBlocks();
 }
 
+function getRegisteredBadgeText(url, defaultLabel = '登録済み') {
+  const refCount = getMediaRefCount(url);
+  if (refCount > 1) {
+    return `${defaultLabel} (${refCount}箇所で共有・省略中)`;
+  }
+  return defaultLabel;
+}
+
 // ==========================================
 // ファイル読み込み・サイドバー
 // ==========================================
@@ -2055,6 +2182,7 @@ function handleFileUpload(event, callback) {
   reader.onload = function(e) {
     try {
       callback(e.target.result);
+      deduplicateMediaAssets(project);
     } finally {
       input.value = '';
       saveProject(true);
@@ -2077,7 +2205,6 @@ function switchTab(tab, el) {
 }
 
 function renderBgFolderTab(container) {
-  // フォルダ新規作成バー + ルート追加ボタン
   const topControls = document.createElement('div');
   topControls.innerHTML = `
     <div class="folder-create-bar">
@@ -2126,7 +2253,7 @@ function renderBgFolderTab(container) {
         itemsInFolder.forEach(({ bg, idx }) => {
           const card = document.createElement('div');
           card.className = 'asset-card';
-          const isData = typeof bg.url === 'string' && bg.url.startsWith('data:');
+          const isData = isRegisteredMedia(bg.url);
           const folderOptions = folders.map(f => `<option value="${escapeHtml(f)}" ${(bg.folder || DEFAULT_FOLDER_NAME) === f ? 'selected' : ''}>📁 ${escapeHtml(f)}</option>`).join('');
 
           card.innerHTML = `
@@ -2136,14 +2263,14 @@ function renderBgFolderTab(container) {
             </div>
             <div class="diff-row">
               ${isData ? `
-                <div class="data-registered-badge">登録済み</div>
+                <div class="data-registered-badge" title="${escapeHtml(bg.url)}">${escapeHtml(getRegisteredBadgeText(bg.url, '登録済み'))}</div>
                 <label class="file-label-btn small">
                   変更
                   <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.bgs[${idx}].url = res; })">
                 </label>
                 <button type="button" class="danger small" onclick="project.bgs[${idx}].url=''; saveProject(); renderSidebar(); updateLivePreview(false);">解除</button>
               ` : `
-                <input type="text" value="${escapeHtml(bg.url)}" placeholder="画像URLまたは選択" onchange="project.bgs[${idx}].url=this.value; saveProject(); updateLivePreview(false);">
+                <input type="text" value="${escapeHtml(bg.url)}" placeholder="画像URLまたは選択" onchange="project.bgs[${idx}].url=this.value; saveProject(); renderSidebar(); updateLivePreview(false);">
                 <label class="file-label-btn small">
                   選択
                   <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.bgs[${idx}].url = res; })">
@@ -2217,7 +2344,7 @@ function renderAudioFolderTab(container, category) {
         itemsInFolder.forEach(({ au, idx }) => {
           const card = document.createElement('div');
           card.className = 'asset-card';
-          const isData = typeof au.url === 'string' && au.url.startsWith('data:');
+          const isData = isRegisteredMedia(au.url);
           const folderOptions = folders.map(f => `<option value="${escapeHtml(f)}" ${(au.folder || DEFAULT_FOLDER_NAME) === f ? 'selected' : ''}>📁 ${escapeHtml(f)}</option>`).join('');
 
           card.innerHTML = `
@@ -2227,14 +2354,14 @@ function renderAudioFolderTab(container, category) {
             </div>
             <div class="diff-row">
               ${isData ? `
-                <div class="data-registered-badge">音声登録済み</div>
+                <div class="data-registered-badge" title="${escapeHtml(au.url)}">${escapeHtml(getRegisteredBadgeText(au.url, '音声登録済み'))}</div>
                 <label class="file-label-btn small">
                   変更
                   <input type="file" accept="audio/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.audios[${idx}].url = res; })">
                 </label>
                 <button type="button" class="danger small" onclick="project.audios[${idx}].url=''; saveProject(); renderSidebar(); updateLivePreview(false);">解除</button>
               ` : `
-                <input type="text" value="${escapeHtml(au.url)}" placeholder="音声URLまたは選択" onchange="project.audios[${idx}].url=this.value; saveProject(); updateLivePreview(false);">
+                <input type="text" value="${escapeHtml(au.url)}" placeholder="音声URLまたは選択" onchange="project.audios[${idx}].url=this.value; saveProject(); renderSidebar(); updateLivePreview(false);">
                 <label class="file-label-btn small">
                   選択
                   <input type="file" accept="audio/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.audios[${idx}].url = res; })">
@@ -2305,18 +2432,18 @@ function renderSidebar() {
       sp.diffs.forEach((diffObj, dIdx) => {
         const row = document.createElement('div');
         row.className = 'diff-row';
-        const isData = typeof diffObj.url === 'string' && diffObj.url.startsWith('data:');
+        const isData = isRegisteredMedia(diffObj.url);
         row.innerHTML = `
           <input type="text" class="diff-name-input" value="${escapeHtml(diffObj.label)}" placeholder="差分名" onchange="updateSpriteDiffLabel(${sIdx}, ${dIdx}, this.value)" title="差分名（例：通常、笑顔、驚き）">
           ${isData ? `
-            <div class="data-registered-badge">登録済み</div>
+            <div class="data-registered-badge" title="${escapeHtml(diffObj.url)}">${escapeHtml(getRegisteredBadgeText(diffObj.url, '登録済み'))}</div>
             <label class="file-label-btn small">
               変更
               <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.sprites[${sIdx}].diffs[${dIdx}].url = res; })">
             </label>
             <button type="button" class="danger small" onclick="updateSpriteDiffUrl(${sIdx}, ${dIdx}, ''); renderSidebar();" title="画像を解除">解除</button>
           ` : `
-            <input type="text" value="${escapeHtml(diffObj.url)}" placeholder="画像URLまたは選択" onchange="updateSpriteDiffUrl(${sIdx}, ${dIdx}, this.value)">
+            <input type="text" value="${escapeHtml(diffObj.url)}" placeholder="画像URLまたは選択" onchange="updateSpriteDiffUrl(${sIdx}, ${dIdx}, this.value); renderSidebar();">
             <label class="file-label-btn small">
               選択
               <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.sprites[${sIdx}].diffs[${dIdx}].url = res; })">
@@ -2385,6 +2512,7 @@ function renderSidebar() {
     });
 
   } else if (currentTab === 'settings') {
+    const poolCount = Object.keys(project.mediaPool || {}).length;
     container.innerHTML = `
       <div class="asset-card">
         <div style="font-weight:bold; margin-bottom:8px; color:var(--text-bright);">ゲーム基本設定</div>
@@ -2408,7 +2536,11 @@ function renderSidebar() {
       ${renderOutlineSettingsHTML()}
 
       <div class="asset-card">
-        <div style="font-weight:bold; margin-bottom:8px; color:var(--text-bright);">データ管理 (IndexedDB)</div>
+        <div style="font-weight:bold; margin-bottom:6px; color:var(--text-bright);">データ管理・容量最適化 (IndexedDB)</div>
+        <div style="font-size:11px; color:#9da5b4; margin-bottom:10px; line-height:1.45;">
+          現在登録中のユニーク素材数: <strong>${poolCount}件</strong><br>
+          （同じ画像・音声を複数スロットで使い回しても自動的に1件に統合されます）
+        </div>
         <button type="button" class="danger" style="width:100%; margin-bottom:8px;" onclick="resetEdSaveData()">ED図鑑のテスト達成記録をリセット</button>
         <button type="button" class="danger" style="width:100%;" onclick="resetAllProject()">プロジェクトを初期状態に戻す</button>
       </div>
@@ -2553,7 +2685,6 @@ function buildAudioSelectOptions(audioType, selectedId) {
     html += `</optgroup>`;
   });
 
-  // 既存データ等で別カテゴリーに入っている素材も選択可能にする
   const otherLabel = secondaryCat === 'se' ? 'SE側' : 'BGM側';
   secondaryFolders.forEach(folderName => {
     const items = project.audios.filter(a => a.category === secondaryCat && (a.folder || DEFAULT_FOLDER_NAME) === folderName);
@@ -3044,7 +3175,7 @@ function startGameFromSelected() {
     const b = project.blocks[i];
     if (b.type === 'bg') {
       const bg = project.bgs.find(item => item.id === b.bgId);
-      bgUrl = (bg && bg.url) ? bg.url : '';
+      bgUrl = bg ? resolveMediaUrl(bg.url) : '';
     } else if (b.type === 'sprite') {
       if (b.action === 'hide_all') {
         sprites = { left: '', center: '', right: '' };
@@ -3053,7 +3184,7 @@ function startGameFromSelected() {
       } else if (b.action === 'show') {
         const sp = project.sprites.find(item => item.id === b.spriteId);
         const diffObj = sp && sp.diffs[b.diffIndex];
-        sprites[b.align] = (diffObj && diffObj.url) ? diffObj.url : '';
+        sprites[b.align] = diffObj ? resolveMediaUrl(diffObj.url) : '';
       }
     } else if (b.type === 'char_name') {
       if (b.spriteId) {
@@ -3081,7 +3212,7 @@ function startGameFromSelected() {
         activeBgmUrl = '';
       } else if (b.audioType === 'bgm') {
         const au = project.audios.find(item => item.id === b.audioId);
-        activeBgmUrl = (au && au.url) ? au.url : '';
+        activeBgmUrl = au ? resolveMediaUrl(au.url) : '';
       }
     }
   }
@@ -3186,7 +3317,8 @@ function processCurrentBlock() {
     }
   } else if (blk.type === 'bg') {
     const bg = project.bgs.find(b => b.id === blk.bgId);
-    document.getElementById('game-bg').style.backgroundImage = (bg && bg.url) ? `url('${bg.url}')` : 'none';
+    const bgUrl = bg ? resolveMediaUrl(bg.url) : '';
+    document.getElementById('game-bg').style.backgroundImage = bgUrl ? `url('${bgUrl}')` : 'none';
     playIndex++;
     processCurrentBlock();
   } else if (blk.type === 'sprite') {
@@ -3197,9 +3329,10 @@ function processCurrentBlock() {
     } else if (blk.action === 'show') {
       const sp = project.sprites.find(s => s.id === blk.spriteId);
       const diffObj = sp && sp.diffs[blk.diffIndex];
+      const spUrl = diffObj ? resolveMediaUrl(diffObj.url) : '';
       const img = document.getElementById('sprite-' + blk.align);
-      if (diffObj && diffObj.url) {
-        img.src = diffObj.url;
+      if (spUrl) {
+        img.src = spUrl;
         img.style.display = 'block';
       } else {
         img.style.display = 'none';
@@ -3231,15 +3364,17 @@ function processCurrentBlock() {
       bgmAudio.currentTime = 0;
     } else if (blk.audioType === 'bgm') {
       const au = project.audios.find(a => a.id === blk.audioId);
-      if (au && au.url) {
-        if (bgmAudio.src !== au.url) bgmAudio.src = au.url;
+      const auUrl = au ? resolveMediaUrl(au.url) : '';
+      if (auUrl) {
+        if (bgmAudio.src !== auUrl) bgmAudio.src = auUrl;
         bgmAudio.volume = project.mixer.bgmVolume;
         bgmAudio.play().catch(() => {});
       }
     } else if (blk.audioType === 'se') {
       const au = project.audios.find(a => a.id === blk.audioId);
-      if (au && au.url) {
-        const se = new Audio(au.url);
+      const auUrl = au ? resolveMediaUrl(au.url) : '';
+      if (auUrl) {
+        const se = new Audio(auUrl);
         se.volume = project.mixer.seVolume;
         se.play().catch(() => {});
       }
@@ -3423,6 +3558,7 @@ async function resetAllProject() {
 }
 
 function exportProjectJSON() {
+  deduplicateMediaAssets(project);
   const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -3457,13 +3593,48 @@ function importProjectJSON(event) {
   reader.readAsText(file);
 }
 
-// テストプレイの残骸を完全に除去したクリーンなHTMLを書き出す
+// テストプレイの残骸と未使用メディアを完全に除去した軽量HTMLを書き出す
 function exportStandaloneHTML() {
   const invalidDialogue = project.blocks.find(b => b.type === 'dialogue' && !project.sprites.some(s => s.id === b.speakerId));
   if (invalidDialogue) {
     alert('話者が登録されていないセリフブロックがあります。書き出し前に修正してください。');
     return;
   }
+
+  deduplicateMediaAssets(project);
+
+  // 書き出し用にプロジェクトをクローンし、シナリオ内で未使用の画像・音声を省略して軽量化
+  const exportProj = JSON.parse(JSON.stringify(project));
+  const usedBgIds = new Set();
+  const usedAudioIds = new Set();
+  const usedSpriteDiffs = new Map(); // spriteId -> Set(diffIndex)
+
+  (exportProj.blocks || []).forEach(b => {
+    if (b.type === 'bg' && b.bgId) {
+      usedBgIds.add(b.bgId);
+    } else if (b.type === 'audio' && b.audioId && b.audioType !== 'stop_bgm') {
+      usedAudioIds.add(b.audioId);
+    } else if (b.type === 'sprite' && b.action === 'show' && b.spriteId) {
+      if (!usedSpriteDiffs.has(b.spriteId)) usedSpriteDiffs.set(b.spriteId, new Set());
+      usedSpriteDiffs.get(b.spriteId).add(Number(b.diffIndex) || 0);
+    }
+  });
+
+  (exportProj.bgs || []).forEach(bg => {
+    if (!usedBgIds.has(bg.id)) bg.url = '';
+  });
+  (exportProj.audios || []).forEach(au => {
+    if (!usedAudioIds.has(au.id)) au.url = '';
+  });
+  (exportProj.sprites || []).forEach(sp => {
+    const usedSet = usedSpriteDiffs.get(sp.id);
+    (sp.diffs || []).forEach((d, idx) => {
+      if (!usedSet || !usedSet.has(idx)) d.url = '';
+    });
+  });
+
+  // 未使用メディアをプールから自動ガベージコレクション
+  deduplicateMediaAssets(exportProj);
 
   const clone = document.documentElement.cloneNode(true);
 
@@ -3499,7 +3670,7 @@ function exportStandaloneHTML() {
   const galleryGrid = clone.querySelector('#gallery-grid');
   if (galleryGrid) galleryGrid.innerHTML = '';
 
-  const safeJson = JSON.stringify(project).replace(/<\/script>/gi, '<\\/script>');
+  const safeJson = JSON.stringify(exportProj).replace(/<\/script>/gi, '<\\/script>');
   const dataScript = clone.querySelector('#project-data-script');
   if (dataScript) {
     dataScript.textContent = `\nwindow.EMBEDDED_PROJECT = ${safeJson};\nwindow.IS_STANDALONE = true;\n`;
