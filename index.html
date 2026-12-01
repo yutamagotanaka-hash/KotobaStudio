@@ -124,8 +124,8 @@
 
   /* Left Sidebar: Assets & Settings */
   .sidebar {
-    width: 335px;
-    min-width: 240px;
+    width: 345px;
+    min-width: 250px;
     background: var(--bg-panel);
     display: flex;
     flex-direction: column;
@@ -141,7 +141,7 @@
     text-align: center;
     padding: 10px 2px;
     cursor: pointer;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: bold;
     border-bottom: 2px solid transparent;
     color: var(--text-main);
@@ -176,6 +176,77 @@
     align-items: center;
     overflow: hidden;
     white-space: nowrap;
+  }
+
+  /* Folder UI in Sidebar */
+  .folder-create-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .folder-group {
+    background: #1c1f26;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--warning);
+    border-radius: 4px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .folder-group-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 8px;
+    background: #232730;
+    border-bottom: 1px solid transparent;
+  }
+  .folder-group.open .folder-group-header {
+    border-bottom-color: var(--border);
+  }
+  .folder-toggle-btn {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+  .folder-title-text {
+    flex: 1;
+    font-weight: bold;
+    font-size: 12px;
+    color: var(--text-bright);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .folder-title-input {
+    height: 24px !important;
+    font-size: 12px !important;
+    font-weight: bold;
+    padding: 2px 6px !important;
+  }
+  .folder-count-badge {
+    font-size: 10px;
+    color: #9da5b4;
+    background: rgba(255,255,255,0.06);
+    padding: 2px 6px;
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+  .folder-group-body {
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .folder-group-body .asset-card {
+    margin-bottom: 0;
+  }
+  .folder-empty-hint {
+    font-size: 11px;
+    color: #7f848e;
+    text-align: center;
+    padding: 8px 4px;
   }
 
   .outline-setting-row {
@@ -674,21 +745,34 @@
 
   .gallery-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     gap: 12px;
     width: 100%;
-    max-width: 800px;
-    max-height: 60vh;
+    max-width: 820px;
+    max-height: 62vh;
     overflow-y: auto;
     margin: 20px 0;
+    padding-right: 4px;
   }
   .ed-card {
     background: #1e222a;
     border: 1px solid #3a3f4b;
     padding: 14px;
     border-radius: 4px;
+    display: flex;
+    flex-direction: column;
   }
   .ed-card.unlocked { border-color: var(--purple); background: #261f30; }
+  .ed-card-desc {
+    font-size: 12px;
+    color: #cfd6e6;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
 
   .game-mixer-popover {
     position: absolute;
@@ -736,7 +820,8 @@
     <div class="tabs">
       <div class="tab active" onclick="switchTab('sprites', this)">立ち絵</div>
       <div class="tab" onclick="switchTab('bgs', this)">背景</div>
-      <div class="tab" onclick="switchTab('audios', this)">BGM/SE</div>
+      <div class="tab" onclick="switchTab('bgms', this)">BGM</div>
+      <div class="tab" onclick="switchTab('ses', this)">SE</div>
       <div class="tab" onclick="switchTab('vars', this)">変数</div>
       <div class="tab" onclick="switchTab('settings', this)">基本設定</div>
     </div>
@@ -937,6 +1022,7 @@ const LEGACY_STORAGE_KEYS = ['novel_maker_project_v6', 'novel_maker_project_v5']
 const LAYOUT_KEY = 'novel_maker_layout_v6';
 
 const DEFAULT_DIFF_LABELS = ['通常', '笑顔', '驚き', '怒り', '悲しみ'];
+const DEFAULT_FOLDER_NAME = '未分類';
 
 let currentTab = 'sprites';
 let selectedBlockId = 'blk_7';
@@ -1145,11 +1231,16 @@ let project = {
       diffs: [{ label: '通常', url: '' }]
     }
   ],
+  bgFolders: [DEFAULT_FOLDER_NAME],
+  bgmFolders: [DEFAULT_FOLDER_NAME],
+  seFolders: [DEFAULT_FOLDER_NAME],
+  collapsedFolders: {},
   bgs: [
-    { id: 'bg_1', title: '教室', url: '' }
+    { id: 'bg_1', title: '教室', url: '', folder: DEFAULT_FOLDER_NAME }
   ],
   audios: [
-    { id: 'au_1', title: '日常BGM', url: '' }
+    { id: 'au_1', title: '日常BGM', url: '', category: 'bgm', folder: DEFAULT_FOLDER_NAME },
+    { id: 'au_2', title: '決定音SE', url: '', category: 'se', folder: DEFAULT_FOLDER_NAME }
   ],
   blocks: [
     { id: 'blk_1', type: 'label', name: 'プロローグ', collapsed: false },
@@ -1164,9 +1255,9 @@ let project = {
       { text: 'よろしく、アリス！', targetBlockId: 'blk_10' },
       { text: 'ちょっと驚いたよ…', targetBlockId: 'blk_12' }
     ]},
-    { id: 'blk_10', type: 'ed', name: 'ED1', edTitle: '最高の出会い', collapsed: false },
+    { id: 'blk_10', type: 'ed', name: 'ED1', edTitle: '最高の出会い', edDesc: 'アリスと打ち解けて仲良くなったエンディング。', collapsed: false },
     { id: 'blk_11', type: 'dialogue', speakerId: 'sp_1', text: 'これからたくさんお話ししようね、{name}さん！' },
-    { id: 'blk_12', type: 'ed', name: 'ED2', edTitle: '不思議な出会い', collapsed: false },
+    { id: 'blk_12', type: 'ed', name: 'ED2', edTitle: '不思議な出会い', edDesc: '少し驚かせてしまったけれど、笑顔で許してくれたエンディング。', collapsed: false },
     { id: 'blk_13', type: 'dialogue', speakerId: 'sp_1', text: 'ふふっ、びっくりさせちゃいましたか？ {name}さん。' }
   ]
 };
@@ -1209,9 +1300,55 @@ function normalizeProject(data) {
       }));
     }
   });
+
+  if (!data.collapsedFolders || typeof data.collapsedFolders !== 'object') {
+    data.collapsedFolders = {};
+  }
+
+  // 背景フォルダ正規化
   if (!Array.isArray(data.bgs)) data.bgs = [];
+  if (!Array.isArray(data.bgFolders) || data.bgFolders.length === 0) {
+    data.bgFolders = [DEFAULT_FOLDER_NAME];
+  }
+  if (!data.bgFolders.includes(DEFAULT_FOLDER_NAME)) {
+    data.bgFolders.unshift(DEFAULT_FOLDER_NAME);
+  }
+  data.bgs.forEach(bg => {
+    if (!bg.folder) bg.folder = DEFAULT_FOLDER_NAME;
+    if (!data.bgFolders.includes(bg.folder)) data.bgFolders.push(bg.folder);
+  });
+
+  // BGM / SE フォルダ正規化
   if (!Array.isArray(data.audios)) data.audios = [];
+  if (!Array.isArray(data.bgmFolders) || data.bgmFolders.length === 0) {
+    data.bgmFolders = [DEFAULT_FOLDER_NAME];
+  }
+  if (!data.bgmFolders.includes(DEFAULT_FOLDER_NAME)) {
+    data.bgmFolders.unshift(DEFAULT_FOLDER_NAME);
+  }
+  if (!Array.isArray(data.seFolders) || data.seFolders.length === 0) {
+    data.seFolders = [DEFAULT_FOLDER_NAME];
+  }
+  if (!data.seFolders.includes(DEFAULT_FOLDER_NAME)) {
+    data.seFolders.unshift(DEFAULT_FOLDER_NAME);
+  }
+  data.audios.forEach(au => {
+    if (!au.category) {
+      const t = (au.title || '').toUpperCase();
+      au.category = (t.includes('SE') || t.includes('効果音')) ? 'se' : 'bgm';
+    }
+    if (!au.folder) au.folder = DEFAULT_FOLDER_NAME;
+    const fList = au.category === 'se' ? data.seFolders : data.bgmFolders;
+    if (!fList.includes(au.folder)) fList.push(au.folder);
+  });
+
   if (!Array.isArray(data.blocks)) data.blocks = [];
+  data.blocks.forEach(blk => {
+    if (blk.type === 'ed' && blk.edDesc === undefined) {
+      blk.edDesc = '';
+    }
+  });
+
   return data;
 }
 
@@ -1529,7 +1666,7 @@ function initResizers() {
     const totalWidth = document.getElementById('editor-workspace').getBoundingClientRect().width;
 
     if (activeResizer === 'left') {
-      const newWidth = Math.max(240, Math.min(totalWidth - 560, startWidth + dx));
+      const newWidth = Math.max(250, Math.min(totalWidth - 560, startWidth + dx));
       leftPane.style.width = newWidth + 'px';
     } else if (activeResizer === 'right') {
       const newWidth = Math.max(280, Math.min(totalWidth - 480, startWidth - dx));
@@ -1779,6 +1916,135 @@ function stopPreviewAudio() {
 }
 
 // ==========================================
+// フォルダ管理ロジック（背景・BGM・SE）
+// ==========================================
+function getFolderListByKind(kind) {
+  if (kind === 'bg') return project.bgFolders;
+  if (kind === 'bgm') return project.bgmFolders;
+  return project.seFolders;
+}
+
+function createAssetFolder(kind, inputId) {
+  const input = document.getElementById(inputId);
+  const name = (input ? input.value : '').trim();
+  if (!name) {
+    alert('フォルダ名を入力してください。');
+    return;
+  }
+  const list = getFolderListByKind(kind);
+  if (list.includes(name)) {
+    alert('同じ名前のフォルダがすでに存在します。');
+    return;
+  }
+  list.push(name);
+  if (input) input.value = '';
+  saveProject();
+  renderSidebar();
+  renderBlocks();
+}
+
+function renameAssetFolder(kind, oldName, newNameRaw) {
+  const newName = (newNameRaw || '').trim();
+  if (!newName || oldName === newName || oldName === DEFAULT_FOLDER_NAME) {
+    renderSidebar();
+    return;
+  }
+  const list = getFolderListByKind(kind);
+  if (list.includes(newName)) {
+    alert('同じ名前のフォルダがすでに存在します。');
+    renderSidebar();
+    return;
+  }
+  const idx = list.indexOf(oldName);
+  if (idx !== -1) list[idx] = newName;
+
+  if (kind === 'bg') {
+    project.bgs.forEach(bg => {
+      if (bg.folder === oldName) bg.folder = newName;
+    });
+  } else {
+    project.audios.forEach(au => {
+      if (au.category === kind && au.folder === oldName) au.folder = newName;
+    });
+  }
+
+  const oldKey = `${kind}:${oldName}`;
+  const newKey = `${kind}:${newName}`;
+  if (project.collapsedFolders[oldKey] !== undefined) {
+    project.collapsedFolders[newKey] = project.collapsedFolders[oldKey];
+    delete project.collapsedFolders[oldKey];
+  }
+
+  saveProject();
+  renderSidebar();
+  renderBlocks();
+}
+
+function deleteAssetFolder(kind, folderName) {
+  if (folderName === DEFAULT_FOLDER_NAME) return;
+  if (!confirm(`フォルダ「${folderName}」を削除しますか？\n（中の素材は削除されず「${DEFAULT_FOLDER_NAME}」へ移動します）`)) {
+    return;
+  }
+  const list = getFolderListByKind(kind);
+  const idx = list.indexOf(folderName);
+  if (idx !== -1) list.splice(idx, 1);
+
+  if (kind === 'bg') {
+    project.bgs.forEach(bg => {
+      if (bg.folder === folderName) bg.folder = DEFAULT_FOLDER_NAME;
+    });
+  } else {
+    project.audios.forEach(au => {
+      if (au.category === kind && au.folder === folderName) au.folder = DEFAULT_FOLDER_NAME;
+    });
+  }
+  delete project.collapsedFolders[`${kind}:${folderName}`];
+
+  saveProject();
+  renderSidebar();
+  renderBlocks();
+}
+
+function toggleAssetFolderCollapse(kind, folderName) {
+  const key = `${kind}:${folderName}`;
+  project.collapsedFolders[key] = !project.collapsedFolders[key];
+  saveProject();
+  renderSidebar();
+}
+
+function addBgToFolder(folderName) {
+  const targetFolder = folderName || DEFAULT_FOLDER_NAME;
+  project.collapsedFolders[`bg:${targetFolder}`] = false;
+  project.bgs.push({ id: uid('bg'), title: '新規背景', url: '', folder: targetFolder });
+  saveProject();
+  renderSidebar();
+  renderBlocks();
+}
+
+function addAudioToFolder(category, folderName) {
+  const targetFolder = folderName || DEFAULT_FOLDER_NAME;
+  project.collapsedFolders[`${category}:${targetFolder}`] = false;
+  const defaultTitle = category === 'se' ? '新規SE' : '新規BGM';
+  project.audios.push({ id: uid('au'), title: defaultTitle, url: '', category, folder: targetFolder });
+  saveProject();
+  renderSidebar();
+  renderBlocks();
+}
+
+function changeAudioCategory(audioIdx, newCategory) {
+  const au = project.audios[audioIdx];
+  if (!au || au.category === newCategory) return;
+  au.category = newCategory;
+  const targetFolders = getFolderListByKind(newCategory);
+  if (!targetFolders.includes(au.folder)) {
+    au.folder = DEFAULT_FOLDER_NAME;
+  }
+  saveProject();
+  renderSidebar();
+  renderBlocks();
+}
+
+// ==========================================
 // ファイル読み込み・サイドバー
 // ==========================================
 function handleFileUpload(event, callback) {
@@ -1808,6 +2074,190 @@ function switchTab(tab, el) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   el.classList.add('active');
   renderSidebar();
+}
+
+function renderBgFolderTab(container) {
+  // フォルダ新規作成バー + ルート追加ボタン
+  const topControls = document.createElement('div');
+  topControls.innerHTML = `
+    <div class="folder-create-bar">
+      <input type="text" id="new-bg-folder-name" placeholder="新しい背景フォルダ名..." onkeydown="if(event.key==='Enter') createAssetFolder('bg', 'new-bg-folder-name');">
+      <button type="button" class="small" onclick="createAssetFolder('bg', 'new-bg-folder-name')">+ フォルダ作成</button>
+    </div>
+    <button type="button" class="primary" style="width:100%; margin-bottom:12px;" onclick="addBgToFolder('${DEFAULT_FOLDER_NAME}')">+ 背景を追加 (${DEFAULT_FOLDER_NAME})</button>
+  `;
+  container.appendChild(topControls);
+
+  const folders = project.bgFolders || [DEFAULT_FOLDER_NAME];
+  folders.forEach(folderName => {
+    const isCollapsed = !!project.collapsedFolders[`bg:${folderName}`];
+    const itemsInFolder = project.bgs
+      .map((bg, idx) => ({ bg, idx }))
+      .filter(entry => (entry.bg.folder || DEFAULT_FOLDER_NAME) === folderName);
+
+    const groupEl = document.createElement('div');
+    groupEl.className = 'folder-group' + (isCollapsed ? '' : ' open');
+
+    const isDefault = (folderName === DEFAULT_FOLDER_NAME);
+    const encodedFolder = encodeURIComponent(folderName);
+
+    const headerEl = document.createElement('div');
+    headerEl.className = 'folder-group-header';
+    headerEl.innerHTML = `
+      <button type="button" class="folder-toggle-btn" onclick="toggleAssetFolderCollapse('bg', decodeURIComponent('${encodedFolder}'))" title="開閉">${isCollapsed ? '▶' : '▼'}</button>
+      <span style="font-size:12px;">📁</span>
+      ${isDefault
+        ? `<span class="folder-title-text">${escapeHtml(folderName)}</span>`
+        : `<input type="text" class="folder-title-input" value="${escapeHtml(folderName)}" onchange="renameAssetFolder('bg', decodeURIComponent('${encodedFolder}'), this.value)" title="フォルダ名を変更">`
+      }
+      <span class="folder-count-badge">${itemsInFolder.length}件</span>
+      <button type="button" class="small" onclick="addBgToFolder(decodeURIComponent('${encodedFolder}'))" title="このフォルダに背景を追加">+ 追加</button>
+      ${!isDefault ? `<button type="button" class="danger small" onclick="deleteAssetFolder('bg', decodeURIComponent('${encodedFolder}'))" title="フォルダ削除">削除</button>` : ''}
+    `;
+    groupEl.appendChild(headerEl);
+
+    if (!isCollapsed) {
+      const bodyEl = document.createElement('div');
+      bodyEl.className = 'folder-group-body';
+
+      if (itemsInFolder.length === 0) {
+        bodyEl.innerHTML = `<div class="folder-empty-hint">このフォルダに背景はありません</div>`;
+      } else {
+        itemsInFolder.forEach(({ bg, idx }) => {
+          const card = document.createElement('div');
+          card.className = 'asset-card';
+          const isData = typeof bg.url === 'string' && bg.url.startsWith('data:');
+          const folderOptions = folders.map(f => `<option value="${escapeHtml(f)}" ${(bg.folder || DEFAULT_FOLDER_NAME) === f ? 'selected' : ''}>📁 ${escapeHtml(f)}</option>`).join('');
+
+          card.innerHTML = `
+            <div class="asset-header">
+              <input type="text" value="${escapeHtml(bg.title)}" placeholder="背景タイトル" onchange="project.bgs[${idx}].title=this.value; saveProject(); renderBlocks();">
+              <button type="button" class="danger small" onclick="project.bgs.splice(${idx},1); saveProject(); renderSidebar(); renderBlocks(); updateLivePreview(false);">削除</button>
+            </div>
+            <div class="diff-row">
+              ${isData ? `
+                <div class="data-registered-badge">登録済み</div>
+                <label class="file-label-btn small">
+                  変更
+                  <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.bgs[${idx}].url = res; })">
+                </label>
+                <button type="button" class="danger small" onclick="project.bgs[${idx}].url=''; saveProject(); renderSidebar(); updateLivePreview(false);">解除</button>
+              ` : `
+                <input type="text" value="${escapeHtml(bg.url)}" placeholder="画像URLまたは選択" onchange="project.bgs[${idx}].url=this.value; saveProject(); updateLivePreview(false);">
+                <label class="file-label-btn small">
+                  選択
+                  <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.bgs[${idx}].url = res; })">
+                </label>
+              `}
+            </div>
+            <div class="diff-row">
+              <span class="inline-label">フォルダ:</span>
+              <select onchange="project.bgs[${idx}].folder=this.value; saveProject(); renderSidebar(); renderBlocks();">${folderOptions}</select>
+            </div>
+          `;
+          bodyEl.appendChild(card);
+        });
+      }
+      groupEl.appendChild(bodyEl);
+    }
+
+    container.appendChild(groupEl);
+  });
+}
+
+function renderAudioFolderTab(container, category) {
+  const labelText = category === 'se' ? 'SE' : 'BGM';
+  const inputId = `new-${category}-folder-name`;
+
+  const topControls = document.createElement('div');
+  topControls.innerHTML = `
+    <div class="folder-create-bar">
+      <input type="text" id="${inputId}" placeholder="新しい${labelText}フォルダ名..." onkeydown="if(event.key==='Enter') createAssetFolder('${category}', '${inputId}');">
+      <button type="button" class="small" onclick="createAssetFolder('${category}', '${inputId}')">+ フォルダ作成</button>
+    </div>
+    <button type="button" class="primary" style="width:100%; margin-bottom:12px;" onclick="addAudioToFolder('${category}', '${DEFAULT_FOLDER_NAME}')">+ ${labelText}を追加 (${DEFAULT_FOLDER_NAME})</button>
+  `;
+  container.appendChild(topControls);
+
+  const folders = getFolderListByKind(category);
+  folders.forEach(folderName => {
+    const isCollapsed = !!project.collapsedFolders[`${category}:${folderName}`];
+    const itemsInFolder = project.audios
+      .map((au, idx) => ({ au, idx }))
+      .filter(entry => entry.au.category === category && (entry.au.folder || DEFAULT_FOLDER_NAME) === folderName);
+
+    const groupEl = document.createElement('div');
+    groupEl.className = 'folder-group' + (isCollapsed ? '' : ' open');
+
+    const isDefault = (folderName === DEFAULT_FOLDER_NAME);
+    const encodedFolder = encodeURIComponent(folderName);
+
+    const headerEl = document.createElement('div');
+    headerEl.className = 'folder-group-header';
+    headerEl.innerHTML = `
+      <button type="button" class="folder-toggle-btn" onclick="toggleAssetFolderCollapse('${category}', decodeURIComponent('${encodedFolder}'))" title="開閉">${isCollapsed ? '▶' : '▼'}</button>
+      <span style="font-size:12px;">📁</span>
+      ${isDefault
+        ? `<span class="folder-title-text">${escapeHtml(folderName)}</span>`
+        : `<input type="text" class="folder-title-input" value="${escapeHtml(folderName)}" onchange="renameAssetFolder('${category}', decodeURIComponent('${encodedFolder}'), this.value)" title="フォルダ名を変更">`
+      }
+      <span class="folder-count-badge">${itemsInFolder.length}件</span>
+      <button type="button" class="small" onclick="addAudioToFolder('${category}', decodeURIComponent('${encodedFolder}'))" title="このフォルダに${labelText}を追加">+ 追加</button>
+      ${!isDefault ? `<button type="button" class="danger small" onclick="deleteAssetFolder('${category}', decodeURIComponent('${encodedFolder}'))" title="フォルダ削除">削除</button>` : ''}
+    `;
+    groupEl.appendChild(headerEl);
+
+    if (!isCollapsed) {
+      const bodyEl = document.createElement('div');
+      bodyEl.className = 'folder-group-body';
+
+      if (itemsInFolder.length === 0) {
+        bodyEl.innerHTML = `<div class="folder-empty-hint">このフォルダに${labelText}はありません</div>`;
+      } else {
+        itemsInFolder.forEach(({ au, idx }) => {
+          const card = document.createElement('div');
+          card.className = 'asset-card';
+          const isData = typeof au.url === 'string' && au.url.startsWith('data:');
+          const folderOptions = folders.map(f => `<option value="${escapeHtml(f)}" ${(au.folder || DEFAULT_FOLDER_NAME) === f ? 'selected' : ''}>📁 ${escapeHtml(f)}</option>`).join('');
+
+          card.innerHTML = `
+            <div class="asset-header">
+              <input type="text" value="${escapeHtml(au.title)}" placeholder="${labelText}タイトル" onchange="project.audios[${idx}].title=this.value; saveProject(); renderBlocks();">
+              <button type="button" class="danger small" onclick="project.audios.splice(${idx},1); saveProject(); renderSidebar(); renderBlocks();">削除</button>
+            </div>
+            <div class="diff-row">
+              ${isData ? `
+                <div class="data-registered-badge">音声登録済み</div>
+                <label class="file-label-btn small">
+                  変更
+                  <input type="file" accept="audio/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.audios[${idx}].url = res; })">
+                </label>
+                <button type="button" class="danger small" onclick="project.audios[${idx}].url=''; saveProject(); renderSidebar(); updateLivePreview(false);">解除</button>
+              ` : `
+                <input type="text" value="${escapeHtml(au.url)}" placeholder="音声URLまたは選択" onchange="project.audios[${idx}].url=this.value; saveProject(); updateLivePreview(false);">
+                <label class="file-label-btn small">
+                  選択
+                  <input type="file" accept="audio/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.audios[${idx}].url = res; })">
+                </label>
+              `}
+            </div>
+            <div class="diff-row">
+              <span class="inline-label">フォルダ:</span>
+              <select style="flex:1;" onchange="project.audios[${idx}].folder=this.value; saveProject(); renderSidebar(); renderBlocks();">${folderOptions}</select>
+              <select style="width:74px; flex-shrink:0;" onchange="changeAudioCategory(${idx}, this.value)" title="BGM/SE種別の切り替え">
+                <option value="bgm" ${au.category === 'bgm' ? 'selected' : ''}>BGM</option>
+                <option value="se" ${au.category === 'se' ? 'selected' : ''}>SE</option>
+              </select>
+            </div>
+          `;
+          bodyEl.appendChild(card);
+        });
+      }
+      groupEl.appendChild(bodyEl);
+    }
+
+    container.appendChild(groupEl);
+  });
 }
 
 function renderSidebar() {
@@ -1879,92 +2329,13 @@ function renderSidebar() {
     });
 
   } else if (currentTab === 'bgs') {
-    const addBtn = document.createElement('button');
-    addBtn.type = 'button';
-    addBtn.className = 'primary';
-    addBtn.style.width = '100%';
-    addBtn.style.marginBottom = '12px';
-    addBtn.textContent = '+ 背景を追加';
-    addBtn.onclick = () => {
-      project.bgs.push({ id: uid('bg'), title: '新規背景', url: '' });
-      saveProject();
-      renderSidebar();
-      renderBlocks();
-    };
-    container.appendChild(addBtn);
+    renderBgFolderTab(container);
 
-    project.bgs.forEach((bg, idx) => {
-      const card = document.createElement('div');
-      card.className = 'asset-card';
-      const isData = typeof bg.url === 'string' && bg.url.startsWith('data:');
-      card.innerHTML = `
-        <div class="asset-header">
-          <input type="text" value="${escapeHtml(bg.title)}" placeholder="背景タイトル" onchange="project.bgs[${idx}].title=this.value; saveProject(); renderBlocks();">
-          <button type="button" class="danger small" onclick="project.bgs.splice(${idx},1); saveProject(); renderSidebar(); renderBlocks(); updateLivePreview(false);">削除</button>
-        </div>
-        <div class="diff-row">
-          ${isData ? `
-            <div class="data-registered-badge">登録済み</div>
-            <label class="file-label-btn small">
-              変更
-              <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.bgs[${idx}].url = res; })">
-            </label>
-            <button type="button" class="danger small" onclick="project.bgs[${idx}].url=''; saveProject(); renderSidebar(); updateLivePreview(false);">解除</button>
-          ` : `
-            <input type="text" value="${escapeHtml(bg.url)}" placeholder="画像URLまたは選択" onchange="project.bgs[${idx}].url=this.value; saveProject(); updateLivePreview(false);">
-            <label class="file-label-btn small">
-              選択
-              <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.bgs[${idx}].url = res; })">
-            </label>
-          `}
-        </div>
-      `;
-      container.appendChild(card);
-    });
+  } else if (currentTab === 'bgms') {
+    renderAudioFolderTab(container, 'bgm');
 
-  } else if (currentTab === 'audios') {
-    const addBtn = document.createElement('button');
-    addBtn.type = 'button';
-    addBtn.className = 'primary';
-    addBtn.style.width = '100%';
-    addBtn.style.marginBottom = '12px';
-    addBtn.textContent = '+ BGM / SEを追加';
-    addBtn.onclick = () => {
-      project.audios.push({ id: uid('au'), title: '新規サウンド', url: '' });
-      saveProject();
-      renderSidebar();
-      renderBlocks();
-    };
-    container.appendChild(addBtn);
-
-    project.audios.forEach((au, idx) => {
-      const card = document.createElement('div');
-      card.className = 'asset-card';
-      const isData = typeof au.url === 'string' && au.url.startsWith('data:');
-      card.innerHTML = `
-        <div class="asset-header">
-          <input type="text" value="${escapeHtml(au.title)}" placeholder="BGM/SEタイトル" onchange="project.audios[${idx}].title=this.value; saveProject(); renderBlocks();">
-          <button type="button" class="danger small" onclick="project.audios.splice(${idx},1); saveProject(); renderSidebar(); renderBlocks();">削除</button>
-        </div>
-        <div class="diff-row">
-          ${isData ? `
-            <div class="data-registered-badge">音声登録済み</div>
-            <label class="file-label-btn small">
-              変更
-              <input type="file" accept="audio/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.audios[${idx}].url = res; })">
-            </label>
-            <button type="button" class="danger small" onclick="project.audios[${idx}].url=''; saveProject(); renderSidebar(); updateLivePreview(false);">解除</button>
-          ` : `
-            <input type="text" value="${escapeHtml(au.url)}" placeholder="音声URLまたは選択" onchange="project.audios[${idx}].url=this.value; saveProject(); updateLivePreview(false);">
-            <label class="file-label-btn small">
-              選択
-              <input type="file" accept="audio/*" style="display:none;" onchange="handleFileUpload(event, (res) => { project.audios[${idx}].url = res; })">
-            </label>
-          `}
-        </div>
-      `;
-      container.appendChild(card);
-    });
+  } else if (currentTab === 'ses') {
+    renderAudioFolderTab(container, 'se');
 
   } else if (currentTab === 'vars') {
     const addBtn = document.createElement('button');
@@ -2148,6 +2519,56 @@ function updateMixer(key, val) {
 }
 
 // ==========================================
+// ブロック用フォルダ階層付きプルダウン生成ヘルパー
+// ==========================================
+function buildBgSelectOptions(selectedId) {
+  const folders = project.bgFolders || [DEFAULT_FOLDER_NAME];
+  let html = '';
+  folders.forEach(folderName => {
+    const items = project.bgs.filter(b => (b.folder || DEFAULT_FOLDER_NAME) === folderName);
+    if (items.length === 0) return;
+    html += `<optgroup label="📁 ${escapeHtml(folderName)}">`;
+    items.forEach(b => {
+      html += `<option value="${b.id}" ${selectedId === b.id ? 'selected' : ''}>${escapeHtml(b.title)}</option>`;
+    });
+    html += `</optgroup>`;
+  });
+  return html;
+}
+
+function buildAudioSelectOptions(audioType, selectedId) {
+  const primaryCat = audioType === 'se' ? 'se' : 'bgm';
+  const secondaryCat = primaryCat === 'se' ? 'bgm' : 'se';
+  const primaryFolders = getFolderListByKind(primaryCat);
+  const secondaryFolders = getFolderListByKind(secondaryCat);
+
+  let html = '';
+  primaryFolders.forEach(folderName => {
+    const items = project.audios.filter(a => a.category === primaryCat && (a.folder || DEFAULT_FOLDER_NAME) === folderName);
+    if (items.length === 0) return;
+    html += `<optgroup label="📁 ${escapeHtml(folderName)}">`;
+    items.forEach(a => {
+      html += `<option value="${a.id}" ${selectedId === a.id ? 'selected' : ''}>${escapeHtml(a.title)}</option>`;
+    });
+    html += `</optgroup>`;
+  });
+
+  // 既存データ等で別カテゴリーに入っている素材も選択可能にする
+  const otherLabel = secondaryCat === 'se' ? 'SE側' : 'BGM側';
+  secondaryFolders.forEach(folderName => {
+    const items = project.audios.filter(a => a.category === secondaryCat && (a.folder || DEFAULT_FOLDER_NAME) === folderName);
+    if (items.length === 0) return;
+    html += `<optgroup label="📁 [${otherLabel}] ${escapeHtml(folderName)}">`;
+    items.forEach(a => {
+      html += `<option value="${a.id}" ${selectedId === a.id ? 'selected' : ''}>${escapeHtml(a.title)}</option>`;
+    });
+    html += `</optgroup>`;
+  });
+
+  return html;
+}
+
+// ==========================================
 // ブロック操作（すべて高さ84px統一レイアウト）
 // ==========================================
 function addBlock(type) {
@@ -2160,6 +2581,7 @@ function addBlock(type) {
   } else if (type === 'ed') {
     newBlock.name = 'EDラベル';
     newBlock.edTitle = '新しいエンディング';
+    newBlock.edDesc = '';
     newBlock.collapsed = false;
   } else if (type === 'dialogue') {
     newBlock.speakerId = project.sprites.length > 0 ? project.sprites[0].id : '';
@@ -2186,7 +2608,8 @@ function addBlock(type) {
     newBlock.bgId = project.bgs.length > 0 ? project.bgs[0].id : '';
   } else if (type === 'audio') {
     newBlock.audioType = 'bgm';
-    newBlock.audioId = project.audios.length > 0 ? project.audios[0].id : '';
+    const firstBgm = project.audios.find(a => a.category === 'bgm') || project.audios[0];
+    newBlock.audioId = firstBgm ? firstBgm.id : '';
   }
 
   if (type === 'label' || type === 'ed') {
@@ -2267,6 +2690,20 @@ function toggleLabelCollapse(idx) {
   renderBlocks();
 }
 
+function onAudioBlockTypeChange(idx, newType) {
+  project.blocks[idx].audioType = newType;
+  if (newType === 'bgm' || newType === 'se') {
+    const currentAu = project.audios.find(a => a.id === project.blocks[idx].audioId);
+    if (!currentAu || currentAu.category !== newType) {
+      const matched = project.audios.find(a => a.category === newType);
+      if (matched) project.blocks[idx].audioId = matched.id;
+    }
+  }
+  saveProject();
+  renderBlocks();
+  updateLivePreview(false);
+}
+
 function renderBlocks() {
   const list = document.getElementById('block-list');
   list.innerHTML = '';
@@ -2321,9 +2758,11 @@ function renderBlocks() {
     } else if (blk.type === 'ed') {
       bodyHtml = `
         <span class="inline-label">管理名:</span>
-        <input type="text" value="${escapeHtml(blk.name)}" style="width:110px; flex-shrink:0;" onchange="project.blocks[${idx}].name=this.value; saveProject(); renderBlocks();">
+        <input type="text" value="${escapeHtml(blk.name)}" style="width:90px; flex-shrink:0;" onchange="project.blocks[${idx}].name=this.value; saveProject(); renderBlocks();">
         <span class="inline-label">EDタイトル:</span>
-        <input type="text" value="${escapeHtml(blk.edTitle)}" placeholder="図鑑表示用タイトル" onchange="project.blocks[${idx}].edTitle=this.value; saveProject(); updateLivePreview(false);">
+        <input type="text" value="${escapeHtml(blk.edTitle)}" style="width:145px; flex-shrink:0;" placeholder="図鑑表示用タイトル" onchange="project.blocks[${idx}].edTitle=this.value; saveProject(); updateLivePreview(false);">
+        <span class="inline-label">図鑑解説:</span>
+        <input type="text" value="${escapeHtml(blk.edDesc || '')}" style="min-width:190px; flex:1;" placeholder="ED図鑑に載せる解説・ヒント文..." oninput="project.blocks[${idx}].edDesc=this.value; saveProject();">
       `;
     } else if (blk.type === 'dialogue') {
       const spOptions = project.sprites.map(s => `<option value="${s.id}" ${blk.speakerId === s.id ? 'selected' : ''}>${escapeHtml(getEffectiveSpriteLabel(s))}</option>`).join('');
@@ -2430,7 +2869,7 @@ function renderBlocks() {
         ` : ''}
       `;
     } else if (blk.type === 'bg') {
-      const bgOpts = project.bgs.map(b => `<option value="${b.id}" ${blk.bgId === b.id ? 'selected' : ''}>${escapeHtml(b.title)}</option>`).join('');
+      const bgOpts = buildBgSelectOptions(blk.bgId);
       bodyHtml = `
         <span class="inline-label">背景タイトル:</span>
         <select onchange="project.blocks[${idx}].bgId=this.value; saveProject(); updateLivePreview(false);">
@@ -2439,9 +2878,9 @@ function renderBlocks() {
         </select>
       `;
     } else if (blk.type === 'audio') {
-      const auOpts = project.audios.map(a => `<option value="${a.id}" ${blk.audioId === a.id ? 'selected' : ''}>${escapeHtml(a.title)}</option>`).join('');
+      const auOpts = buildAudioSelectOptions(blk.audioType, blk.audioId);
       bodyHtml = `
-        <select style="width:130px; flex-shrink:0;" onchange="project.blocks[${idx}].audioType=this.value; saveProject(); renderBlocks(); updateLivePreview(false);">
+        <select style="width:130px; flex-shrink:0;" onchange="onAudioBlockTypeChange(${idx}, this.value)">
           <option value="bgm" ${blk.audioType === 'bgm' ? 'selected' : ''}>BGM再生 (ループ)</option>
           <option value="stop_bgm" ${blk.audioType === 'stop_bgm' ? 'selected' : ''}>BGM停止</option>
           <option value="se" ${blk.audioType === 'se' ? 'selected' : ''}>SE再生 (効果音)</option>
@@ -2948,6 +3387,7 @@ function openEdGallery() {
   } else {
     edBlocks.forEach((ed, idx) => {
       const isUnlocked = unlocked.includes(ed.id);
+      const hasDesc = isUnlocked && ed.edDesc && ed.edDesc.trim() !== '';
       const card = document.createElement('div');
       card.className = 'ed-card' + (isUnlocked ? ' unlocked' : '');
       card.innerHTML = `
@@ -2955,6 +3395,7 @@ function openEdGallery() {
         <div style="font-size:16px; font-weight:bold; color:${isUnlocked ? '#fff' : '#5c6370'};">
           ${isUnlocked ? escapeHtml(ed.edTitle) : '？？？ (未到達)'}
         </div>
+        ${hasDesc ? `<div class="ed-card-desc">${escapeHtml(ed.edDesc)}</div>` : ''}
       `;
       grid.appendChild(card);
     });
